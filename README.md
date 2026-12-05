@@ -193,6 +193,11 @@
 
 ## 6. 复现（Reproduce）
 
+> **数据与版权合规**：本仓库只公开代码、文档、聚合结果与统计图；
+> 原始数据、雅思真题、Band9 范文、中式表达原文**均不入库**（版权与授权原因）。
+> 完整说明见 [DATA_POLICY.md](DATA_POLICY.md)。代码许可见 [LICENSE](LICENSE)。
+
+
 ```bash
 # 1) 依赖（LobsterAI runtime 为 isolated 模式，依赖装在项目内 .pydeps）
 pip install --target .pydeps -r requirements.txt

@@ -209,24 +209,38 @@ python scripts/00_download.py
 # 3) 预处理
 python scripts/01_preprocess.py
 
-# 4) 基线与进阶模型
+# 3) 基线（逻辑回归 + 梯度提升树）
 python scripts/03_baseline.py
-python scripts/04_das3h.py
 
-# 5) 主模型与消融
-python scripts/05_akt.py
-python scripts/06_ablation.py
+# 4) 消融（逐组加特征，量化每类信息的 ΔAUC）
+python scripts/04_ablation.py
+
+# 5) 主模型 AKT + 策略模拟：开发中，见下方"进度与缺口"
 ```
+
+**进度与缺口（诚实标注）**
+
+| 模块 | 状态 |
+|---|---|
+| 数据管线、EDA、基线、消融 | ✅ 已完成，数字见第 4 节 |
+| AKT 主模型 + 注意力热力图 + case study | ⬜ 未完成（环境依赖问题，见下） |
+| 策略模拟（平均 / 模型排程 / 优先顽固错误） | ⬜ 未完成 |
+| 错误类型→复习动作 处方映射 | ⬜ 未完成 |
+| 可点开的 demo | ⬜ 未完成 |
+| 架构图 | ⬜ 未完成 |
+| 跨域验证（anki-revlogs-10k） | ⬜ 阻塞：数据集为 gated，需授权 |
+
+> 已知环境问题：本机 Python 为精简版，`torch` 安装后报 `WinError 126: shm.dll`
+> 依赖缺失（缺 MSVC 运行时）。AKT 部分在解决前不写入结果，避免报告未复现的数字。
 
 **目录**
 
 ```
 ielts-forgetting-kt/
-├── README.md
-├── requirements.txt
-├── scripts/            # 可执行流水线（00 下载 → 06 消融）
+├── README.md / DATA_POLICY.md / LICENSE
+├── scripts/            # 00 下载 → 01 预处理 → 02 EDA → 03 基线 → 04 消融
 ├── src/                # 可复用模块（loaders / features / metrics）
-├── data/raw|interim|processed/
-├── figures/
-└── models/
+├── results/            # 聚合指标（可公开）
+├── figures/            # 统计图（可公开）
+└── data/               # 原始/中间数据（.gitignore 排除，不入库）
 ```

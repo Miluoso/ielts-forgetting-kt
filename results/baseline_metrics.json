@@ -1,0 +1,53 @@
+{
+  "lr": {
+    "features": [
+      "log_gap",
+      "item_seen_before",
+      "item_succ_rate_before",
+      "prev_outcome",
+      "user_succ_rate_before"
+    ],
+    "test": {
+      "n": 1657582,
+      "pos_rate": 0.9181488457282958,
+      "auc": 0.6916516015982159,
+      "ap": 0.9569886798223499,
+      "f1": 0.8373554063618458,
+      "precision": 0.9443899911554657,
+      "recall": 0.7521129740516339
+    },
+    "coefs": {
+      "log_gap": -0.09108854830265045,
+      "item_seen_before": -0.012338599190115929,
+      "item_succ_rate_before": -0.00938707496970892,
+      "prev_outcome": 0.17635463178157806,
+      "user_succ_rate_before": 0.57569420337677
+    }
+  },
+  "gbdt": {
+    "features": [
+      "log_gap",
+      "item_seen_before",
+      "item_succ_rate_before",
+      "prev_outcome",
+      "user_succ_rate_before",
+      "gap_x_experience",
+      "prev_gap",
+      "cnt_7d",
+      "succ_rate_7d",
+      "cnt_30d",
+      "succ_rate_30d",
+      "retrievability_proxy",
+      "item_difficulty"
+    ],
+    "test": {
+      "n": 1657582,
+      "pos_rate": 0.9181488457282958,
+      "auc": 0.7211947053849539,
+      "ap": 0.9637350941400323,
+      "f1": 0.7775841007439329,
+      "precision": 0.9557513220466307,
+      "recall": 0.6554060136394668
+    }
+  }
+}

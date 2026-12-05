@@ -11,7 +11,7 @@
 |---|---|---|---|
 | Duolingo learning traces（12.85M 行） | 原始数据由 Duolingo 研究团队发布，配套论文 Settles & Meeder (2016) *A Trainable Spaced Repetition Model for Language Learning*（ACL）；本实验经 HuggingFace 公开镜像 `Zai04/Duolingo-Spaced-Repetition-Data` 获取 | 学术研究用途公开数据 | **不入库**。仓库只保留下载脚本与字段说明，原始 CSV 由使用者自行下载 |
 | anki-revlogs-10k | HuggingFace `open-spaced-repetition/anki-revlogs-10k` | 数据集自带自定义许可，**gated（需申请授权）** | 未下载、未入库。待授权后作为跨域验证，同样不入库 |
-| 中式表达对照库（87 条） | 项目作者自行整理 | 作者自有 | **不入库**。仅以"错误类型标签体系"形式引用类别，不公开原文对照句 |
+| 中式表达对照库（170 条，11 类标签） | 项目作者自行整理 | 作者自有 | **不入库**。仅以"错误类型标签体系"形式引用 11 个类别名与条数，不公开原文对照句 |
 | 雅思真题（剑 10–21） | 剑桥大学出版社 | **受版权保护** | **绝不入库**。README 只写题号，不复制题干 |
 | Band 9 范文（40 篇） | 第三方出版物 | **受版权保护** | **绝不入库**。仅作为本地评估参考，不随仓库分发 |
 

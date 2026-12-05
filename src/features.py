@@ -1,0 +1,142 @@
+"""特征工程：把标准事件表扩展成建模特征（纯 numpy 实现，13M 行可跑）。
+
+标准事件表 schema（由 loaders 产出）：
+    user_id   : 用户编号（切分单位）
+    item_id   : 知识点编号（卡片 / 词汇项 / 错误类型）
+    t_days    : 距该用户首个事件的天数（时间轴，单调不减）
+    rating    : 1..4（越大越轻松）
+    outcome   : 0=遗忘/答错，1=记住/答对
+    state     : 学习阶段（无则 -1）
+    duration  : 单次耗时 ms（无则 NaN）
+    elapsed_days : 距上次复习天数，首次为 -1
+
+设计原则：
+1. 任何特征只能使用"当前事件之前"的信息，避免未来信息泄漏。
+2. 时间窗统计排除当前行本身。
+3. 缺失值不用 0 填充，用显式 -1 标记"无历史"，让模型学到"新卡"语义。
+4. 性能：按 user_id 分段 + searchsorted，避免 per-row 的 pandas 赋值。
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+WINDOWS = (1, 7, 30)
+
+
+def _segment_bounds(uid: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """返回每个用户段的 [start, end) 边界（要求 uid 已排序）。"""
+    if len(uid) == 0:
+        return np.array([0]), np.array([0])
+    starts = np.flatnonzero(np.r_[True, uid[1:] != uid[:-1]])
+    ends = np.r_[starts[1:], len(uid)]
+    return starts, ends
+
+
+def add_sequence_features(df: pd.DataFrame, windows=WINDOWS) -> pd.DataFrame:
+    """为每个事件追加：历史复习次数、间隔、时间窗成功率、可提取性代理。"""
+    df = df.sort_values(["user_id", "t_days"], kind="mergesort").reset_index(drop=True)
+    n = len(df)
+
+    uid = df["user_id"].to_numpy()
+    t = df["t_days"].to_numpy(np.float64)
+    y = df["outcome"].to_numpy(np.float64)
+    gap = df["elapsed_days"].to_numpy(np.float64)
+
+    is_new = (gap < 0).astype(np.int8)
+    gap_clipped = np.where(gap < 0, 0.0, gap)
+    df["is_new"] = is_new
+    df["gap_days"] = gap_clipped.astype(np.float32)
+    # log 变换：间隔分布长尾极重，线性刻度会让模型只学到"很久没复习"这一条规则
+    df["log_gap"] = np.log1p(gap_clipped).astype(np.float32)
+
+    # ---- 时间窗特征（严格排除当前行）
+    out = {}
+    for w in windows:
+        out[f"cnt_{w}d"] = np.zeros(n, np.float32)
+        out[f"succ_rate_{w}d"] = np.full(n, -1.0, np.float32)
+    out["n_reviews_before"] = np.zeros(n, np.int32)
+    out["avg_gap_before"] = np.full(n, -1.0, np.float32)
+    out["retrievability_proxy"] = np.full(n, -1.0, np.float32)
+
+    starts, ends = _segment_bounds(uid)
+    for s, e in zip(starts, ends):
+        m = e - s
+        tt = t[s:e]
+        yy = y[s:e]
+        pref = np.concatenate(([0.0], np.cumsum(yy)))  # 长度 m+1
+        pos = np.arange(m)  # 当前行之前的事件数（段内）
+
+        for w in windows:
+            left = np.searchsorted(tt, tt - w, side="left")
+            cnt = pos - left
+            succ = pref[pos] - pref[left]
+            out[f"cnt_{w}d"][s:e] = cnt
+            rate = np.where(cnt > 0, succ / np.maximum(cnt, 1), -1.0)
+            out[f"succ_rate_{w}d"][s:e] = rate
+
+        out["n_reviews_before"][s:e] = pos
+
+        if m > 1:
+            dt = np.diff(tt)
+            cum = np.concatenate(([0.0], np.cumsum(dt)))
+            avg = np.where(pos > 0, cum / np.maximum(pos, 1), -1.0)
+        else:
+            avg = np.full(m, -1.0)
+        out["avg_gap_before"][s:e] = avg
+
+        # FSRS 可提取性代理：R = exp(-gap / S)，S 用历史平均间隔近似（下限 1 天防爆炸）
+        S = np.maximum(avg, 1.0)
+        r = np.exp(-gap[s:e] / S)
+        out["retrievability_proxy"][s:e] = np.where(pos > 0, r, -1.0)
+
+    for k, v in out.items():
+        df[k] = v
+
+    # ---- 知识点级历史（KT 的核心信号），pandas 向量化实现，严格排除当前行
+    g_item = df.groupby(["user_id", "item_id"], sort=False)
+    df["item_seen_before"] = g_item.cumcount().astype(np.int32)
+    item_cum = g_item["outcome"].cumsum() - df["outcome"]
+    df["item_correct_before"] = item_cum.astype(np.int32)
+    df["item_succ_rate_before"] = np.where(
+        df["item_seen_before"] > 0,
+        df["item_correct_before"] / np.maximum(df["item_seen_before"], 1),
+        -1.0,
+    ).astype(np.float32)
+
+    # ---- 用户上一条记录的表现（"最近一次状态"）
+    g_user = df.groupby("user_id", sort=False)
+    df["prev_outcome"] = g_user["outcome"].shift(1).fillna(-1).astype(np.int8)
+    df["prev_gap"] = g_user["gap_days"].shift(1).fillna(-1).astype(np.float32)
+
+    # ---- 用户整体水平（该用户此前的总成功率），反映"这个学习者本身有多稳"
+    user_seen = g_user.cumcount().astype(np.int32)
+    user_correct = g_user["outcome"].cumsum() - df["outcome"]
+    df["user_seen_before"] = user_seen
+    df["user_succ_rate_before"] = np.where(
+        user_seen > 0, user_correct / np.maximum(user_seen, 1), -1.0
+    ).astype(np.float32)
+
+    # ---- 交互项：间隔效应随熟练度变化（这正是 Simpson 悖论的建模出口）
+    df["gap_x_experience"] = (
+        np.log1p(df["gap_days"].to_numpy(np.float64))
+        * np.log1p(np.maximum(df["item_seen_before"].to_numpy(), 0))
+    ).astype(np.float32)
+
+    return df
+
+
+def group_split_by_user(df: pd.DataFrame, test_size: float = 0.2, seed: int = 42) -> tuple:
+    """按 user_id 切分训练/测试集。
+
+    绝不能随机切行：同一用户的相邻事件高度相关，随机切会让测试集"见过"该用户的
+    学习习惯，AUC 虚高（泄漏）。这里以用户为单位切分，模拟"对新用户是否有效"。
+    """
+    users = np.array(sorted(df["user_id"].unique()))
+    rng = np.random.default_rng(seed)
+    rng.shuffle(users)
+    n_test = max(1, int(len(users) * test_size))
+    test_users = set(users[:n_test].tolist())
+    mask = df["user_id"].isin(test_users).to_numpy()
+    return df.loc[~mask].reset_index(drop=True), df.loc[mask].reset_index(drop=True)

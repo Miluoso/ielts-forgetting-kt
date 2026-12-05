@@ -1,0 +1,165 @@
+"""01 预处理：原始日志 -> 干净建模表 -> 按用户切分。
+
+用法：
+    python scripts/01_preprocess.py --source duolingo --max-users 2000
+    python scripts/01_preprocess.py --source duolingo            # 全量
+
+产出：
+    data/interim/events_<source>.parquet    标准事件表 + 派生特征（切分前）
+    data/processed/{train,test}_<source>.parquet
+    data/processed/summary_<source>.json    关键统计（README 的"数据"段素材）
+
+三个必须做对的清洗决策（每一步都在 summary 里留痕）：
+1. 剔除同会话内重复（delta < 10 分钟）：那不是间隔复习，是短时机械重复，
+   混进来会把"间隔→遗忘"的曲线压平，得出"复习越频繁越好"的假结论。
+2. 剔除部分正确（0 < p_recall < 1）：p_recall 是会话内正确率，不是 0/1 标签，
+   主实验只保留"全对/全错"，中间态另做敏感性分析。
+3. 异常间隔（> 3650 天）视为录入错误。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+for p in (ROOT / ".pydeps", ROOT / "src"):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
+
+import numpy as np
+import pandas as pd
+
+from features import add_sequence_features, group_split_by_user
+from loaders import load_duolingo
+
+GAP_BINS = [0, 0.25, 1, 2, 3, 7, 14, 30, 60, 90, 180, 365, 3650]
+
+
+def gap_curve(df: pd.DataFrame, label: str = "") -> pd.Series:
+    b = pd.cut(df["gap_days"], bins=GAP_BINS, right=False)
+    g = df.groupby(b, observed=True)["outcome"].agg(mean="mean", n="size")
+    g["forget_rate"] = 1 - g["mean"]
+    return g
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--source", choices=["duolingo"], default="duolingo")
+    ap.add_argument("--max-users", type=int, default=None)
+    ap.add_argument("--nrows", type=int, default=None)
+    ap.add_argument("--test-size", type=float, default=0.2)
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--keep-short-gap", action="store_true",
+                    help="保留同会话重复（默认剔除），用于敏感性对比")
+    ap.add_argument("--keep-partial", action="store_true",
+                    help="保留部分正确样本（默认剔除）")
+    args = ap.parse_args()
+
+    for d in ("data/raw", "data/interim", "data/processed", "figures"):
+        (ROOT / d).mkdir(parents=True, exist_ok=True)
+
+    t0 = time.time()
+    df = load_duolingo(str(ROOT / "data/raw/learning_traces.13m.csv"),
+                       nrows=args.nrows, max_users=args.max_users, seed=args.seed)
+    print(f"[load] {len(df):,} 行, {df['user_id'].nunique():,} 用户, {time.time()-t0:.1f}s")
+
+    n0 = len(df)
+    df = df.drop_duplicates(subset=["user_id", "item_id", "t_days", "elapsed_days"], keep="first")
+    n_dup = n0 - len(df)
+
+    n_before_short = len(df)
+    if not args.keep_short_gap:
+        df = df[df["is_short_gap"] == 0]
+    n_short = n_before_short - len(df)
+
+    n_before_partial = len(df)
+    if not args.keep_partial:
+        df = df[df["is_partial"] == 0]
+    n_partial = n_before_partial - len(df)
+
+    n_before_gap = len(df)
+    df = df[~(df["elapsed_days"] > 3650)]
+    n_badgap = n_before_gap - len(df)
+    df = df.reset_index(drop=True)
+    print(f"[clean] 去重 {n_dup:,} | 同会话重复 {n_short:,} | 部分正确 {n_partial:,} "
+          f"| 异常间隔 {n_badgap:,} -> 剩余 {len(df):,}")
+
+    t1 = time.time()
+    df = add_sequence_features(df)
+    print(f"[features] {time.time()-t1:.1f}s")
+
+    modelable = (df["n_reviews_before"] > 0) & (df["elapsed_days"] >= 0)
+    print(f"[filter] 可建模事件 {int(modelable.sum()):,} / {len(df):,} "
+          f"({modelable.mean()*100:.1f}%)")
+
+    train, test = group_split_by_user(df, test_size=args.test_size, seed=args.seed)
+    mtr = (train["n_reviews_before"] > 0) & (train["elapsed_days"] >= 0)
+    mte = (test["n_reviews_before"] > 0) & (test["elapsed_days"] >= 0)
+
+    df.to_parquet(ROOT / f"data/interim/events_{args.source}.parquet", index=False)
+    train[mtr].to_parquet(ROOT / f"data/processed/train_{args.source}.parquet", index=False)
+    test[mte].to_parquet(ROOT / f"data/processed/test_{args.source}.parquet", index=False)
+
+    dfm = df[modelable]
+    curve = gap_curve(dfm)
+
+    # 分层：按历史练习次数分组，剥离"熟练度"混杂后再看间隔效应
+    dfm = dfm.copy()
+    dfm["exp_bucket"] = pd.cut(dfm["n_reviews_before"], bins=[0, 5, 20, 50, 200, 10**9],
+                               labels=["1-5", "6-20", "21-50", "51-200", "200+"])
+    stratified = {}
+    for b, sub in dfm.groupby("exp_bucket", observed=True):
+        c = gap_curve(sub)
+        stratified[str(b)] = {str(i): {"forget_rate": float(r["forget_rate"]), "n": int(r["n"])}
+                              for i, r in c.iterrows()}
+
+    summary = {
+        "source": args.source,
+        "config": {"keep_short_gap": args.keep_short_gap, "keep_partial": args.keep_partial,
+                   "test_size": args.test_size, "seed": args.seed},
+        "cleaning": {"dup_removed": int(n_dup), "short_gap_removed": int(n_short),
+                     "partial_removed": int(n_partial), "bad_gap_removed": int(n_badgap)},
+        "rows_total": int(len(df)),
+        "rows_modelable": int(modelable.sum()),
+        "users": int(df["user_id"].nunique()),
+        "items": int(df["item_id"].nunique()),
+        "forget_rate_overall": float(1 - dfm["outcome"].mean()),
+        "median_gap_days": float(dfm["gap_days"].median()),
+        "p90_gap_days": float(dfm["gap_days"].quantile(0.9)),
+        "split": {"train_users": int(train["user_id"].nunique()),
+                  "test_users": int(test["user_id"].nunique()),
+                  "train_rows": int(mtr.sum()), "test_rows": int(mte.sum())},
+        "gap_curve": {str(i): {"forget_rate": float(r["forget_rate"]), "n": int(r["n"])}
+                      for i, r in curve.iterrows()},
+        "gap_curve_by_experience": stratified,
+    }
+    (ROOT / f"data/processed/summary_{args.source}.json").write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    print("\n=== Q1 间隔分桶 · 遗忘率（控制熟练度前，仅作参照）===")
+    for idx, r in curve.iterrows():
+        print(f"  {str(idx):<16} 遗忘率={r['forget_rate']:.4f}  n={int(r['n']):>10,}")
+
+    print("\n=== Q1 分层后的间隔效应（按历史练习次数分层）===")
+    hdr = "  {:<10}".format("间隔桶") + "".join(f"{b:>12}" for b in stratified)
+    print(hdr)
+    all_bins = list(curve.index)
+    for b in all_bins:
+        row = f"  {str(b):<10}"
+        for k in stratified:
+            v = stratified[k].get(str(b))
+            row += f"{(v['forget_rate'] if v else float('nan')):>12.4f}"
+        print(row)
+
+    print(f"\n总体遗忘率: {summary['forget_rate_overall']:.4f}")
+    print(f"训练用户 {summary['split']['train_users']:,} / 测试用户 {summary['split']['test_users']:,}")
+    print(f"训练行 {summary['split']['train_rows']:,} / 测试行 {summary['split']['test_rows']:,}")
+    print(f"总耗时 {time.time()-t0:.1f}s")
+
+
+if __name__ == "__main__":
+    main()

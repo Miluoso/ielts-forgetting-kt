@@ -1,0 +1,23 @@
+# 依赖与本地产物
+.pydeps/
+.venv/
+__pycache__/
+*.pyc
+
+# 数据：原始数据不入库，只保留下载脚本与说明
+data/raw/*
+!data/raw/.gitkeep
+data/interim/*
+!data/interim/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# 模型权重与中间产物
+models/*.pt
+models/*.pkl
+!models/.gitkeep
+
+# 系统文件
+.DS_Store
+Thumbs.db
+.ipynb_checkpoints/

@@ -1,0 +1,14 @@
+# 基础数据栈（第 1–4 周够用；第 5 周主模型另装 CPU 版 torch）
+numpy>=1.26
+pandas>=2.2
+scikit-learn>=1.4
+matplotlib>=3.8
+pyarrow>=15.0
+scipy>=1.11
+
+# 数据获取
+datasets>=2.19
+huggingface_hub>=0.23
+
+# 第 5 周主模型（AKT）需要时再装：
+# torch>=2.2  (CPU 版即可)

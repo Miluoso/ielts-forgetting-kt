@@ -362,9 +362,6 @@ python scripts/04_ablation.py
 | 架构图 | ⬜ 未完成 |
 | 跨域验证（anki-revlogs-10k） | ⬜ 阻塞：数据集为 gated，需授权 |
 
-> 已知环境问题：本机 Python 为精简版，`torch` 安装后报 `WinError 126: shm.dll`
-> 依赖缺失（缺 MSVC 运行时）。AKT 部分在解决前不写入结果，避免报告未复现的数字。
-
 **目录**
 
 ```

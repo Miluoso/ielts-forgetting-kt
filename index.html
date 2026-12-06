@@ -77,7 +77,7 @@
 
 <h2>结论一：间隔越长，遗忘越多（且不是假象）</h2>
 <p>遗忘率从 0.25 天内的 <strong>7.22%</strong> 单调升到 180–365 天的 <strong>11.92%</strong>。
-按熟练度分层后，每一层内部依然单调——间隔效应不是混杂造成的假象。</p>
+按熟练度分层后，每一层内部依然单调。</p>
 <figure>
   <img src="figures/gap_forget_curve.png" alt="间隔与遗忘率曲线">
   <figcaption>左：全样本间隔→遗忘率；右：按历史练习次数分层后，每一条曲线依然单调上升。</figcaption>
@@ -121,7 +121,7 @@
 </figure>
 <p style="font-size:14px;color:var(--muted)">
   尝试过在 Duolingo 上做注意力，ΔAUC = −0.0000：因为该数据 user-item 序列平均长度只有 1.66，
-  99% 的序列没有历史可回看。这是"模型选型要匹配数据形态"的直接证据，也是换用 ASSISTments2009 的原因。
+  99% 的序列没有历史可回看。模型选型要匹配数据形态，这是换用 ASSISTments2009 的原因。
 </p>
 
 <h2>交互演示：今日复习处方</h2>
@@ -160,7 +160,7 @@
 </div>
 
 <div class="note">
-  <strong>局限（如实标注）</strong>：① AKT 为简化实现（单层、64 维、无 Rasch 难度建模），
+  <strong>局限</strong>：① AKT 为简化实现（单层、64 维、无 Rasch 难度建模），
   与论文基准差 0.036；② 处方里的复习间隔是<strong>启发式先验</strong>，不是实测值
   （中式语料没有复习时序）；③ 策略模拟用 precision@K 代理，真实反事实不可观测；
   ④ 跨域验证（Anki 复习日志）因数据集需授权尚未完成。

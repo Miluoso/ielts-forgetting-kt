@@ -1,0 +1,13 @@
+{
+  "dataset": "ASSISTments2009",
+  "n_interactions": 274331,
+  "n_users": 4148,
+  "n_skills": 139,
+  "best_val_auc": 0.7341692059318237,
+  "best_epoch": 11,
+  "paper_reference_auc": 0.7702,
+  "max_len": 200,
+  "dim": 64,
+  "epochs": 12,
+  "note": "Simplified AKT: single-layer monotonic attention, no Rasch difficulty modelling, CPU trained"
+}

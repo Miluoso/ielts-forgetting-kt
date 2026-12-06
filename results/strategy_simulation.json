@@ -1,0 +1,34 @@
+{
+  "k_per_user": 20,
+  "users_evaluated": 12077,
+  "baseline_forget_rate": 0.08307067658411682,
+  "strategies": [
+    {
+      "strategy": "A 平均分配（轮询）",
+      "hit_rate": 0.07432309348348098,
+      "n_selected": 241540,
+      "lift_vs_random": -0.0014614556595180517
+    },
+    {
+      "strategy": "B 模型排程（风险降序）",
+      "hit_rate": 0.0818829179431978,
+      "n_selected": 241540,
+      "lift_vs_random": 0.006098368800198761
+    },
+    {
+      "strategy": "C 优先顽固（历史错误率）",
+      "hit_rate": 0.07600397449697771,
+      "n_selected": 241540,
+      "lift_vs_random": 0.00021942535397867502
+    },
+    {
+      "strategy": "基准：随机抽取",
+      "hit_rate": 0.07578454914299904,
+      "n_selected": 241540,
+      "lift_vs_random": 0.0
+    }
+  ],
+  "best": "B 模型排程（风险降序）",
+  "extra_forgetting_caught": 1473,
+  "note": "指标为 precision@K 代理：真实反事实不可观测；随机抽取为基准线"
+}

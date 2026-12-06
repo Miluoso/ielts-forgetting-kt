@@ -1,0 +1,272 @@
+{
+  "source": "Duolingo learning_traces.13m.csv → lexeme_string 的 Apertium 形态标注",
+  "n_lexemes": 19279,
+  "n_events_total": 12854226,
+  "categories": [
+    {
+      "key": "noun",
+      "name_zh": "名词",
+      "n_lexemes": 9013,
+      "n_events": 5474804,
+      "share": 0.42591
+    },
+    {
+      "key": "verb_tense",
+      "name_zh": "动词时态变位",
+      "n_lexemes": 2879,
+      "n_events": 2067767,
+      "share": 0.16086
+    },
+    {
+      "key": "determiner",
+      "name_zh": "冠词与限定词",
+      "n_lexemes": 351,
+      "n_events": 1347633,
+      "share": 0.10484
+    },
+    {
+      "key": "pronoun",
+      "name_zh": "代词",
+      "n_lexemes": 448,
+      "n_events": 1047188,
+      "share": 0.08147
+    },
+    {
+      "key": "adjective",
+      "name_zh": "形容词",
+      "n_lexemes": 2100,
+      "n_events": 711522,
+      "share": 0.05535
+    },
+    {
+      "key": "modal_aux",
+      "name_zh": "情态与助动词",
+      "n_lexemes": 440,
+      "n_events": 635010,
+      "share": 0.0494
+    },
+    {
+      "key": "adverb",
+      "name_zh": "副词",
+      "n_lexemes": 708,
+      "n_events": 452017,
+      "share": 0.03516
+    },
+    {
+      "key": "preposition",
+      "name_zh": "介词",
+      "n_lexemes": 246,
+      "n_events": 348431,
+      "share": 0.02711
+    },
+    {
+      "key": "other",
+      "name_zh": "其他",
+      "n_lexemes": 349,
+      "n_events": 289958,
+      "share": 0.02256
+    },
+    {
+      "key": "conjunction",
+      "name_zh": "连接词",
+      "n_lexemes": 105,
+      "n_events": 223775,
+      "share": 0.01741
+    },
+    {
+      "key": "verb_form",
+      "name_zh": "非谓语形式",
+      "n_lexemes": 2406,
+      "n_events": 167413,
+      "share": 0.01302
+    },
+    {
+      "key": "prep_article_contract",
+      "name_zh": "介词冠词缩合",
+      "n_lexemes": 85,
+      "n_events": 52847,
+      "share": 0.00411
+    },
+    {
+      "key": "numeral",
+      "name_zh": "数词与量词",
+      "n_lexemes": 146,
+      "n_events": 35643,
+      "share": 0.00277
+    },
+    {
+      "key": "multiword",
+      "name_zh": "多词短语/搭配",
+      "n_lexemes": 3,
+      "n_events": 218,
+      "share": 2e-05
+    }
+  ],
+  "by_language": {
+    "de": {
+      "adjective": 448,
+      "adverb": 140,
+      "conjunction": 21,
+      "determiner": 89,
+      "modal_aux": 123,
+      "multiword": 0,
+      "noun": 1829,
+      "numeral": 11,
+      "other": 141,
+      "prep_article_contract": 26,
+      "preposition": 51,
+      "pronoun": 111,
+      "verb_form": 435,
+      "verb_tense": 384
+    },
+    "en": {
+      "adjective": 152,
+      "adverb": 91,
+      "conjunction": 15,
+      "determiner": 38,
+      "modal_aux": 23,
+      "multiword": 0,
+      "noun": 1715,
+      "numeral": 11,
+      "other": 42,
+      "prep_article_contract": 1,
+      "preposition": 35,
+      "pronoun": 49,
+      "verb_form": 473,
+      "verb_tense": 338
+    },
+    "es": {
+      "adjective": 354,
+      "adverb": 86,
+      "conjunction": 13,
+      "determiner": 60,
+      "modal_aux": 87,
+      "multiword": 3,
+      "noun": 1555,
+      "numeral": 18,
+      "other": 17,
+      "prep_article_contract": 2,
+      "preposition": 22,
+      "pronoun": 57,
+      "verb_form": 404,
+      "verb_tense": 624
+    },
+    "fr": {
+      "adjective": 614,
+      "adverb": 147,
+      "conjunction": 18,
+      "determiner": 36,
+      "modal_aux": 132,
+      "multiword": 0,
+      "noun": 1911,
+      "numeral": 37,
+      "other": 97,
+      "prep_article_contract": 4,
+      "preposition": 37,
+      "pronoun": 72,
+      "verb_form": 492,
+      "verb_tense": 587
+    },
+    "it": {
+      "adjective": 305,
+      "adverb": 157,
+      "conjunction": 17,
+      "determiner": 77,
+      "modal_aux": 43,
+      "multiword": 0,
+      "noun": 847,
+      "numeral": 35,
+      "other": 29,
+      "prep_article_contract": 45,
+      "preposition": 36,
+      "pronoun": 86,
+      "verb_form": 211,
+      "verb_tense": 298
+    },
+    "pt": {
+      "adjective": 227,
+      "adverb": 87,
+      "conjunction": 21,
+      "determiner": 51,
+      "modal_aux": 32,
+      "multiword": 0,
+      "noun": 1156,
+      "numeral": 34,
+      "other": 23,
+      "prep_article_contract": 7,
+      "preposition": 65,
+      "pronoun": 73,
+      "verb_form": 391,
+      "verb_tense": 648
+    }
+  },
+  "note": "类别是语法知识点类型；到雅思中式英语错误类型的映射见 ielts_mapping",
+  "ielts_mapping": [
+    {
+      "ielts_type": "冠词",
+      "grammar_category": "determiner",
+      "can_map": true,
+      "note": "<det><def>/<det><ind> 与冠词错误同指"
+    },
+    {
+      "ielts_type": "搭配错误",
+      "grammar_category": "multiword / prep_article_contract",
+      "can_map": true,
+      "note": "多词条目与介词缩合都属于「固定搭配」范畴"
+    },
+    {
+      "ielts_type": "语法错误",
+      "grammar_category": "verb_tense / verb_form / modal_aux",
+      "can_map": true,
+      "note": "时态、非谓语、情态是语法错误的主体"
+    },
+    {
+      "ielts_type": "连接词",
+      "grammar_category": "conjunction",
+      "can_map": true,
+      "note": "直接对应"
+    },
+    {
+      "ielts_type": "程度表达",
+      "grammar_category": "adverb / adjective",
+      "can_map": true,
+      "note": "程度副词与形容词强度"
+    },
+    {
+      "ielts_type": "数量表达",
+      "grammar_category": "numeral",
+      "can_map": true,
+      "note": "数词与量词"
+    },
+    {
+      "ielts_type": "名词化",
+      "grammar_category": "noun",
+      "can_map": false,
+      "note": "名词类别太宽，无法只挑出 -tion/-ment 派生名词；需要词法后缀规则另做"
+    },
+    {
+      "ielts_type": "固定句式",
+      "grammar_category": "multiword",
+      "can_map": false,
+      "note": "多词短语只能部分覆盖，句式模板不体现在词形上"
+    },
+    {
+      "ielts_type": "学术语域",
+      "grammar_category": "—",
+      "can_map": false,
+      "note": "语域是词频分布属性，不是词形属性，公开日志里没有语域标注"
+    },
+    {
+      "ielts_type": "观点表达",
+      "grammar_category": "—",
+      "can_map": false,
+      "note": "需要短语级标注，词形层看不到"
+    },
+    {
+      "ielts_type": "句子直译",
+      "grammar_category": "—",
+      "can_map": false,
+      "note": "语序与信息结构问题，不在词形层，必须句子级平行语料"
+    }
+  ]
+}

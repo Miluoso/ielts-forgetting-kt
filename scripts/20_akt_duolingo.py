@@ -54,6 +54,8 @@ def main() -> None:
     ap.add_argument("--no-gap", action="store_true", help="对照组：不注入间隔")
     ap.add_argument("--use-hist", action="store_true", help="注入该用户在该技能上的历史正确率")
     ap.add_argument("--skill-mode", type=str, default="item", choices=["item", "category"])
+    ap.add_argument("--use-cat", action="store_true",
+                    help="在技能嵌入上叠加语法类型嵌入（检验「冠词错与句式错的遗忘曲线是否不同」）")
     ap.add_argument("--tag", type=str, default="item_hist")
     args = ap.parse_args()
 
@@ -69,11 +71,17 @@ def main() -> None:
     tr = attach_skill(tr, freq, smap, args.skill_mode)
     te = attach_skill(te, freq, smap, args.skill_mode)
     n_gap, n_hist = len(GAP_EDGES), 6
+    cats = sorted(tr["category"].astype(str).unique())
+    cmap = {c: i for i, c in enumerate(cats)}
+    if args.use_cat:
+        tr["cat_id"] = tr["category"].astype(str).map(cmap).fillna(len(cats)).astype(np.int64)
+        te["cat_id"] = te["category"].astype(str).map(cmap).fillna(len(cats)).astype(np.int64)
+    n_cat = len(cats)
     if args.use_hist:
         tr = attach_hist_rate(tr)
         te = attach_hist_rate(te)
-    print(f"    skill 数 {n_skills}（{args.skill_mode}），注入间隔={not args.no_gap}，"
-          f"注入技能历史={args.use_hist}")
+    print(f"    skill 数 {n_skills}（{args.skill_mode}），语法类型 {len(cats)} 种，"
+          f"注入间隔={not args.no_gap}，注入技能历史={args.use_hist}，注入类型={args.use_cat}")
 
     print("[2/4] 切序列 ...")
     tr_seqs = to_sequences(tr, args.max_len, args.stride, args.min_len)
@@ -87,7 +95,8 @@ def main() -> None:
     print(f"    训练序列 {len(tr_seqs):,} / 验证序列 {len(te_seqs):,}")
 
     model = AKT(n_skills, n_gap, n_hist=n_hist, d=args.d,
-                use_gap=not args.no_gap, use_hist=args.use_hist).to(device)
+                use_gap=not args.no_gap, use_hist=args.use_hist,
+                use_cat=args.use_cat, n_cat=n_cat).to(device)
     n_param = sum(p.numel() for p in model.parameters())
     print(f"    参数量 {n_param:,}")
 
@@ -103,8 +112,9 @@ def main() -> None:
         tot, cnt, t0 = 0.0, 0, time.time()
         for i in range(0, len(idx), args.batch):
             b = [tr_seqs[j] for j in idx[i:i + args.batch]]
-            skill, prev, gap, hist, correct, mask = make_batch(b, n_skills, n_gap, device, n_hist)
-            logits = model(skill, prev, gap, hist)
+            skill, prev, gap, hist, cat, correct, mask = make_batch(b, n_skills, n_gap,
+                                                                   device, n_hist)
+            logits = model(skill, prev, gap, hist, cat if args.use_cat else None)
             m = mask.clone()
             m[:, 0] = False
             loss = (lossf(logits, correct.float()) * m).sum() / m.sum()
@@ -143,6 +153,8 @@ def main() -> None:
         "setup": "AKT on Duolingo 用户级序列（按 user 分组）",
         "inject_gap": not args.no_gap,
         "inject_skill_hist": args.use_hist,
+        "inject_category": args.use_cat,
+        "n_categories": n_cat,
         "skill_mode": args.skill_mode,
         "tag": args.tag,
         "n_skills": n_skills,

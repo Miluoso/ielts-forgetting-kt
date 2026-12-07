@@ -138,10 +138,37 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.7}
 
   <figure>
     <img src="figures/akt_attention_heatmap.png" alt="AKT 注意力热力图">
-    <figcaption>模型的注意力权重。下三角说明它只看历史不看未来（单调性成立），
-    主体靠近对角线说明它主要参考最近的几次复习，块状聚集说明同一知识点的历史被归拢在一起。</figcaption>
+    <figcaption>模型的注意力权重。下三角说明它只用历史不看未来；
+    权重集中在对角线附近，说明主要参考最近几次复习。</figcaption>
   </figure>
 </div>
+
+<h2>哪类错误最顽固，该练什么</h2>
+  <p>按「练到 20 次以上、历史正确率仍在 80% 以上时还会忘的比例」排序。这是最难消掉的那部分遗忘，也最能区分类别。</p>
+  <table><thead><tr><th style="width:104px">类型</th><th class="num" style="width:74px">练熟后仍忘</th><th>怎么练</th><th style="width:150px">判定标准</th></tr></thead><tbody>
+  <tr><td style="white-space:nowrap">副词<br><span style="color:#8b949e;font-size:11.5px">程度表达</span></td><td class="num">11.0%</td><td style="font-size:13px">10 个 very + adj，替换成 crucial / essential / significant / considerable，并说明差别</td><td style="font-size:12.5px;color:#8b949e">10 个替换后语义不夸大也不减弱</td></tr>
+  <tr><td style="white-space:nowrap">介词与搭配<br><span style="color:#8b949e;font-size:11.5px">搭配错误</span></td><td class="num">9.7%</td><td style="font-size:13px">给中文或错误句，先默写地道搭配，再对照 good 句。错一次就当场跟读一遍正确形式</td><td style="font-size:12.5px;color:#8b949e">连续两轮不看答案写对</td></tr>
+  <tr><td style="white-space:nowrap">非谓语<br><span style="color:#8b949e;font-size:11.5px">语法错误</span></td><td class="num">8.8%</td><td style="font-size:13px">给 10 个句子（时态/情态/非谓语），标出错处并改正，只需改一处</td><td style="font-size:12.5px;color:#8b949e">10 题至少 9 题定位准确</td></tr>
+  <tr><td style="white-space:nowrap">代词<br><span style="color:#8b949e;font-size:11.5px">观点表达</span></td><td class="num">8.5%</td><td style="font-size:13px">8 个开头（According to my opinion / In my point of view）逐一替换为 In my view / I would argue that</td><td style="font-size:12.5px;color:#8b949e">8 个全换对，且同段不重复同一引导语</td></tr>
+  <tr><td style="white-space:nowrap">连接词</td><td class="num">7.2%</td><td style="font-size:13px">给 8 组句子对（因果/转折/递进/让步），只填连接词，不写整句</td><td style="font-size:12.5px;color:#8b949e">8 组全对，且不出现 Although…but、Because…so 双连接</td></tr>
+  <tr><td style="white-space:nowrap">冠词/限定词<br><span style="color:#8b949e;font-size:11.5px">冠词</span></td><td class="num">7.1%</td><td style="font-size:13px">15 个填空（含 by bike、at school、the 1990s 这类固定用法）</td><td style="font-size:12.5px;color:#8b949e">15 题至少 14 题正确</td></tr>
+  <tr><td style="white-space:nowrap">形容词<br><span style="color:#8b949e;font-size:11.5px">程度表达</span></td><td class="num">6.4%</td><td style="font-size:13px">10 个 very + adj，替换成 crucial / essential / significant / considerable，并说明差别</td><td style="font-size:12.5px;color:#8b949e">10 个替换后语义不夸大也不减弱</td></tr>
+  <tr><td style="white-space:nowrap">情态助动词<br><span style="color:#8b949e;font-size:11.5px">语法错误</span></td><td class="num">5.7%</td><td style="font-size:13px">给 10 个句子（时态/情态/非谓语），标出错处并改正，只需改一处</td><td style="font-size:12.5px;color:#8b949e">10 题至少 9 题定位准确</td></tr>
+  <tr><td style="white-space:nowrap">动词时态<br><span style="color:#8b949e;font-size:11.5px">语法错误</span></td><td class="num">4.4%</td><td style="font-size:13px">给 10 个句子（时态/情态/非谓语），标出错处并改正，只需改一处</td><td style="font-size:12.5px;color:#8b949e">10 题至少 9 题定位准确</td></tr>
+  <tr><td style="white-space:nowrap">名词<br><span style="color:#8b949e;font-size:11.5px">名词化</span></td><td class="num">3.4%</td><td style="font-size:13px">6 个句子（The implementation of X requires…）改写成 Implementing X requires…</td><td style="font-size:12.5px;color:#8b949e">改写后句子更短且意思不变</td></tr>
+  </tbody></table>
+  <p style="font-size:13px;color:#8b949e">顽固度来自 <code>results/empirical_risk_by_type.json</code>（真实数据的条件频率），练法与判定标准来自 <code>results/prescription_table.csv</code>。</p>
+  <p style="font-size:13px;color:#8b949e">该表为描述性统计。「练熟后仍会忘」高的类型，也可能是它包含的内容本身更难，不能直接读成「这类错误更难改」。</p>
+
+<h2>注意力权重能不能当解释用</h2>
+  <p>从测试集里挑出三个真实预测：模型预判会错且确实错了、模型认为没问题但错了、模型预判会错但答对了。对每个案例，统计注意力落在「同一知识点的历史位置」上的比例——如果模型真的在按「这条内容上次怎么样」推理，这个比例应该高。</p>
+  <table><thead><tr><th>案例</th><th class="num">答对概率</th><th class="num">实际</th><th class="num">同知识点注意力</th><th class="num">最近 3 次注意力</th><th class="num">序列长度</th></tr></thead><tbody>
+  <tr><td>正确预警：模型预判会错，确实错了</td><td class="num">0.444</td><td class="num">答错</td><td class="num">0.0%</td><td class="num">14.6%</td><td class="num">25</td></tr>
+  <tr><td>漏报：模型认为没问题，实际错了</td><td class="num">0.986</td><td class="num">答错</td><td class="num">16.3%</td><td class="num">3.1%</td><td class="num">80</td></tr>
+  <tr><td>误报：模型预判会错，实际答对</td><td class="num">0.207</td><td class="num">答对</td><td class="num">0.0%</td><td class="num">0.5%</td><td class="num">80</td></tr>
+  </tbody></table>
+  <p>三个案例里有 2 个的同知识点注意力占比接近 0。模型判断准确，但几乎没有回看这条内容自己的历史，注意力分散在序列里的其他知识点上。</p>
+  <p>所以注意力图只能证明「模型没有偷看未来」，不能证明它按人类理解的方式在推理。真正让预测成立的是「历史正确率」「复习次数」这类显式特征，它们的作用可以用消融实验量化。AKT 原论文也写明：模型解释能否改善教学或学习效果尚未验证，这组案例是该表述的一个具体证据。</p>
 
 <div class="foot">
   <p><b>数据</b>：Duolingo learning_traces.13m（Settles &amp; Meeder 2016），12,854,226 行 / 115,222 用户。
@@ -154,7 +181,7 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.7}
 </div>
 
 <script>
-var FACTS = {"sampleRows": 12329, "sampleUsers": 3682, "aggRange": 0.0461, "layerRanges": {"≤50%": 0.0292, "50-80%": 0.0249, "80-95%": 0.0281, "95-100%": 0.047}, "forms": {"power": {"weighted_rmse": 0.03277, "rmse": 0.03105, "params": {"S": 0.03831, "c": 0.01852}}, "exp": {"weighted_rmse": 0.07402, "rmse": 0.11764, "params": {"S": 653.23687, "c": 1e-05}}, "log": {"weighted_rmse": 0.03096, "rmse": 0.02827, "params": {"S": 0.02724, "c": 0.01852}}, "constant": {"weighted_rmse": 0.01039, "rmse": 0.01851, "params": {"level": 0.91686}}}, "bestForm": "constant", "aktAuc": 0.7027, "aktWithin": 0.6062, "withinDiff": -0.0128};
+var FACTS = {"sampleRows": 12329, "sampleUsers": 3682, "aggRange": 0.0461, "layerRanges": {"≤50%": 0.0292, "50-80%": 0.0249, "80-95%": 0.0281, "95-100%": 0.047}, "forms": {"power": {"weighted_rmse": 0.03277, "rmse": 0.03105, "params": {"S": 0.03831, "c": 0.01852}}, "exp": {"weighted_rmse": 0.07402, "rmse": 0.11764, "params": {"S": 653.23687, "c": 1e-05}}, "log": {"weighted_rmse": 0.03096, "rmse": 0.02827, "params": {"S": 0.02724, "c": 0.01852}}, "constant": {"weighted_rmse": 0.01039, "rmse": 0.01851, "params": {"level": 0.91686}}}, "bestForm": "constant", "aktAuc": 0.7027, "aktWithin": 0.6062, "withinDiff": -0.0128, "prescriptions": [{"cat": "adverb", "catZh": "副词", "tag": "程度表达", "forget": 0.1096, "n": 593, "action": "把 very + 形容词升级为精确词", "drill": "10 个 very + adj，替换成 crucial / essential / significant / considerable，并说明差别", "success": "10 个替换后语义不夸大也不减弱", "rationale": "very 是口语标记。升级词汇的同时要理解强度差异，否则会过度夸张。"}, {"cat": "preposition", "catZh": "介词与搭配", "tag": "搭配错误", "forget": 0.0974, "n": 1037, "action": "主动回忆搭配，不许看答案先想 3 秒", "drill": "给中文或错误句，先默写地道搭配，再对照 good 句。错一次就当场跟读一遍正确形式", "success": "连续两轮不看答案写对", "rationale": "搭配是任意约定，没有规律可推，只能靠多次成功提取来固化。这类错误忘得最快，所以间隔最短、频次最高。"}, {"cat": "verb_form", "catZh": "非谓语", "tag": "语法错误", "forget": 0.088, "n": 409, "action": "找出句中的语法错并改正", "drill": "给 10 个句子（时态/情态/非谓语），标出错处并改正，只需改一处", "success": "10 题至少 9 题定位准确", "rationale": "时态、情态动词、非谓语属于硬规则，短期集中练就能固化。间隔给长，避免把时间浪费在已经掌握的内容上。"}, {"cat": "pronoun", "catZh": "代词", "tag": "观点表达", "forget": 0.0846, "n": 1927, "action": "把非标准观点引导语替换成标准表达", "drill": "8 个开头（According to my opinion / In my point of view）逐一替换为 In my view / I would argue that", "success": "8 个全换对，且同段不重复同一引导语", "rationale": "这类错误高度模式化，替换清单很短。练到能条件反射即可。"}, {"cat": "conjunction", "catZh": "连接词", "tag": "连接词", "forget": 0.0719, "n": 1224, "action": "判断两句之间的逻辑关系，再选连接词", "drill": "给 8 组句子对（因果/转折/递进/让步），只填连接词，不写整句", "success": "8 组全对，且不出现 Although…but、Because…so 双连接", "rationale": "规则型错误一旦理解就能自动化，练太多是浪费。重点是识别「中文成对连接词」这个陷阱。"}, {"cat": "determiner", "catZh": "冠词/限定词", "tag": "冠词", "forget": 0.0708, "n": 3392, "action": "a / an / the / 零冠词 四选一", "drill": "15 个填空（含 by bike、at school、the 1990s 这类固定用法）", "success": "15 题至少 14 题正确", "rationale": "冠词规则少但触发频率极高，性价比最高的一类。规则型 → 长间隔，一次练透即可。"}, {"cat": "adjective", "catZh": "形容词", "tag": "程度表达", "forget": 0.0639, "n": 798, "action": "把 very + 形容词升级为精确词", "drill": "10 个 very + adj，替换成 crucial / essential / significant / considerable，并说明差别", "success": "10 个替换后语义不夸大也不减弱", "rationale": "very 是口语标记。升级词汇的同时要理解强度差异，否则会过度夸张。"}, {"cat": "modal_aux", "catZh": "情态助动词", "tag": "语法错误", "forget": 0.0569, "n": 1546, "action": "找出句中的语法错并改正", "drill": "给 10 个句子（时态/情态/非谓语），标出错处并改正，只需改一处", "success": "10 题至少 9 题定位准确", "rationale": "时态、情态动词、非谓语属于硬规则，短期集中练就能固化。间隔给长，避免把时间浪费在已经掌握的内容上。"}, {"cat": "verb_tense", "catZh": "动词时态", "tag": "语法错误", "forget": 0.0444, "n": 834, "action": "找出句中的语法错并改正", "drill": "给 10 个句子（时态/情态/非谓语），标出错处并改正，只需改一处", "success": "10 题至少 9 题定位准确", "rationale": "时态、情态动词、非谓语属于硬规则，短期集中练就能固化。间隔给长，避免把时间浪费在已经掌握的内容上。"}, {"cat": "noun", "catZh": "名词", "tag": "名词化", "forget": 0.0344, "n": 1743, "action": "把 -tion 名词结构改写回动词", "drill": "6 个句子（The implementation of X requires…）改写成 Implementing X requires…", "success": "改写后句子更短且意思不变", "rationale": "名词化不是错，是臃肿。要靠「能不能改成动词」这一判断反复练。"}], "cases": [{"label": "正确预警：模型预判会错，确实错了", "p": 0.444, "actual": 0, "same": 0.0, "recent": 0.1464, "len": 25, "cat": "noun"}, {"label": "漏报：模型认为没问题，实际错了", "p": 0.9862, "actual": 0, "same": 0.1633, "recent": 0.0306, "len": 80, "cat": "modal_aux"}, {"label": "误报：模型预判会错，实际答对", "p": 0.2074, "actual": 1, "same": 0.0, "recent": 0.0046, "len": 80, "cat": "adjective"}]};
 
 // ---------------------------------------------------------------- 解析
 function parseCsv(text){

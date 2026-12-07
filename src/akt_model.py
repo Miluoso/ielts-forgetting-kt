@@ -91,6 +91,7 @@ def to_sequences(df: pd.DataFrame, max_len: int, stride: int, min_len: int) -> l
     """按用户切窗口。长序列切成多个重叠窗口，短于 min_len 的丢弃。"""
     df = df.sort_values(["user_id", "t_days"], kind="mergesort")
     has_hist = "hist_bucket" in df.columns
+    has_cat = "cat_id" in df.columns
     seqs = []
     for uid, g in df.groupby("user_id", sort=False):
         if len(g) < min_len:
@@ -99,6 +100,7 @@ def to_sequences(df: pd.DataFrame, max_len: int, stride: int, min_len: int) -> l
         correct = g["outcome"].to_numpy(np.int64)
         gapb = gap_bucket(g["gap_days"].to_numpy(np.float64))
         histb = g["hist_bucket"].to_numpy(np.int64) if has_hist else np.zeros(len(g), np.int64)
+        catb = g["cat_id"].to_numpy(np.int64) if has_cat else np.zeros(len(g), np.int64)
         n = len(g)
         starts = range(0, max(1, n - 1), stride) if n > max_len else [0]
         for s in starts:
@@ -107,7 +109,7 @@ def to_sequences(df: pd.DataFrame, max_len: int, stride: int, min_len: int) -> l
                 break
             seqs.append({
                 "skill": skill[s:e], "correct": correct[s:e],
-                "gap": gapb[s:e], "hist": histb[s:e], "user": uid,
+                "gap": gapb[s:e], "hist": histb[s:e], "cat": catb[s:e], "user": uid,
             })
             if e >= n:
                 break
@@ -119,14 +121,21 @@ class AKT(nn.Module):
 
     use_gap  ：上下文里注入「距上次多久」（遗忘曲线入口，实测贡献接近零）
     use_hist ：上下文里注入「该用户在该技能上的历史正确率」（关键项）
+    use_cat  ：se技能嵌入上叠加「语法类型嵌入」。用来检验「冠词错与句式错的遗忘曲线是否不同」——
+               加之前模型只知道「这是哪个知识点」，不知道「它属于哪类错」。
     """
 
     def __init__(self, n_skills: int, n_gap: int, n_hist: int = 6, d: int = 64,
-                 dropout: float = 0.2, use_gap: bool = True, use_hist: bool = True):
+                 dropout: float = 0.2, use_gap: bool = True, use_hist: bool = True,
+                 use_cat: bool = False, n_cat: int = 1):
         super().__init__()
         self.use_gap = use_gap
         self.use_hist = use_hist
+        self.use_cat = use_cat
         self.skill_emb = nn.Embedding(n_skills + 1, d, padding_idx=n_skills)
+        # 只在需要时创建：use_cat=False 时若也建这个层，会让旧权重加载时缺 key
+        if use_cat:
+            self.cat_emb = nn.Embedding(n_cat + 1, d, padding_idx=n_cat)
         self.res_emb = nn.Embedding(2, d)
         self.gap_emb = nn.Embedding(n_gap + 1, d, padding_idx=n_gap)
         self.hist_emb = nn.Embedding(n_hist + 1, d, padding_idx=n_hist)
@@ -140,9 +149,13 @@ class AKT(nn.Module):
         self.scale = d ** 0.5
         self.last_attention = None
 
-    def forward(self, skill, prev_correct, gap_bucket_idx, hist_bucket_idx=None):
+    def forward(self, skill, prev_correct, gap_bucket_idx, hist_bucket_idx=None, cat_idx=None):
         B, L = skill.shape
         s = self.skill_emb(skill)
+        if self.use_cat:
+            if cat_idx is None:
+                raise ValueError("use_cat=True 时必须传入 cat_idx")
+            s = s + self.cat_emb(cat_idx)
         r = self.res_emb(prev_correct.clamp(0, 1))
         parts = [s, r]
         if self.use_gap:
@@ -165,7 +178,8 @@ class AKT(nn.Module):
         return self.out(torch.cat([s, h], dim=-1)).squeeze(-1)
 
 
-def make_batch(seqs: list[dict], n_skills: int, n_gap: int, device, n_hist: int = 6):
+def make_batch(seqs: list[dict], n_skills: int, n_gap: int, device, n_hist: int = 6,
+               n_cat: int = 1):
     L = max(len(s["skill"]) for s in seqs)
     B = len(seqs)
     skill = torch.full((B, L), n_skills, dtype=torch.long, device=device)
@@ -173,6 +187,7 @@ def make_batch(seqs: list[dict], n_skills: int, n_gap: int, device, n_hist: int 
     prev = torch.zeros((B, L), dtype=torch.long, device=device)
     gap = torch.full((B, L), n_gap, dtype=torch.long, device=device)
     hist = torch.zeros((B, L), dtype=torch.long, device=device)
+    cat = torch.zeros((B, L), dtype=torch.long, device=device)
     mask = torch.zeros((B, L), dtype=torch.bool, device=device)
     for i, s in enumerate(seqs):
         n = len(s["skill"])
@@ -181,8 +196,9 @@ def make_batch(seqs: list[dict], n_skills: int, n_gap: int, device, n_hist: int 
         prev[i, 1:n] = torch.from_numpy(s["correct"][:-1].copy())
         gap[i, :n] = torch.from_numpy(s["gap"].copy())
         hist[i, :n] = torch.from_numpy(s["hist"].copy())
+        cat[i, :n] = torch.from_numpy(s.get("cat", np.zeros(n, np.int64)).copy())
         mask[i, :n] = True
-    return skill, prev, gap, hist, correct, mask
+    return skill, prev, gap, hist, cat, correct, mask
 
 
 def predict(model, seqs, n_skills, n_gap, device, batch: int = 128, n_hist: int = 6):
@@ -191,8 +207,8 @@ def predict(model, seqs, n_skills, n_gap, device, batch: int = 128, n_hist: int 
     with torch.no_grad():
         for i in range(0, len(seqs), batch):
             b = seqs[i:i + batch]
-            skill, prev, gap, hist, correct, mask = make_batch(b, n_skills, n_gap, device, n_hist)
-            p = torch.sigmoid(model(skill, prev, gap, hist))
+            skill, prev, gap, hist, cat, correct, mask = make_batch(b, n_skills, n_gap, device, n_hist)
+            p = torch.sigmoid(model(skill, prev, gap, hist, cat if model.use_cat else None))
             m = mask.clone()
             m[:, 0] = False
             ys.append(correct[m].cpu().numpy())

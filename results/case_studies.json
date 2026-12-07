@@ -1,0 +1,178 @@
+{
+  "model": "akt_duolingo_final.pt",
+  "use_cat": false,
+  "cases": [
+    {
+      "kind": "hit_fail",
+      "label": "正确预警：模型预判会错，确实错了",
+      "predicted_p_correct": 0.444,
+      "actual": 0,
+      "seq_len": 25,
+      "target_category": "noun",
+      "top_attended": [
+        {
+          "pos": 17,
+          "from_end": 7,
+          "weight": 0.1224,
+          "skill": "efc2c65bd3a2ab",
+          "category": "verb_tense",
+          "same_as_target": false,
+          "correct": 0
+        },
+        {
+          "pos": 22,
+          "from_end": 2,
+          "weight": 0.1122,
+          "skill": "97e922f780d628",
+          "category": "modal_aux",
+          "same_as_target": false,
+          "correct": 0
+        },
+        {
+          "pos": 3,
+          "from_end": 21,
+          "weight": 0.0918,
+          "skill": "4e6eee1689a883",
+          "category": "determiner",
+          "same_as_target": false,
+          "correct": 0
+        },
+        {
+          "pos": 5,
+          "from_end": 19,
+          "weight": 0.0774,
+          "skill": "0a7ad985b6b19b",
+          "category": "pronoun",
+          "same_as_target": false,
+          "correct": 0
+        },
+        {
+          "pos": 19,
+          "from_end": 5,
+          "weight": 0.0765,
+          "skill": "7b7ea3778c0800",
+          "category": "verb_tense",
+          "same_as_target": false,
+          "correct": 1
+        }
+      ],
+      "attn_mass_same_skill": 0.0,
+      "attn_mass_recent3": 0.1464
+    },
+    {
+      "kind": "miss",
+      "label": "漏报：模型认为没问题，实际错了",
+      "predicted_p_correct": 0.9862,
+      "actual": 0,
+      "seq_len": 80,
+      "target_category": "modal_aux",
+      "top_attended": [
+        {
+          "pos": 26,
+          "from_end": 53,
+          "weight": 0.1633,
+          "skill": "ec1f01ba2a60b9",
+          "category": "modal_aux",
+          "same_as_target": true,
+          "correct": 1
+        },
+        {
+          "pos": 1,
+          "from_end": 78,
+          "weight": 0.0345,
+          "skill": "8eab218aee7c0d",
+          "category": "noun",
+          "same_as_target": false,
+          "correct": 1
+        },
+        {
+          "pos": 66,
+          "from_end": 13,
+          "weight": 0.0278,
+          "skill": "8eab218aee7c0d",
+          "category": "noun",
+          "same_as_target": false,
+          "correct": 1
+        },
+        {
+          "pos": 58,
+          "from_end": 21,
+          "weight": 0.0264,
+          "skill": "61105ed03893f6",
+          "category": "other",
+          "same_as_target": false,
+          "correct": 1
+        },
+        {
+          "pos": 15,
+          "from_end": 64,
+          "weight": 0.0227,
+          "skill": "a9aea87a4c1b6d",
+          "category": "other",
+          "same_as_target": false,
+          "correct": 1
+        }
+      ],
+      "attn_mass_same_skill": 0.1633,
+      "attn_mass_recent3": 0.0306
+    },
+    {
+      "kind": "false_alarm",
+      "label": "误报：模型预判会错，实际答对",
+      "predicted_p_correct": 0.2074,
+      "actual": 1,
+      "seq_len": 80,
+      "target_category": "adjective",
+      "top_attended": [
+        {
+          "pos": 17,
+          "from_end": 62,
+          "weight": 0.0884,
+          "skill": "52c51c923127f4",
+          "category": "modal_aux",
+          "same_as_target": false,
+          "correct": 0
+        },
+        {
+          "pos": 8,
+          "from_end": 71,
+          "weight": 0.0138,
+          "skill": "00022efc412166",
+          "category": "noun",
+          "same_as_target": false,
+          "correct": 1
+        },
+        {
+          "pos": 18,
+          "from_end": 61,
+          "weight": 0.0138,
+          "skill": "00022efc412166",
+          "category": "noun",
+          "same_as_target": false,
+          "correct": 0
+        },
+        {
+          "pos": 21,
+          "from_end": 58,
+          "weight": 0.0138,
+          "skill": "00022efc412166",
+          "category": "noun",
+          "same_as_target": false,
+          "correct": 1
+        },
+        {
+          "pos": 20,
+          "from_end": 59,
+          "weight": 0.0138,
+          "skill": "00022efc412166",
+          "category": "noun",
+          "same_as_target": false,
+          "correct": 0
+        }
+      ],
+      "attn_mass_same_skill": 0.0,
+      "attn_mass_recent3": 0.0046
+    }
+  ],
+  "note": "对每条序列的最后一个位置做预测。注意力权重取自最后一层、最后一个 query，覆盖该序列全部历史位置。同知识点权重占比越高，说明模型越依赖「这条内容本身的历史」，而不是「随便哪次复习」。"
+}

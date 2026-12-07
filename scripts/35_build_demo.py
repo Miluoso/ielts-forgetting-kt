@@ -25,6 +25,9 @@ FIT = ROOT / "results" / "forgetting_fit.json"
 LAYERS = ROOT / "results" / "forgetting_layers.json"
 AKT = ROOT / "results" / "akt_duolingo_final.json"
 WITHIN = ROOT / "results" / "gap_within_item.json"
+RISK = ROOT / "results" / "empirical_risk_by_type.json"
+PRESC = ROOT / "results" / "prescription_table.csv"
+CASES = ROOT / "results" / "case_studies.json"
 OUT = ROOT / "index.html"
 
 meta = json.loads(META.read_text(encoding="utf-8")) if META.exists() else {}
@@ -32,6 +35,74 @@ fit = json.loads(FIT.read_text(encoding="utf-8")) if FIT.exists() else {}
 layers = json.loads(LAYERS.read_text(encoding="utf-8")) if LAYERS.exists() else {}
 akt = json.loads(AKT.read_text(encoding="utf-8")) if AKT.exists() else {}
 within = json.loads(WITHIN.read_text(encoding="utf-8")) if WITHIN.exists() else {}
+risk = json.loads(RISK.read_text(encoding="utf-8")) if RISK.exists() else {}
+cases = json.loads(CASES.read_text(encoding="utf-8")) if CASES.exists() else {}
+
+# 语法类别 → 雅思错误类型（用于把经验表和处方表接起来）
+CAT_TO_TAG = {
+    "determiner": "冠词", "preposition": "搭配错误", "verb_tense": "语法错误",
+    "verb_form": "语法错误", "modal_aux": "语法错误", "conjunction": "连接词",
+    "adverb": "程度表达", "adjective": "程度表达", "numeral": "数量表达",
+    "noun": "名词化", "pronoun": "观点表达",
+}
+CAT_ZH = {
+    "verb_form": "非谓语", "preposition": "介词与搭配", "conjunction": "连接词",
+    "adverb": "副词", "determiner": "冠词/限定词", "adjective": "形容词",
+    "modal_aux": "情态助动词", "verb_tense": "动词时态", "pronoun": "代词",
+    "noun": "名词", "other": "其他",
+}
+
+
+def build_prescriptions() -> list[dict]:
+    """把「哪类最顽固」和「怎么练」接起来。
+
+    顽固度用「练 20 次以上、历史正确率 80-100% 时仍会遗忘的比例」——
+    这是最难消掉的那部分遗忘，最能区分类型。
+    """
+    import csv
+
+    presc = {}
+    if PRESC.exists():
+        with open(PRESC, encoding="utf-8-sig") as f:
+            for row in csv.DictReader(f):
+                presc[row["tag"]] = {
+                    "action": row.get("action", ""),
+                    "drill": row.get("drill", ""),
+                    "success": row.get("success", ""),
+                    "interval": row.get("interval_days", ""),
+                    "nature": row.get("nature", ""),
+                    "rationale": row.get("rationale", ""),
+                }
+
+    if not risk.get("types"):
+        return []
+    cnt_bins = risk["cnt_bins"]
+    rate_bins = risk["rate_bins"]
+    i_many = len(cnt_bins) - 1        # ">20"
+    i_hi = len(rate_bins) - 1         # "80-100%"
+    rows = []
+    for cat, t in risk["types"].items():
+        if cat == "other":
+            continue
+        cell = t["risk"][i_many][i_hi] if t["risk"][i_many] else None
+        if not cell:
+            # 该格样本不足，退到次高档
+            for back in (1, 2):
+                if t["risk"][i_many - back] and t["risk"][i_many - back][i_hi]:
+                    cell = t["risk"][i_many - back][i_hi]
+                    break
+        if not cell:
+            continue
+        tag = CAT_TO_TAG.get(cat, "")
+        p = presc.get(tag, {})
+        rows.append({
+            "cat": cat, "catZh": CAT_ZH.get(cat, cat), "tag": tag,
+            "forget": cell["forget"], "n": cell["n"],
+            "action": p.get("action", ""), "drill": p.get("drill", ""),
+            "success": p.get("success", ""), "rationale": p.get("rationale", ""),
+        })
+    rows.sort(key=lambda r: -r["forget"])
+    return rows
 
 facts = {
     "sampleRows": meta.get("rows"),
@@ -43,6 +114,13 @@ facts = {
     "aktAuc": akt.get("best", {}).get("auc"),
     "aktWithin": akt.get("best", {}).get("within_user_auc"),
     "withinDiff": within.get("within_pair_diff"),
+    "prescriptions": build_prescriptions(),
+    "cases": [
+        {"label": c["label"], "p": c["predicted_p_correct"], "actual": c["actual"],
+         "same": c["attn_mass_same_skill"], "recent": c["attn_mass_recent3"],
+         "len": c["seq_len"], "cat": c["target_category"]}
+        for c in (cases.get("cases") or [])
+    ],
 }
 payload = json.dumps(facts, ensure_ascii=False)
 
@@ -186,10 +264,14 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.7}
 
   <figure>
     <img src="figures/akt_attention_heatmap.png" alt="AKT 注意力热力图">
-    <figcaption>模型的注意力权重。下三角说明它只看历史不看未来（单调性成立），
-    主体靠近对角线说明它主要参考最近的几次复习，块状聚集说明同一知识点的历史被归拢在一起。</figcaption>
+    <figcaption>模型的注意力权重。下三角说明它只用历史不看未来；
+    权重集中在对角线附近，说明主要参考最近几次复习。</figcaption>
   </figure>
 </div>
+
+<!--PRESC-->
+
+<!--CASES-->
 
 <div class="foot">
   <p><b>数据</b>：Duolingo learning_traces.13m（Settles &amp; Meeder 2016），12,854,226 行 / 115,222 用户。
@@ -449,6 +531,65 @@ document.getElementById('useSample').addEventListener('click', function(){
 """
 
 
+def presc_html() -> str:
+    rows = facts.get("prescriptions") or []
+    if not rows:
+        return ""
+    out = ['<h2>哪类错误最顽固，该练什么</h2>']
+    out.append('<p>按「练到 20 次以上、历史正确率仍在 80% 以上时还会忘的比例」排序。'
+               '这是最难消掉的那部分遗忘，也最能区分类别。</p>')
+    out.append('<table><thead><tr><th style="width:104px">类型</th>'
+               '<th class="num" style="width:74px">练熟后仍忘</th>'
+               '<th>怎么练</th><th style="width:150px">判定标准</th></tr></thead><tbody>')
+    for r in rows:
+        drill = r.get("drill") or r.get("action") or "—"
+        label = r["catZh"] if not r["tag"] or r["tag"] == r["catZh"] else f'{r["catZh"]}<br><span style="color:#8b949e;font-size:11.5px">{r["tag"]}</span>'
+        out.append(f'<tr><td style="white-space:nowrap">{label}</td>'
+                   f'<td class="num">{r["forget"]*100:.1f}%</td>'
+                   f'<td style="font-size:13px">{drill}</td>'
+                   f'<td style="font-size:12.5px;color:#8b949e">{r.get("success") or "—"}</td></tr>')
+    out.append('</tbody></table>')
+    out.append('<p style="font-size:13px;color:#8b949e">顽固度来自 '
+               '<code>results/empirical_risk_by_type.json</code>（真实数据的条件频率），'
+               '练法与判定标准来自 <code>results/prescription_table.csv</code>。</p>')
+    out.append('<p style="font-size:13px;color:#8b949e">该表为描述性统计。'
+               '「练熟后仍会忘」高的类型，也可能是它包含的内容本身更难，不能直接读成「这类错误更难改」。</p>')
+    return "\n  ".join(out)
+
+
+def cases_html() -> str:
+    cs = facts.get("cases") or []
+    if not cs:
+        return ""
+    out = ['<h2>注意力权重能不能当解释用</h2>']
+    out.append('<p>从测试集里挑出三个真实预测：模型预判会错且确实错了、模型认为没问题但错了、'
+               '模型预判会错但答对了。对每个案例，统计注意力落在「同一知识点的历史位置」上的比例——'
+               '如果模型真的在按「这条内容上次怎么样」推理，这个比例应该高。</p>')
+    out.append('<table><thead><tr><th>案例</th><th class="num">答对概率</th>'
+               '<th class="num">实际</th><th class="num">同知识点注意力</th>'
+               '<th class="num">最近 3 次注意力</th><th class="num">序列长度</th></tr></thead><tbody>')
+    for c in cs:
+        out.append(f'<tr><td>{c["label"]}</td>'
+                   f'<td class="num">{c["p"]:.3f}</td>'
+                   f'<td class="num">{"答对" if c["actual"] else "答错"}</td>'
+                   f'<td class="num">{c["same"]*100:.1f}%</td>'
+                   f'<td class="num">{c["recent"]*100:.1f}%</td>'
+                   f'<td class="num">{c["len"]}</td></tr>')
+    out.append('</tbody></table>')
+    zero = sum(1 for c in cs if c["same"] < 0.01)
+    if zero >= 2:
+        out.append(f'<p>三个案例里有 {zero} 个的同知识点注意力占比接近 0。'
+                   '模型判断准确，但几乎没有回看这条内容自己的历史，'
+                   '注意力分散在序列里的其他知识点上。</p>')
+        out.append('<p>所以注意力图只能证明「模型没有偷看未来」，不能证明它按人类理解的方式在推理。'
+                   '真正让预测成立的是「历史正确率」「复习次数」这类显式特征，'
+                   '它们的作用可以用消融实验量化。AKT 原论文也写明：'
+                   '模型解释能否改善教学或学习效果尚未验证，这组案例是该表述的一个具体证据。</p>')
+    else:
+        out.append('<p>多数案例的同知识点注意力占比较高，注意力权重可以作为解释依据。</p>')
+    return "\n  ".join(out)
+
+
 def form_table() -> str:
     forms = facts.get("forms") or {}
     if not forms:
@@ -465,6 +606,8 @@ def form_table() -> str:
 
 html = (html
         .replace("__PAYLOAD__", payload)
+        .replace("<!--PRESC-->", presc_html())
+        .replace("<!--CASES-->", cases_html())
         .replace("{auc}", f"{facts.get('aktAuc') or 0:.4f}")
         .replace("{withinAuc}", f"{facts.get('aktWithin') or 0:.4f}")
         .replace("{gain}", f"{((facts.get('aktWithin') or 0.5) - 0.5) * 100:.0f}")

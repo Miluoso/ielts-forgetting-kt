@@ -115,16 +115,17 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.7}
 <body>
 <div class="wrap">
 
-<p class="lede">Knowledge Tracing for Error Forgetting · 8,446,006 条真实复习记录</p>
-<h1>决定你还记不记得的，是「隔了多久」还是「练得多熟」</h1>
-<p>所有人都在讲遗忘曲线。我把 844 万条真实复习日志拿来算，先试了四种衰减函数，
-结果<b>没有一条曲线打得过一条水平线</b>——间隔几乎不影响正确率。原因不是遗忘不存在，
-而是这张表把两种东西混在了一起。下面你自己验证。</p>
+<p class="lede">8,446,006 条真实复习记录 · Duolingo learning_traces.13m</p>
+<h1>间隔效应被高估了，真正决定回忆成功率的是熟练度</h1>
+<p>用四种衰减函数拟合「间隔 → 保留率」，最优解是一条水平线。聚合数据里看到的间隔效应，
+主要来自卡片难度与间隔长度的混杂：尚未记牢的内容被安排得更频繁，已记牢的被推得更远。
+把熟练度控制住之后，间隔的作用降到原来的四分之一。</p>
+<p>下面用你自己的复习日志验证这件事。</p>
 
 <h2>用你的数据算</h2>
 <div class="drop" id="drop">
   <div class="t">把复习日志拖进来，或点击选择文件</div>
-  <div class="h">CSV，四列：<code>user_id, item_id, gap_days, outcome</code>（outcome 用 1/0）</div>
+  <div class="h">CSV，四列：<code>user_id, item_id, gap_days, outcome</code>（outcome 填 1 或 0）</div>
 </div>
 <div class="row">
   <button class="btn primary" id="useSample">用样例数据试试（12,329 条）</button>
@@ -156,33 +157,32 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.7}
   </table>
 
   <details>
-    <summary>怎么算的，以及哪里可能算错</summary>
-    <p><b>熟练度为什么用留一法。</b>
-    如果直接用「这张卡片的整体正确率」分层，再画「正确率随间隔的变化」，
-    就是把结果混进了分组变量——高熟练度层必然接近 1，曲线必然平，这是同义反复。
-    这里用同一张卡片<b>其余</b>记录的平均正确率，排除当前这条，绕开这个问题。</p>
+    <summary>计算方法与已知偏差</summary>
+    <p><b>熟练度为何用留一法。</b>
+    直接用卡片整体正确率分层，再画「正确率随间隔的变化」，等于把结果混进分组变量：
+    高熟练度层必然接近 1，曲线必然平。这里用同一张卡片其余记录的平均正确率，
+    排除当前这条，绕开该问题。</p>
 
-    <p><b>为什么同时画两张图。</b>
-    左图是所有人的数据混在一起。它在 Duolingo 这类「调度型」日志上有个陷阱：
-    系统会把还没记牢的卡片安排得更频繁、记牢的推得更远，
-    于是「间隔长」和「卡片难」在数据里绑定，聚合曲线就把「难」读成了「久」。
-    右图把熟练度固定住，才能看出间隔本身还有多少作用。</p>
+    <p><b>为何同时画两张图。</b>
+    左图混合全部数据。在 Duolingo 这类调度型日志中，系统会把尚未记牢的内容安排得更频繁、
+    已记牢的推得更远，于是间隔长度与卡片难度绑定，聚合曲线把「难度」读成了「间隔」。
+    右图固定熟练度，才能看出间隔本身的作用。</p>
 
-    <p><b>这张表回答不了什么。</b>
-    它算的是「被安排复习时答对的比例」，不是「如果你不复习会忘掉多少」。
-    这份数据里没有「不复习」的对照组，所以任何关于「不复习会怎样」的推断都超出数据范围。</p>
+    <p><b>该表不回答什么。</b>
+    它统计的是「被安排复习时答对的比例」，不是「不复习会遗忘多少」。
+    数据中没有「不复习」对照组，相关推断超出数据范围。</p>
 
-    <p><b>四种衰减函数的结果。</b>
+    <p><b>四种衰减函数。</b>
     幂律 <code>(1+t/S)^-c</code>、指数 <code>exp(-t/S)</code>、对数 <code>1/(1+c·ln(1+t/S))</code>、
-    常数线，按样本数加权做最小二乘。全量数据上的结果在页面底部。</p>
+    常数线，按样本数加权的加权最小二乘。全量数据结果见页面底部。</p>
   </details>
 
-  <h2>模型能补上什么</h2>
-  <p>曲线回答不了「这一条会不会忘」，因为它只有一个变量（间隔）。补上「上一次答对没」「这个知识点练过几次」
-  「这个人在这个知识点上的历史正确率」之后，预测力才出现。这里训了一个 AKT 序列模型：
-  <b>全局 AUC {auc}</b>，<b>用户内 AUC {withinAuc}</b>——给同一个人 N 条内容排序，比随机好约 {gain} 个百分点。</p>
-  <p>关键是<b>用户内 AUC</b>：全局 AUC 会被「这个人整体水平怎么样」撑起来，看着高但没有预测任何东西。
-  只看同一用户内部的排序，才算真的在分辨「哪条更容易忘」。</p>
+  <h2>模型补充了什么</h2>
+  <p>曲线只有间隔一个变量，无法回答「这一条是否会忘」。补入「上次是否答对」「该知识点练过几次」
+  「该用户在该知识点上的历史正确率」之后，预测能力才出现。AKT 序列模型的结果：
+  全局 AUC {auc}，用户内 AUC {withinAuc}。</p>
+  <p>用户内 AUC 是主要指标。全局 AUC 会被「用户整体水平」抬高，数值好看但不反映预测能力；
+  只在同一用户内部比较，才能衡量「哪一条更容易忘」。</p>
 
   <figure>
     <img src="figures/akt_attention_heatmap.png" alt="AKT 注意力热力图">
@@ -266,33 +266,35 @@ function bucketize(rows, minN){
   return out;
 }
 
+function fmtPP(v){ return (v >= 0 ? '−' : '+') + Math.abs(v*100).toFixed(1); }
+
 // ---------------------------------------------------------------- 画图
 function draw(svgEl, series, opts){
-  var W=420, H=250, L=44, R=12, T=14, B=40;
+  var W=420, H=250, L=46, R=14, T=16, B=46;
   var iw=W-L-R, ih=H-T-B;
   var all = [];
   series.forEach(function(s){ s.pts.forEach(function(p){ all.push(p.rate); }); });
   if(!all.length) return;
-  var yMin = opts.yMin != null ? opts.yMin : Math.min.apply(null, all) - 0.012;
-  var yMax = opts.yMax != null ? opts.yMax : Math.max.apply(null, all) + 0.012;
-  if(yMax - yMin < 0.02){ yMin -= 0.01; yMax += 0.01; }
+  // y 轴按数据自适应，但限制最小跨度，避免只有两三个点时把微小波动放大成断崖
+  var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
+  var span = Math.max(hi - lo, opts.minSpan || 0.04);
+  var mid = (hi + lo) / 2;
+  var yMin = mid - span / 2 - span * 0.12;
+  var yMax = mid + span / 2 + span * 0.12;
   var xMax = LABELS.length - 1;
 
   function X(i){ return L + iw * (i / xMax); }
   function Y(v){ return T + ih * (1 - (v - yMin) / (yMax - yMin)); }
 
   var s = '';
-  // 网格
   for(var t=0;t<=4;t++){
     var v = yMin + (yMax-yMin)*t/4, y = Y(v);
     s += '<line x1="'+L+'" y1="'+y+'" x2="'+(W-R)+'" y2="'+y+'" stroke="#21262d" stroke-width="1"/>';
-    s += '<text x="'+(L-6)+'" y="'+(y+4)+'" fill="#8b949e" font-size="9" text-anchor="end">'+v.toFixed(2)+'</text>';
+    s += '<text x="'+(L-7)+'" y="'+(y+3.5)+'" fill="#8b949e" font-size="9" text-anchor="end">'+v.toFixed(3)+'</text>';
   }
-  // x 标签（稀疏显示）
   for(var i=0;i<LABELS.length;i++){
-    s += '<text x="'+X(i)+'" y="'+(H-B+14)+'" fill="#8b949e" font-size="8" text-anchor="end" transform="rotate(-38 '+X(i)+' '+(H-B+14)+')">'+LABELS[i]+'</text>';
+    s += '<text x="'+X(i)+'" y="'+(H-B+13)+'" fill="#8b949e" font-size="8.5" text-anchor="end" transform="rotate(-34 '+X(i)+' '+(H-B+13)+')">'+LABELS[i]+'</text>';
   }
-  // 线
   series.forEach(function(se){
     if(se.pts.length < 2) return;
     var d = se.pts.map(function(p,k){ return (k?'L':'M') + X(p.idx).toFixed(1) + ' ' + Y(p.rate).toFixed(1); }).join(' ');
@@ -301,6 +303,14 @@ function draw(svgEl, series, opts){
       s += '<circle cx="'+X(p.idx).toFixed(1)+'" cy="'+Y(p.rate).toFixed(1)+'" r="3" fill="'+se.color+'"/>';
     });
   });
+  // 每个点标样本量，让读者知道该点的可信度
+  var first = series[0];
+  if(first && opts.showN){
+    first.pts.forEach(function(p){
+      var anchor = p.idx >= LABELS.length - 2 ? 'end' : 'middle';
+      s += '<text x="'+X(p.idx).toFixed(1)+'" y="'+(Y(p.rate)+15).toFixed(1)+'" fill="#6e7681" font-size="7" text-anchor="'+anchor+'">n='+p.n+'</text>';
+    });
+  }
   svgEl.innerHTML = s;
 }
 
@@ -331,8 +341,8 @@ function analyze(rows){
     }
   });
 
-  draw(document.getElementById('svgAgg'), [{color:'#b4472e', pts:agg}], {yMin:0.70, yMax:1.0});
-  draw(document.getElementById('svgLay'), series, {yMin:0.60, yMax:1.0});
+  draw(document.getElementById('svgAgg'), [{color:'#b4472e', pts:agg}], {minSpan:0.05, showN:true});
+  draw(document.getElementById('svgLay'), series, {minSpan:0.06});
   document.getElementById('layLegend').innerHTML = series.map(function(s){
     return '<span><i style="background:'+s.color+'"></i>其余记录正确率 '+s.name+'</span>';
   }).join('');
@@ -357,17 +367,17 @@ function analyze(rows){
   var v = document.getElementById('verdict');
   var msg;
   if(winner === '熟练度'){
-    msg = '在你的数据里，<b>练得多熟</b>比<b>隔了多久</b>更能决定还记不记得。'
-      + '同一间隔档上，最熟练与最不熟练的两层相差 <span class="big">' + (levelGap*100).toFixed(1) + '</span> 个百分点。'
-      + '而把熟练度固定住之后，同一层内部随间隔的变化只在 '
-      + '<span class="big">' + (minDrop*100).toFixed(1) + ' ~ ' + (maxDrop*100).toFixed(1) + '</span> 个百分点之间'
-      + (unstable ? '，<b>连方向都不稳定</b>（有的层间隔越长反而越准）——这说明间隔的作用小到被样本噪声盖过去了。'
+    msg = '这份数据里，熟练度比间隔更能预测是否记得住。同一间隔档上，最熟练与最不熟练两层相差 '
+      + '<span class="big">' + (levelGap*100).toFixed(1) + '</span> 个百分点。'
+      + '固定熟练度后，层内随间隔的变化落在 '
+      + '<span class="big">' + fmtPP(Math.max(minDrop, maxDrop)) + ' ~ ' + fmtPP(Math.min(minDrop, maxDrop)) + '</span> 个百分点之间'
+      + (unstable ? '，方向不一致：部分层出现间隔越长正确率越高的结果，说明该效应已被抽样噪声覆盖。'
                   : '。');
   } else {
-    msg = '在你的数据里，<b>隔了多久</b>的作用更大：层内变化 '
-      + '<span class="big">' + (minDrop*100).toFixed(1) + ' ~ ' + (maxDrop*100).toFixed(1) + '</span> 个百分点，'
+    msg = '这份数据里，间隔的作用更大：层内变化 '
+      + '<span class="big">' + fmtPP(Math.max(minDrop,maxDrop)) + ' ~ ' + fmtPP(Math.min(minDrop,maxDrop)) + '</span> 个百分点，'
       + '层间差距 ' + (levelGap*100).toFixed(1) + ' 个百分点。'
-      + '（样例来自 Duolingo，通常不是这个结果——若你看到这个，说明你的复习节奏确实在起作用。）';
+      + '样例来自 Duolingo，通常不会出现这个结果；若你的数据出现，说明复习节奏本身在起作用。';
   }
   v.innerHTML = msg;
 

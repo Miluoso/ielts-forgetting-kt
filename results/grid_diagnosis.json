@@ -1,0 +1,146 @@
+{
+  "finding": "构造序列与真实序列的模型反应不同，需判断是长度、同质性还是间隔造成",
+  "empirical_table": [
+    {
+      "count_bin": "1-2",
+      "rate_bin": "0-0.2",
+      "next_correct": 0.8452,
+      "forget": 0.1548,
+      "n": 33390
+    },
+    {
+      "count_bin": "1-2",
+      "rate_bin": "0.4-0.6",
+      "next_correct": 0.8716,
+      "forget": 0.1284,
+      "n": 21077
+    },
+    {
+      "count_bin": "1-2",
+      "rate_bin": "0.8-1.0",
+      "next_correct": 0.9288,
+      "forget": 0.0712,
+      "n": 422272
+    },
+    {
+      "count_bin": "3-4",
+      "rate_bin": "0-0.2",
+      "next_correct": 0.6704,
+      "forget": 0.3296,
+      "n": 355
+    },
+    {
+      "count_bin": "3-4",
+      "rate_bin": "0.2-0.4",
+      "next_correct": 0.7761,
+      "forget": 0.2239,
+      "n": 2590
+    },
+    {
+      "count_bin": "3-4",
+      "rate_bin": "0.4-0.6",
+      "next_correct": 0.8264,
+      "forget": 0.1736,
+      "n": 1740
+    },
+    {
+      "count_bin": "3-4",
+      "rate_bin": "0.6-0.8",
+      "next_correct": 0.8914,
+      "forget": 0.1086,
+      "n": 20631
+    },
+    {
+      "count_bin": "3-4",
+      "rate_bin": "0.8-1.0",
+      "next_correct": 0.9364,
+      "forget": 0.0636,
+      "n": 78012
+    },
+    {
+      "count_bin": "5-6",
+      "rate_bin": "0.2-0.4",
+      "next_correct": 0.6988,
+      "forget": 0.3012,
+      "n": 405
+    },
+    {
+      "count_bin": "5-6",
+      "rate_bin": "0.4-0.6",
+      "next_correct": 0.847,
+      "forget": 0.153,
+      "n": 1477
+    },
+    {
+      "count_bin": "5-6",
+      "rate_bin": "0.6-0.8",
+      "next_correct": 0.8962,
+      "forget": 0.1038,
+      "n": 5918
+    },
+    {
+      "count_bin": "5-6",
+      "rate_bin": "0.8-1.0",
+      "next_correct": 0.9376,
+      "forget": 0.0624,
+      "n": 26259
+    },
+    {
+      "count_bin": "7-8",
+      "rate_bin": "0.4-0.6",
+      "next_correct": 0.7944,
+      "forget": 0.2056,
+      "n": 321
+    },
+    {
+      "count_bin": "7-8",
+      "rate_bin": "0.6-0.8",
+      "next_correct": 0.864,
+      "forget": 0.136,
+      "n": 1449
+    },
+    {
+      "count_bin": "7-8",
+      "rate_bin": "0.8-1.0",
+      "next_correct": 0.9365,
+      "forget": 0.0635,
+      "n": 12760
+    },
+    {
+      "count_bin": "9-10",
+      "rate_bin": "0.6-0.8",
+      "next_correct": 0.8939,
+      "forget": 0.1061,
+      "n": 1018
+    },
+    {
+      "count_bin": "9-10",
+      "rate_bin": "0.8-1.0",
+      "next_correct": 0.9446,
+      "forget": 0.0554,
+      "n": 5902
+    },
+    {
+      "count_bin": "11-20",
+      "rate_bin": "0.6-0.8",
+      "next_correct": 0.8868,
+      "forget": 0.1132,
+      "n": 521
+    },
+    {
+      "count_bin": "11-20",
+      "rate_bin": "0.8-1.0",
+      "next_correct": 0.9359,
+      "forget": 0.0641,
+      "n": 7940
+    },
+    {
+      "count_bin": ">20",
+      "rate_bin": "0.8-1.0",
+      "next_correct": 0.9268,
+      "forget": 0.0732,
+      "n": 1913
+    }
+  ],
+  "note": "经验表不依赖模型，是真实数据里「给定历史状态，下一次答错的频率」"
+}

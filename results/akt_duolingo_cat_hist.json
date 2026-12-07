@@ -1,0 +1,121 @@
+{
+  "setup": "AKT on Duolingo 用户级序列（按 user 分组，非 (user,item)）",
+  "inject_gap": true,
+  "inject_skill_hist": true,
+  "skill_mode": "category",
+  "tag": "cat_hist",
+  "n_skills": 62,
+  "n_gap_buckets": 10,
+  "params": 34305,
+  "train_sequences": 24000,
+  "val_sequences": 12000,
+  "max_len": 100,
+  "best": {
+    "auc": 0.6737,
+    "epoch": 4,
+    "within_user_auc": 0.5524,
+    "n_users_eval": 5516,
+    "n_pairs": 28363695
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.28192,
+      "val_auc": 0.6701,
+      "val_within_user_auc": 0.5479
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.27685,
+      "val_auc": 0.6698,
+      "val_within_user_auc": 0.5466
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.27668,
+      "val_auc": 0.6692,
+      "val_within_user_auc": 0.5486
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.2766,
+      "val_auc": 0.6737,
+      "val_within_user_auc": 0.5524
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.27639,
+      "val_auc": 0.6725,
+      "val_within_user_auc": 0.5522
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.27612,
+      "val_auc": 0.6727,
+      "val_within_user_auc": 0.5506
+    }
+  ],
+  "by_skill": [
+    {
+      "skill": "modal_aux|10-1e2",
+      "n": 732,
+      "auc": 0.7753
+    },
+    {
+      "skill": "other|10-1e2",
+      "n": 532,
+      "auc": 0.7383
+    },
+    {
+      "skill": "noun|<10",
+      "n": 1786,
+      "auc": 0.73
+    },
+    {
+      "skill": "other|1e3-1e4",
+      "n": 14547,
+      "auc": 0.7049
+    },
+    {
+      "skill": "determiner|>1e4",
+      "n": 39505,
+      "auc": 0.7044
+    },
+    {
+      "skill": "adverb|1e3-1e4",
+      "n": 17330,
+      "auc": 0.7025
+    },
+    {
+      "skill": "conjunction|1e3-1e4",
+      "n": 8571,
+      "auc": 0.7009
+    },
+    {
+      "skill": "modal_aux|1e2-1e3",
+      "n": 2637,
+      "auc": 0.7001
+    },
+    {
+      "skill": "adverb|>1e4",
+      "n": 5305,
+      "auc": 0.6987
+    },
+    {
+      "skill": "pronoun|1e3-1e4",
+      "n": 33514,
+      "auc": 0.6976
+    },
+    {
+      "skill": "adverb|10-1e2",
+      "n": 2007,
+      "auc": 0.6919
+    },
+    {
+      "skill": "adjective|10-1e2",
+      "n": 5624,
+      "auc": 0.6917
+    }
+  ],
+  "note": "用户内 AUC 是与基线对照的关键指标；静态特征模型上它是 0.5148"
+}

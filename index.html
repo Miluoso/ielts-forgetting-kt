@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>遗忘可预测吗 · AUC 0.7212 拆解</title>
+<title>错句复发预测 · 该练哪一类</title>
 <style>
 :root{
   --bg:#0d1117; --panel:#161b22; --border:#30363d; --text:#c9d1d9;
@@ -13,11 +13,10 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);
   font:15px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;}
-.wrap{max-width:1080px;margin:0 auto;padding:48px 24px 80px}
+.wrap{max-width:1060px;margin:0 auto;padding:48px 24px 80px}
 h1{font-size:30px;line-height:1.35;margin:0 0 10px;font-weight:600;letter-spacing:-.01em}
-h2{font-size:19px;margin:52px 0 14px;font-weight:600;
-  padding-bottom:10px;border-bottom:1px solid var(--border)}
-h3{font-size:15px;margin:26px 0 10px;font-weight:600;color:var(--accent)}
+h2{font-size:19px;margin:52px 0 14px;font-weight:600;padding-bottom:10px;border-bottom:1px solid var(--border)}
+h3{font-size:15px;margin:24px 0 10px;font-weight:600;color:var(--accent)}
 p{margin:12px 0}
 .lede{color:var(--muted);font-size:16px;margin-bottom:6px}
 .tag{display:inline-block;font:12px/1.6 var(--mono);color:var(--muted);
@@ -26,25 +25,27 @@ p{margin:12px 0}
 .big{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:28px 0}
 .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:18px 20px}
 .card .k{font-size:26px;font-weight:600;font-family:var(--mono);letter-spacing:-.02em}
-.card .k.bad{color:var(--bad)} .card .k.warn{color:var(--warn)} .card .k.good{color:var(--good)}
+.card .k.good{color:var(--good)} .card .k.warn{color:var(--warn)}
 .card .l{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.6}
 
-.picker{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 20px}
-.picker button{background:var(--panel);color:var(--text);border:1px solid var(--border);
-  border-radius:8px;padding:9px 14px;font:13.5px/1.4 inherit;cursor:pointer;transition:.15s}
-.picker button:hover{border-color:var(--accent);color:var(--accent)}
-.picker button[aria-pressed="true"]{background:#1f6feb22;border-color:var(--accent);color:var(--accent)}
-
-.panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:22px}
-.meter{height:26px;background:#0d1117;border:1px solid var(--border);border-radius:6px;
-  overflow:hidden;position:relative;margin:8px 0 6px}
-.meter i{display:block;height:100%;background:linear-gradient(90deg,#1f6feb,#58a6ff);transition:width .35s}
-.meter span{position:absolute;right:10px;top:0;line-height:24px;font:13px var(--mono);color:#fff}
+.query{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:22px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:700px){.row{grid-template-columns:1fr}}
+label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+select{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:7px;
+  background:#0d1117;color:var(--text);font:14px/1.5 inherit}
+select:focus{outline:2px solid #58a6ff44;border-color:var(--accent)}
+.meter{height:34px;background:#0d1117;border:1px solid var(--border);border-radius:7px;
+  overflow:hidden;position:relative;margin:14px 0 6px}
+.meter i{display:block;height:100%;transition:width .4s ease,background .4s}
+.meter span{position:absolute;right:12px;top:0;line-height:32px;font:15px var(--mono);color:#fff;
+  text-shadow:0 1px 3px #0008}
 .axis{display:flex;justify-content:space-between;font:11.5px var(--mono);color:var(--muted)}
-#verdict{margin-top:16px;padding:14px 16px;border-left:3px solid var(--accent);
-  background:#0d1117;border-radius:0 6px 6px 0;font-size:14.5px}
+#verdict{margin-top:16px;padding:15px 17px;border-left:3px solid var(--accent);
+  background:#0d1117;border-radius:0 7px 7px 0;font-size:14.5px;line-height:1.8}
 #verdict b{color:var(--accent)}
-.warnbox{border-left-color:var(--bad)} .warnbox b{color:var(--bad)}
+#verdict .drill{display:block;margin-top:8px;color:#9fb6c9;font-size:13.5px}
+.hi{border-left-color:var(--bad)} .hi b{color:var(--bad)}
 
 figure{margin:22px 0}
 figure img{width:100%;border:1px solid var(--border);border-radius:10px;display:block;background:#fff}
@@ -54,178 +55,204 @@ table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
 th,td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left}
 th{color:var(--muted);font-weight:500;font-size:12.5px;white-space:nowrap}
 td.num,th.num{text-align:right;font-family:var(--mono);white-space:nowrap}
-tr.hi td{background:#1f6feb14}
+tr.hl td{background:#1f6feb14}
 code{font:13px var(--mono);background:#0d1117;border:1px solid var(--border);
   border-radius:4px;padding:1px 5px}
 .foot{margin-top:56px;padding-top:20px;border-top:1px solid var(--border);
-  font-size:12.5px;color:var(--muted);line-height:1.8}
-@media(max-width:760px){
-  .big{grid-template-columns:1fr}
-  h1{font-size:24px}
-  .wrap{padding:32px 16px 60px}
-}
+  font-size:12.5px;color:var(--muted);line-height:1.85}
 </style>
 </head>
 <body>
 <div class="wrap">
 
-<p class="lede">Knowledge Tracing 可行性检验 · Duolingo 8,446,006 条复习记录</p>
-<h1>0.7212 的 AUC 里，94.7% 来自「认出这个人水平如何」</h1>
-<p>我原本要做的模型是「预测哪一类英语错句会复发」。跑完发现这个数字撑不住三件事中的任何一件：
-说不了哪类错句容易忘，说不了什么时候该复习，也说不了具体哪一条会忘。
-下面是拆开它的过程，每个数字都能在 <code>results/</code> 里找到原始文件。</p>
+<p class="lede">Knowledge Tracing for Error Forgetting · Duolingo 8,446,006 条复习记录</p>
+<h1>这批错句里，今天该练哪一类</h1>
+<p>下面这张表不是拍脑袋定的间隔，是从 844 万条真实复习记录里统计出来的：
+给定「这一类练过几次」和「历史正确率多少」，下一次复习答错的频率是多少。
+选三个值，看结果。</p>
 
 <div class="big">
   <div class="card">
-    <div class="k bad">94.7%</div>
-    <div class="l">13 个特征里，单靠「这个学习者整体正确率」一个特征就能达到的 AUC 比例（0.6833 / 0.7212）</div>
+    <div class="k good">0.6062</div>
+    <div class="l">模型用户内 AUC。给同一个人 N 条待复习内容排序，比随机好多少；0.5 是抛硬币</div>
   </div>
   <div class="card">
-    <div class="k bad">0.5148</div>
-    <div class="l">同一用户内部，用知识点历史正确率分辨「哪条更容易忘」的 AUC。0.5 就是抛硬币</div>
+    <div class="k">0.7027</div>
+    <div class="l">全局 AUC。18,319 个知识点、1,202,753 参数</div>
   </div>
   <div class="card">
-    <div class="k warn">+1.37pp</div>
-    <div class="l">间隔一年后，把一条错句从练过 1 次补到 2 次，保留率的提升。第 3 次之后归零</div>
+    <div class="k warn">+0.70~1.37pp</div>
+    <div class="l">把一条错句练到第二次的保留率增益（按间隔档）。第三次之后平均 -0.00pp</div>
   </div>
 </div>
 
-<h2>拆开这个 0.7212</h2>
-<p>同一个模型、同一份测试集（20,533 个没见过的用户）、同一套超参数，只改喂进去的特征组。点按钮看结果。</p>
-
-<div class="picker" id="picker" role="group" aria-label="特征组选择"></div>
-
-<div class="panel">
-  <div style="display:flex;justify-content:space-between;align-items:baseline">
-    <h3 id="title" style="margin:0">全部 13 个特征</h3>
-    <span class="tag" id="feat">13 特征</span>
+<h2>查一下你的情况</h2>
+<div class="query">
+  <div class="row">
+    <div>
+      <label for="type">错句类型</label>
+      <select id="type"></select>
+    </div>
+    <div>
+      <label for="cnt">这一类练过几次</label>
+      <select id="cnt"></select>
+    </div>
   </div>
-  <div class="meter"><i id="bar" style="width:55.6%"></i><span id="auc">0.7212</span></div>
-  <div class="axis"><span>0.50 随机</span><span>0.80</span></div>
-  <div id="verdict">
-    这是项目原本报告的数字，也是它一开始看起来成立的原因。
+  <div class="row">
+    <div>
+      <label for="rate">历史正确率（这一类你自己的正确率）</label>
+      <select id="rate"></select>
+    </div>
+    <div style="display:flex;align-items:flex-end">
+      <div class="axis" style="width:100%;font-size:12px">数据来源：真实复习日志的经验频率，不是模型预测</div>
+    </div>
   </div>
+
+  <div class="meter"><i id="bar" style="width:0%"></i><span id="val">—</span></div>
+  <div class="axis"><span>0% 遗忘率</span><span>35%</span></div>
+  <div id="verdict"></div>
 </div>
 
-<h2>三个证据</h2>
+<h2>模型在里面干什么</h2>
+<p>经验表回答「风险有多高」，但它对所有人一视同仁。模型回答的是「在你自己这两条错句之间，哪条更该先练」。</p>
+<p>两者分工的原因：模型对短台账会低估（下面会看到），但它的<b>排序</b>是可靠的——在没见过的用户上，
+用户内 AUC 0.6062，意味着给同一个人 N 条内容排序，比随机好约 11%。</p>
 
 <figure>
-  <img src="figures/auc_decomposition.png" alt="AUC 归因">
-  <figcaption>左：跨用户切分逐组做减法，13 个特征里 1 个就够。中：同一用户内部的分辨力，三条特征全部落在 0.50 附近。右：间隔从半天拉到一年，保留率只从 0.927 掉到 0.880。</figcaption>
+  <img src="figures/akt_duolingo_compare.png" alt="全局 AUC 与用户内 AUC 对照">
+  <figcaption>左边浅色是全局 AUC，深色是用户内 AUC。静态特征模型全局最高（0.721）但用户内贴地（0.515），本质是在「认出这个人水平如何」，不是在预测遗忘。换成用户级序列 + item 粒度 skill 之后，用户内 AUC 到 0.606。</figcaption>
 </figure>
 
-<figure>
-  <img src="figures/relative_importance.png" alt="三组特征相对重要性">
-  <figcaption>把间隔、熟练度、知识点类型放进同一个逻辑回归。剔除熟练度组，AUC 掉 0.1410；剔除间隔组，掉 0.0010；剔除类型组，反而涨 0.0004。</figcaption>
-</figure>
+<h3>模型概率偏高或偏低？校准检查</h3>
+<p>在真实测试集上，模型平均输出 0.9182，实际正确率 0.9144，差 0.0038，
+分十档看每档的实际正确率也单调递增。所以<b>在真实长度的序列上，它的概率是可以当概率用的</b>。</p>
+<p>但用「构造出来的短序列」去问它，它会给低：长度 2 时输出 0.59，长度 40 时 0.945。训练时最短序列是 10，
+更短的它没见过。所以页面上的风险值用经验表，不用模型预测。</p>
 
-<figure>
-  <img src="figures/mastery_marginal_gain.png" alt="复习次数的边际收益">
-  <figcaption>左：每个间隔档内，复习次数增加时保留率的变化。右：每多练一次带来的百分点。第 2 次有 +0.7 到 +1.4pp，第 3 次之后基本归零。</figcaption>
-</figure>
-
-<figure>
-  <img src="figures/type_forgetting_curves.png" alt="各类型遗忘速度">
-  <figcaption>把 19,279 个 lexeme 按 Apertium 形态标注分成 13 个语法类别，逐类估遗忘斜率。最快（副词 −0.180）和最慢（情态助动词 −0.078）差 2.3 倍，但置信区间大面积重叠，且跨语言只有英语和西语能复现排序。</figcaption>
-</figure>
-
-<h2>三个假设，三个都没站住</h2>
+<h2>经验表说明了什么</h2>
+<p>同样历史正确率下，不同类型的最顽固程度不一样。以「历史正确率 80–100%」这一档为例：</p>
 <table>
-<thead><tr><th>假设</th><th>依据</th><th>检验结果</th></tr></thead>
+<thead><tr><th>类型</th><th class="num">练 1–2 次</th><th class="num">练 7–10 次</th><th class="num">练 20 次以上</th></tr></thead>
+<tbody id="cmpBody"></tbody>
+</table>
+<p>介词（搭配类）练到 20 次以上还有接近 10% 的遗忘率，动词时态练透了能降到 4% 左右。这跟「搭配没有规律可推、只能靠反复重现」的直觉一致，但这次有数字。</p>
+<p style="font-size:13.5px;color:#9fb6c9;border-left:2px solid #30363d;padding-left:12px">
+注意「练 20 次以上」那一列不是单调下降的：程度表达反而从 7.9% 升到 11.0%。这不是「练多了有害」，是选择偏差——
+反复练到 20 次以上的往往是难词、惯错词，它们本来就更容易忘。这张表是描述性的，不能当因果读。</p>
+
+<h2>三个结论</h2>
+<table>
+<thead><tr><th>结论</th><th>数字</th><th>怎么用</th></tr></thead>
 <tbody>
-<tr><td>H1 不同知识点类型遗忘速度不同，应分别排程</td><td>DAS3H：两类知识点衰减速度差 2 倍以上</td><td>差 2.3 倍存在，但 CI 重叠；跨语言只有英/西能复现（ρ 0.72/0.70），德/法不能（0.09/0.48）</td></tr>
-<tr><td>H2 复习时机比复习次数重要</td><td>DAS3H 加时间窗后 AUC 0.826 &gt; 0.775</td><td>间隔类特征单独只有 AUC 0.5691；一年只掉 4.7pp</td></tr>
-<tr class="hi"><td>H3 知识追踪能准确预测单条知识点的复发</td><td>AKT 在 ASSISTments2017 上 0.7263 → 0.7702</td><td>全局 AUC 0.7212，其中 94.7% 由用户水平解释；用户内 AUC 0.4982–0.5148</td></tr>
+<tr><td>练第二次比练第一次回报高得多，第三次之后基本归零</td><td>第 2 次 +0.70~1.37pp，第 6 次之后 -0.00pp</td><td>每条错句至少练两次，别在同一条上练到第五遍</td></tr>
+<tr><td>类型之间遗忘速度有差异，但不足以按类型定精细间隔</td><td>斜率差 2.3 倍，置信区间重叠</td><td>不用算「冠词该隔几天」，按练习次数排就行</td></tr>
+<tr><td>排期优化的价值上限很低</td><td>模型排程比随机多命中 0.61pp，只吃到可优化空间的 2.3%</td><td>别指望换个排法提分，重心放在练了几次</td></tr>
 </tbody>
 </table>
-
-<h2>为什么这份数据做不出来</h2>
-<h3>① 没有对照组，遗忘曲线不可观测</h3>
-<p>Duolingo 会调度每一个词，不存在「这个词一年没复习」的样本。所有保留率都是 P(答对 | 被安排复习)，不是 P(记住)。「不复习会怎样」在这份数据里完全缺失，任何长尾都是外推。</p>
-
-<h3>② 用户水平主导标签，淹掉知识点差异</h3>
-<p>用户平均正确率 92%。一个常年 98% 的人和一个 85% 的人，在任何知识点上的表现都差很多，这个差距比知识点之间的遗忘速度差异大一个量级。于是任何含用户信息的特征都会主导 AUC，而用户内的分辨力趋近随机。</p>
-
-<h3>③ 序列太短，做不了知识追踪</h3>
-<p>4,091,589 条 user-item 序列，平均长度 1.66，中位数 1，长度 ≥ 8 的只占 1.01%。在 Duolingo 上加单调注意力，ΔAUC = −0.0000。换到 ASSISTments2009 才跑出 0.7342（论文 0.7702，差 0.036，因为没有实现 Rasch 难度项）。</p>
-
-<h2>还剩什么能用</h2>
-<p>排除法之后只有三条，而且都很朴素：</p>
-<table>
-<thead><tr><th>能用的</th><th>证据</th><th>强度</th></tr></thead>
-<tbody>
-<tr><td>每条错句至少练两次</td><td>第 2 次练习 +0.70 到 +1.37pp，第 3 次后归零；间隔越久第 2 次增益越大</td><td>小但方向稳定</td></tr>
-<tr><td>类型差异值得注意，但不能拿来排程</td><td>斜率差 2.3 倍，CI 重叠，跨语言一半不复现</td><td>弱</td></tr>
-<tr><td>11 类错误各配一个可执行动作</td><td><code>results/prescription_table.csv</code>，间隔为启发式先验，非拟合值</td><td>规则层，不依赖预测</td></tr>
-</tbody>
-</table>
-<p>第二条要展开说一句：类型斜率在英语和西语里能复现，在德语和法语里不能。所以不能说「副词一定比冠词忘得快」，只能说「类型之间可能有差异，别默认它们一样」。</p>
 
 <div class="foot">
   <p><b>数据</b>：Duolingo learning_traces.13m（Settles &amp; Meeder 2016），12,854,226 行 / 115,222 用户 / 6 种语言。清洗后 8,446,006 行可建模，按 user_id 切分为训练 82,182 用户 / 测试 20,533 用户。原始数据不入库，见 DATA_POLICY.md。</p>
-  <p><b>复现</b>：<code>scripts/12_error_typology.py</code> → <code>13_type_forgetting.py</code> → <code>14_relative_importance.py</code> → <code>15_mastery_curve.py</code> → <code>16_auc_decomposition.py</code> → <code>17_verify_auc_cv.py</code>。每个脚本独立可跑，产出对应的 results/*.json。</p>
-  <p><b>这条结论的边界</b>：以上否定的是「用 Duolingo 这类调度型日志预测单条知识点遗忘」这个路径，不是否定知识追踪本身。KT 在 ASSISTments 这类「同一学生同一知识点多次作答」的数据上是有效的，本项目的 AKT 也跑到了 0.7342。问题出在数据形态，不在方法。</p>
+  <p><b>模型</b>：AKT（单调注意力 + 上下文感知嵌入），序列单元是一个用户的全部交互（平均 82.6 条），skill 用原始 item（18,319 个），上下文里注入「上次结果 + 间隔分桶 + 该用户在该技能上的历史正确率」。</p>
+  <p><b>经验表怎么算的</b>：对每条复习记录，取「此前练过几次」和「此前正确率」，分箱统计本次答错的频率。只做描述统计，不含模型。样本少于 300 的格子留空。</p>
+  <p><b>边界</b>：Duolingo 是调度型日志，不存在「不复习」的对照组，所以这些是「被安排复习时答错的频率」，不是「不复习会忘掉多少」。跨到雅思的假设是「同一个人对冠词的遗忘速度，接近对他练过的限定词的遗忘速度」——这条还需要真实雅思台账验证。</p>
 </div>
 
 </div>
 
 <script>
-(function(){
-  var CASES = [
-    {id:'A', label:'全部 13 个特征', n:13, auc:0.7212,
-     verdict:'这是项目原本报告的数字，也是它一开始看起来成立的原因。'},
-    {id:'B', label:'仅「学习者整体正确率」', n:1, auc:0.6833,
-     verdict:'一个特征，拿到全部的 <b>94.7%</b>。它衡量的是「这个人平时答得怎么样」，不是「这条知识点会不会忘」。'},
-    {id:'C', label:'去掉用户级特征', n:12, auc:0.7212,
-     verdict:'<b>完全不掉</b>。因为 24h/7d/30d 的复习成功率在语义上还是「这个人最近答得怎么样」，两条路通向同一件事。'},
-    {id:'D', label:'去掉用户级 + 时间窗', n:8, auc:0.6684,
-     verdict:'把「谁在学」整体拿掉，才真正开始掉：<b>−0.0528</b>。剩下的才是条目级与时机级信息。'},
-    {id:'E', label:'再去掉条目全局难度', n:7, auc:0.6284,
-     verdict:'再掉到 0.6284。累计损失 <b>0.0928</b>，这就是「遗忘机制」在全部预测力里的份额。'},
-    {id:'F', label:'只留条目历史 + 间隔 + 上次结果', n:8, auc:0.6684,
-     verdict:'一组不含任何用户信息的特征，0.6684。比随机好，但离「能用」很远。'},
-    {id:'G', label:'只有间隔类特征', n:4, auc:0.5691,
-     verdict:'间隔单独只有 <b>0.5691</b>。「隔了多久」本身几乎不携带预测力。'}
-  ];
-  var INNER = [
-    {name:'该知识点历史正确率', auc:0.5148},
-    {name:'该知识点复习次数', auc:0.4982},
-    {name:'间隔天数', auc:0.4976}
-  ];
-  var picker = document.getElementById('picker');
-  var titleEl = document.getElementById('title');
-  var featEl = document.getElementById('feat');
-  var barEl = document.getElementById('bar');
-  var aucEl = document.getElementById('auc');
-  var verdictEl = document.getElementById('verdict');
+var DATA = {"cntBins": ["1-2", "3-4", "5-6", "7-10", "11-20", ">20"], "rateBins": ["0-20%", "20-40%", "40-60%", "60-80%", "80-100%"], "types": [{"key": "determiner", "name": "冠词", "nameZh": "冠词/限定词", "drill": "a / an / the / 零冠词四选一，15 个填空", "risk": [[0.1688, null, 0.1344, null, 0.0786], [null, 0.2298, 0.178, 0.1156, 0.0716], [null, 0.2657, 0.1697, 0.1093, 0.0683], [null, null, 0.259, 0.145, 0.068], [null, null, null, 0.1583, 0.0728], [null, null, null, null, 0.0708]], "n": [[16819, 0, 12732, 0, 212126], [0, 1945, 1534, 16012, 56766], [0, 429, 1597, 5965, 24779], [0, 0, 691, 3330, 21753], [0, 0, 0, 1339, 12578], [0, 0, 0, 0, 3392]]}, {"key": "preposition", "name": "搭配错误", "nameZh": "介词", "drill": "主动回忆搭配：先想 3 秒再看答案，错一次当场跟读正确形式", "risk": [[0.1953, null, 0.1574, null, 0.0927], [null, 0.2388, 0.1974, 0.1358, 0.0841], [null, null, 0.2, 0.1171, 0.0874], [null, null, 0.3101, 0.1643, 0.0827], [null, null, null, 0.2096, 0.087], [null, null, null, null, 0.0974]], "n": [[7332, 0, 5109, 0, 67508], [0, 913, 684, 5780, 15975], [0, 0, 705, 2066, 6648], [0, 0, 358, 1406, 5790], [0, 0, 0, 544, 3553], [0, 0, 0, 0, 1037]]}, {"key": "verb_tense", "name": "语法错误", "nameZh": "动词时态", "drill": "10 个句子标出错处并改正，每题只改一处", "risk": [[0.1575, null, 0.1328, null, 0.0691], [null, 0.2153, 0.1882, 0.1117, 0.0585], [null, 0.316, 0.19, 0.1018, 0.0568], [null, null, 0.2775, 0.143, 0.0545], [null, null, null, 0.1888, 0.052], [null, null, null, null, 0.0444]], "n": [[27328, 0, 17126, 0, 352246], [0, 2267, 1440, 16361, 66658], [0, 443, 1300, 4636, 22918], [0, 0, 537, 1944, 15860], [0, 0, 0, 498, 6523], [0, 0, 0, 0, 834]]}, {"key": "conjunction", "name": "连接词", "nameZh": "连接词", "drill": "8 组句子对只填连接词，避免 Although…but、Because…so", "risk": [[0.1993, null, 0.15, null, 0.0857], [null, 0.2085, null, 0.126, 0.0777], [null, null, null, 0.1408, 0.0783], [null, null, null, 0.1296, 0.0711], [null, null, null, null, 0.0719], [null, null, null, null, null]], "n": [[3578, 0, 2366, 0, 36522], [0, 398, 0, 2707, 8186], [0, 0, 0, 916, 3104], [0, 0, 0, 517, 2462], [0, 0, 0, 0, 1224], [0, 0, 0, 0, 0]]}, {"key": "adverb", "name": "程度表达", "nameZh": "副词", "drill": "10 个 very + adj 换成语义强度精确的词", "risk": [[0.1979, null, 0.1584, null, 0.0787], [null, 0.2493, 0.2188, 0.1334, 0.0757], [null, null, 0.2269, 0.146, 0.083], [null, null, null, 0.1457, 0.0825], [null, null, null, null, 0.0851], [null, null, null, null, 0.1096]], "n": [[6707, 0, 4191, 0, 73398], [0, 742, 489, 4349, 13882], [0, 0, 476, 1425, 5146], [0, 0, 0, 810, 3965], [0, 0, 0, 0, 2197], [0, 0, 0, 0, 593]]}], "model": {"auc": 0.7027, "within": 0.6062, "params": 1202753, "skills": 18319}, "calib": {"pred": 0.9182, "actual": 0.9144}, "mastery": {"secondLo": 0.7, "secondHi": 1.37, "early": 0.24, "late": -0.002, "required": [{"gap_bin": "1-3天", "gap_mid": 1.7, "seen_for_90": "1", "seen_for_85": "1"}, {"gap_bin": "3-7天", "gap_mid": 4.6, "seen_for_90": "1", "seen_for_85": "1"}, {"gap_bin": "7-14天", "gap_mid": 9.9, "seen_for_90": "1", "seen_for_85": "1"}, {"gap_bin": "14-30天", "gap_mid": 20.5, "seen_for_90": "2", "seen_for_85": "1"}, {"gap_bin": "30-90天", "gap_mid": 52.0, "seen_for_90": "16-25", "seen_for_85": "1"}, {"gap_bin": "90-365天", "gap_mid": 181.2, "seen_for_90": "16-25", "seen_for_85": "1"}]}};
 
-  function show(c){
-    titleEl.textContent = c.label;
-    featEl.textContent = c.n + ' 特征';
-    // 把 0.50–0.80 映射到 0–100%
-    var pct = Math.max(0, Math.min(100, (c.auc - 0.50) / 0.30 * 100));
-    barEl.style.width = pct.toFixed(1) + '%';
-    aucEl.textContent = c.auc.toFixed(4);
-    verdictEl.innerHTML = c.verdict;
-    var weak = c.auc < 0.66;
-    verdictEl.className = weak ? 'warnbox' : '';
-    Array.prototype.forEach.call(picker.children, function(b){
-      b.setAttribute('aria-pressed', b.dataset.id === c.id ? 'true' : 'false');
-    });
+(function(){
+  var typeSel = document.getElementById('type');
+  var cntSel = document.getElementById('cnt');
+  var rateSel = document.getElementById('rate');
+  var bar = document.getElementById('bar');
+  var valEl = document.getElementById('val');
+  var verdict = document.getElementById('verdict');
+
+  DATA.types.forEach(function(t, i){
+    var o = document.createElement('option');
+    o.value = i; o.textContent = t.name + '（' + t.nameZh + '）';
+    typeSel.appendChild(o);
+  });
+  DATA.cntBins.forEach(function(c, i){
+    var o = document.createElement('option');
+    o.value = i; o.textContent = c + ' 次';
+    cntSel.appendChild(o);
+  });
+  DATA.rateBins.forEach(function(r, i){
+    var o = document.createElement('option');
+    o.value = i; o.textContent = r;
+    rateSel.appendChild(o);
+  });
+  cntSel.value = 0;
+  rateSel.value = 4;
+
+  function pick(arr, want){
+    if (arr[want] !== null && arr[want] !== undefined) return {v: arr[want], i: want};
+    for (var d = 1; d < arr.length; d++){
+      if (arr[want - d] !== null && arr[want - d] !== undefined) return {v: arr[want - d], i: want - d, fallback: true};
+      if (arr[want + d] !== null && arr[want + d] !== undefined) return {v: arr[want + d], i: want + d, fallback: true};
+    }
+    return null;
   }
 
-  CASES.forEach(function(c){
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = c.id + ' · ' + c.label;
-    b.dataset.id = c.id;
-    b.setAttribute('aria-pressed', 'false');
-    b.addEventListener('click', function(){ show(c); });
-    picker.appendChild(b);
+  function render(){
+    var t = DATA.types[+typeSel.value];
+    var ci = +cntSel.value, ri = +rateSel.value;
+    var got = pick(t.risk[ci], ri);
+    if (!got){
+      verdict.innerHTML = '这个组合的样本太少，换一个看看。';
+      verdict.className = '';
+      bar.style.width = '0%';
+      valEl.textContent = '—';
+      return;
+    }
+    var r = got.v;
+    var pct = Math.max(0, Math.min(100, r / 0.35 * 100));
+    bar.style.width = pct.toFixed(1) + '%';
+    bar.style.background = r > 0.20 ? 'linear-gradient(90deg,#8a2d1e,#f85149)'
+                       : r > 0.10 ? 'linear-gradient(90deg,#8a6a1e,#d29922)'
+                                  : 'linear-gradient(90deg,#1f6feb,#58a6ff)';
+    valEl.textContent = (r * 100).toFixed(1) + '%';
+
+    var cntLabel = DATA.cntBins[ci] + ' 次';
+    var rateLabel = DATA.rateBins[ri];
+    var when = r > 0.20 ? '今天就得练' : r > 0.10 ? '这两天该安排' : '可以往后放';
+    var cls = r > 0.20 ? 'hi' : '';
+    var note = got.fallback ? '<br><span style="color:#8b949e;font-size:13px">（该档样本不足，显示的是最接近的 ' +
+      DATA.rateBins[got.i] + ' 档）</span>' : '';
+    verdict.className = cls;
+    verdict.innerHTML = '<b>' + t.name + '</b>：练过 ' + cntLabel + '、历史正确率 ' + rateLabel +
+      '，下一次复习答错的频率是 <b>' + (r * 100).toFixed(1) + '%</b>。' + when + '。' +
+      note + '<span class="drill">怎么练：' + t.drill + '</span>';
+  }
+
+  typeSel.addEventListener('change', render);
+  cntSel.addEventListener('change', render);
+  rateSel.addEventListener('change', render);
+
+  // 对比表：80-100% 档，练 1-2 / 7-10 / >20 次
+  var body = document.getElementById('cmpBody');
+  var ri80 = DATA.rateBins.length - 1;
+  var rows = [];
+  DATA.types.forEach(function(t){
+    var a = pick(t.risk[0], ri80), b = pick(t.risk[3], ri80), c = pick(t.risk[5], ri80);
+    if (!a || !c) return;
+    rows.push({name: t.name, a: a.v, b: b ? b.v : null, c: c.v});
+  });
+  rows.sort(function(x, y){ return y.c - x.c; });
+  rows.forEach(function(r){
+    var tr = document.createElement('tr');
+    if (r.c > 0.09) tr.className = 'hl';
+    tr.innerHTML = '<td>' + r.name + '</td>' +
+      '<td class="num">' + (r.a * 100).toFixed(1) + '%</td>' +
+      '<td class="num">' + (r.b === null ? '—' : (r.b * 100).toFixed(1) + '%') + '</td>' +
+      '<td class="num">' + (r.c * 100).toFixed(1) + '%</td>';
+    body.appendChild(tr);
   });
 
-  // 静态降级：默认展示 A，即使脚本未执行也有完整内容
-  show(CASES[0]);
+  render();
 })();
 </script>
 </body>

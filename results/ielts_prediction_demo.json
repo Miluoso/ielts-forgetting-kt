@@ -1,0 +1,65 @@
+{
+  "target_retention": 0.9,
+  "n_ledger_rows": 20,
+  "ranking": [
+    {
+      "category": "搭配错误",
+      "grammar_proxy": "preposition",
+      "n_reviews": 5,
+      "hist_correct_rate": 0.6,
+      "p_recall_next": 0.2863,
+      "risk": 0.7137,
+      "confidence": "正常",
+      "prescription": "主动回忆搭配：先想 3 秒再看答案，错一次当场跟读正确形式",
+      "today": true
+    },
+    {
+      "category": "冠词",
+      "grammar_proxy": "determiner",
+      "n_reviews": 6,
+      "hist_correct_rate": 0.6667,
+      "p_recall_next": 0.5326,
+      "risk": 0.4674,
+      "confidence": "正常",
+      "prescription": "15 个填空：a / an / the / 零冠词四选一",
+      "today": false
+    },
+    {
+      "category": "程度表达",
+      "grammar_proxy": "adverb",
+      "n_reviews": 2,
+      "hist_correct_rate": 0.5,
+      "p_recall_next": 0.6352,
+      "risk": 0.3648,
+      "confidence": "正常",
+      "prescription": "10 个 very + adj 换成语义强度精确的词",
+      "today": false
+    },
+    {
+      "category": "连接词",
+      "grammar_proxy": "conjunction",
+      "n_reviews": 3,
+      "hist_correct_rate": 0.6667,
+      "p_recall_next": 0.7329,
+      "risk": 0.2671,
+      "confidence": "正常",
+      "prescription": "8 组句子对只填连接词，避免 Although…but、Because…so",
+      "today": false
+    },
+    {
+      "category": "语法错误",
+      "grammar_proxy": "verb_tense",
+      "n_reviews": 4,
+      "hist_correct_rate": 1.0,
+      "p_recall_next": 0.7546,
+      "risk": 0.2454,
+      "confidence": "正常",
+      "prescription": "10 个句子标出错处并改正，每题只改一处",
+      "today": false
+    }
+  ],
+  "today": [
+    "搭配错误"
+  ],
+  "method_note": "复发风险 = 1 - P(下一次答对)，由 AKT 在 Duolingo 用户序列上训练后，通过「雅思错误类型 → 语法类别 → 代表技能」的映射迁移得到。标注为低置信度的 5 类，其语法代理只覆盖了部分特征，结论仅供参考。"
+}

@@ -1,0 +1,41 @@
+{
+  "question": "按 user 分组的 Duolingo 序列够不够长、够不够重复，能不能做知识追踪？",
+  "by_user": {
+    "n_sequences": 82182,
+    "mean": 82.6,
+    "median": 28.0,
+    "p10": 3.0,
+    "p90": 205.0,
+    "max": 9163,
+    "share_ge_20": 0.5907,
+    "share_ge_50": 0.3616,
+    "share_ge_100": 0.2154
+  },
+  "by_user_item": {
+    "n_sequences": 4091589,
+    "mean": 1.66,
+    "median": 1.0,
+    "p10": 1.0,
+    "p90": 3.0,
+    "max": 85,
+    "share_ge_20": 0.0006,
+    "share_ge_50": 0.0,
+    "share_ge_100": 0.0,
+    "share_ge_8": 0.0101
+  },
+  "skill_space": {
+    "n_original_items": 18319,
+    "n_categories": 14,
+    "n_compressed_skills": 62,
+    "share_mappable": 1.0
+  },
+  "skill_repeat": {
+    "share_with_skill_history_all": 0.9005,
+    "share_with_item_history_all": 0.3973,
+    "long_users": 48541,
+    "long_user_events": 6529156,
+    "share_with_skill_history_long": 0.9141,
+    "long_user_event_coverage": 0.9618
+  },
+  "conclusion": "若按 user 分组的长度与 skill 重复度都足够，则之前「Duolingo 做不了 KT」的判断是错的，错在把 (user,item) 分组当成了序列单元。"
+}

@@ -1,0 +1,301 @@
+{
+  "setup": "AKT on Duolingo 用户级序列（按 user 分组，非 (user,item)）",
+  "inject_gap": false,
+  "tag": "no_gap",
+  "n_skills": 62,
+  "n_gap_buckets": 10,
+  "params": 25665,
+  "train_sequences": 24000,
+  "val_sequences": 12000,
+  "max_len": 100,
+  "best": {
+    "auc": 0.6652,
+    "epoch": 4,
+    "within_user_auc": 0.5555,
+    "n_users_eval": 5516,
+    "n_pairs": 28363695
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.28543,
+      "val_auc": 0.6628,
+      "val_within_user_auc": 0.5548
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.27943,
+      "val_auc": 0.6622,
+      "val_within_user_auc": 0.5517
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.27936,
+      "val_auc": 0.6618,
+      "val_within_user_auc": 0.5537
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.27932,
+      "val_auc": 0.6652,
+      "val_within_user_auc": 0.5555
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.27923,
+      "val_auc": 0.6638,
+      "val_within_user_auc": 0.5555
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.27895,
+      "val_auc": 0.6645,
+      "val_within_user_auc": 0.5536
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.27896,
+      "val_auc": 0.6642,
+      "val_within_user_auc": 0.5537
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.27893,
+      "val_auc": 0.6628,
+      "val_within_user_auc": 0.552
+    }
+  ],
+  "by_skill": [
+    {
+      "skill": "modal_aux|10-1e2",
+      "n": 732,
+      "auc": 0.7672
+    },
+    {
+      "skill": "other|10-1e2",
+      "n": 532,
+      "auc": 0.7345
+    },
+    {
+      "skill": "noun|<10",
+      "n": 1786,
+      "auc": 0.7219
+    },
+    {
+      "skill": "other|1e3-1e4",
+      "n": 14547,
+      "auc": 0.7061
+    },
+    {
+      "skill": "other|1e2-1e3",
+      "n": 3826,
+      "auc": 0.7044
+    },
+    {
+      "skill": "adverb|>1e4",
+      "n": 5305,
+      "auc": 0.6965
+    },
+    {
+      "skill": "adverb|1e3-1e4",
+      "n": 17330,
+      "auc": 0.6948
+    },
+    {
+      "skill": "determiner|>1e4",
+      "n": 39505,
+      "auc": 0.6924
+    },
+    {
+      "skill": "modal_aux|1e2-1e3",
+      "n": 2637,
+      "auc": 0.6914
+    },
+    {
+      "skill": "conjunction|1e3-1e4",
+      "n": 8571,
+      "auc": 0.6889
+    },
+    {
+      "skill": "verb_form|10-1e2",
+      "n": 5460,
+      "auc": 0.6834
+    },
+    {
+      "skill": "conjunction|>1e4",
+      "n": 4753,
+      "auc": 0.6832
+    },
+    {
+      "skill": "pronoun|1e3-1e4",
+      "n": 33514,
+      "auc": 0.6829
+    },
+    {
+      "skill": "adjective|10-1e2",
+      "n": 5624,
+      "auc": 0.6818
+    },
+    {
+      "skill": "prep_article_contract|1e3-1e4",
+      "n": 2181,
+      "auc": 0.6815
+    },
+    {
+      "skill": "modal_aux|>1e4",
+      "n": 22057,
+      "auc": 0.6799
+    },
+    {
+      "skill": "preposition|1e2-1e3",
+      "n": 3345,
+      "auc": 0.6745
+    },
+    {
+      "skill": "preposition|10-1e2",
+      "n": 804,
+      "auc": 0.6712
+    },
+    {
+      "skill": "determiner|1e3-1e4",
+      "n": 34388,
+      "auc": 0.6706
+    },
+    {
+      "skill": "verb_tense|>1e4",
+      "n": 29501,
+      "auc": 0.6684
+    },
+    {
+      "skill": "adverb|10-1e2",
+      "n": 2007,
+      "auc": 0.666
+    },
+    {
+      "skill": "pronoun|>1e4",
+      "n": 22223,
+      "auc": 0.6658
+    },
+    {
+      "skill": "verb_tense|10-1e2",
+      "n": 5628,
+      "auc": 0.6637
+    },
+    {
+      "skill": "verb_tense|1e3-1e4",
+      "n": 91116,
+      "auc": 0.661
+    },
+    {
+      "skill": "adjective|1e3-1e4",
+      "n": 28234,
+      "auc": 0.6608
+    },
+    {
+      "skill": "modal_aux|1e3-1e4",
+      "n": 13530,
+      "auc": 0.66
+    },
+    {
+      "skill": "preposition|1e3-1e4",
+      "n": 25938,
+      "auc": 0.6586
+    },
+    {
+      "skill": "noun|>1e4",
+      "n": 78955,
+      "auc": 0.6574
+    },
+    {
+      "skill": "numeral|10-1e2",
+      "n": 509,
+      "auc": 0.6565
+    },
+    {
+      "skill": "determiner|1e2-1e3",
+      "n": 9159,
+      "auc": 0.6536
+    },
+    {
+      "skill": "conjunction|1e2-1e3",
+      "n": 1784,
+      "auc": 0.6528
+    },
+    {
+      "skill": "noun|1e3-1e4",
+      "n": 210473,
+      "auc": 0.6527
+    },
+    {
+      "skill": "numeral|1e2-1e3",
+      "n": 2059,
+      "auc": 0.6467
+    },
+    {
+      "skill": "determiner|10-1e2",
+      "n": 998,
+      "auc": 0.6451
+    },
+    {
+      "skill": "pronoun|1e2-1e3",
+      "n": 9894,
+      "auc": 0.6418
+    },
+    {
+      "skill": "adjective|1e2-1e3",
+      "n": 26584,
+      "auc": 0.6416
+    },
+    {
+      "skill": "verb_tense|1e2-1e3",
+      "n": 25540,
+      "auc": 0.6413
+    },
+    {
+      "skill": "numeral|1e3-1e4",
+      "n": 1494,
+      "auc": 0.6388
+    },
+    {
+      "skill": "prep_article_contract|1e2-1e3",
+      "n": 1489,
+      "auc": 0.6387
+    },
+    {
+      "skill": "pronoun|10-1e2",
+      "n": 788,
+      "auc": 0.6375
+    },
+    {
+      "skill": "adverb|1e2-1e3",
+      "n": 9516,
+      "auc": 0.6355
+    },
+    {
+      "skill": "noun|1e2-1e3",
+      "n": 79752,
+      "auc": 0.6351
+    },
+    {
+      "skill": "noun|10-1e2",
+      "n": 14082,
+      "auc": 0.6339
+    },
+    {
+      "skill": "verb_form|1e3-1e4",
+      "n": 2644,
+      "auc": 0.6313
+    },
+    {
+      "skill": "verb_form|1e2-1e3",
+      "n": 6892,
+      "auc": 0.6107
+    },
+    {
+      "skill": "verb_form|<10",
+      "n": 770,
+      "auc": 0.6094
+    }
+  ],
+  "note": "用户内 AUC 是与基线对照的关键指标；静态特征模型上它是 0.50 左右"
+}

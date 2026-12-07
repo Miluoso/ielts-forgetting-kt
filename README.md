@@ -7,7 +7,9 @@
 
 ![诊断总览](figures/akt_duolingo_compare.png)
 
-**在线演示**：`index.html`（预测过程可视化）· `study-planner.html`（本地台账，离线可用）
+**在线演示**：https://miluoso.github.io/ielts-forgetting-kt/ （选三个值查复发风险）
+**练习台账**：`study-planner.html`（离线可用，数据存本地）
+**仓库**：https://github.com/Miluoso/ielts-forgetting-kt
 
 **实现手册**：[`docs/`](docs/00_INDEX.md)，含代码逐段解读、公式推导、踩坑记录、失败实验复盘。
 

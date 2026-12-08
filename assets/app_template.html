@@ -437,27 +437,40 @@ function renderEvidence(){
   var h3c=el('h3',null,'注意力权重到底有没有用');
   h3c.style.cssText='font-size:17px;margin:30px 0 4px';
   box.appendChild(h3c);
-  var af=F.aktFinal||{}, am=F.aktMono||{};
   var p2=el('p',null,
-    '一好一坏。<b>好的是</b>：不加距离惩罚的注意力确实聚焦在「同一知识点的历史」上，'+
-    '是均匀分布的 <b>4.9 倍</b>。<b>坏的是</b>：一旦加上单调距离衰减，精度涨了'+
-    '（用户内 AUC '+((af.within_user_auc||0).toFixed(4))+' → '+((am.within_user_auc||0).toFixed(4))+'），'+
-    '这个聚焦就消失了——因为同一知识点的历史往往隔得远，被距离惩罚压掉了。'+
-    '这是一个真实的取舍，不是调参能绕开的。');
+    '这里有一个真实的取舍，而且它是连续的、可以选的。<b>不加距离惩罚</b>的注意力聚焦在'+
+    '「同一知识点的历史」上，是均匀分布的 4.8 倍，但精度一般；<b>加上单调衰减</b>'+
+    '（AKT 论文的原设计）精度上去了，可这个聚焦会消失——因为同一知识点的历史往往隔得远，'+
+    '被距离惩罚压掉了。四档实测如下，项目推荐中间那档。');
   p2.style.cssText='font-size:13.5px;color:var(--dim);margin:0 0 12px;line-height:1.85';
   box.appendChild(p2);
-  var t3=el('table','data');
-  t3.innerHTML='<thead><tr><th>配置</th><th class="n">同知识点注意力</th><th class="n">均匀分布时</th>'+
-    '<th class="n">倍数</th><th class="n">全局 AUC</th><th class="n">用户内 AUC</th></tr></thead>'+
-    '<tbody>'+
-    '<tr><td>普通因果注意力（无距离惩罚）</td><td class="n">10.71%</td><td class="n">2.18%</td>'+
-    '<td class="n pos">4.90×</td><td class="n">'+(af.auc!=null?af.auc.toFixed(4):'0.7027')+
-    '</td><td class="n">'+(af.within_user_auc!=null?af.within_user_auc.toFixed(4):'0.6062')+'</td></tr>'+
-    '<tr><td>单调注意力（decay=1.0）</td><td class="n">1.14%</td><td class="n">2.18%</td>'+
-    '<td class="n neg">0.52×</td><td class="n">'+(am.auc!=null?am.auc.toFixed(4):'0.7157')+
-    '</td><td class="n">'+(am.within_user_auc!=null?am.within_user_auc.toFixed(4):'0.6350')+'</td></tr>'+
-    '</tbody>';
-  box.appendChild(t3);
+
+  var rowsP=(F.pareto||[]);
+  if(rowsP.length){
+    var t3=el('table','data');
+    t3.innerHTML='<thead><tr><th>档位</th><th class="n">decay</th><th class="n">全局 AUC</th>'+
+      '<th class="n">用户内 AUC</th><th class="n">同知识点注意力</th><th class="n">相对均匀</th></tr></thead>';
+    var tb3=el('tbody');
+    rowsP.forEach(function(r){
+      var rec=(r.tag===F.paretoRec);
+      var tr=el('tr', rec?'hi':'');
+      var liftCls=r.lift>=1?'pos':'neg';
+      tr.innerHTML='<td>'+r.label+(rec?' <span class="tag t-good">推荐</span>':'')+'</td>'+
+        '<td class="n">'+r.decay.toFixed(1)+'</td>'+
+        '<td class="n">'+r.auc.toFixed(4)+'</td>'+
+        '<td class="n">'+r.within_user_auc.toFixed(4)+'</td>'+
+        '<td class="n">'+(r.same_mass*100).toFixed(2)+'%</td>'+
+        '<td class="n '+liftCls+'">'+r.lift.toFixed(2)+'×</td>';
+      tb3.appendChild(tr);
+    });
+    t3.appendChild(tb3); box.appendChild(t3);
+    var noteP=el('p',null,
+      '<span class="pill">读法</span>「相对均匀」= 同一知识点的历史位置实际分到的注意力 ÷ '+
+      '完全均匀分布时应得的份额。1.0 是不偏不倚，低于 1.0 说明比均匀分布还不在意同知识点。'+
+      '这张表的口径是 80 长度序列 / 4,000 条样本，与上面五层表（150 长度）不同，两组数字不互相比较。');
+    noteP.style.cssText='font-size:12.5px;color:var(--dim);margin-top:12px;line-height:1.85';
+    box.appendChild(noteP);
+  }
 
   if(F.cases&&F.cases.length){
     var h3d=el('h3',null,'三个真实预测案例');

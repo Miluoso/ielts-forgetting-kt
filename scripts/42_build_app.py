@@ -33,6 +33,7 @@ ladder = jload("model_ladder.json")
 fail = jload("failure_analysis.json")
 hlr = jload("hlr.json")
 attn = jload("attention_utility.json")
+pareto = jload("attention_pareto.json")
 cases = jload("case_studies.json")
 risk = jload("empirical_risk_by_type.json")
 fit = jload("forgetting_fit.json")
@@ -159,6 +160,9 @@ facts = {
     "hlr": build_hlr_rows(),
     "fails": build_fail_tables(),
     "attn": attn,
+    "pareto": pareto.get("rows") or [],
+    "paretoNote": pareto.get("note", ""),
+    "paretoRec": pareto.get("recommended", ""),
     "cases": [{"label": c.get("label"), "p": c.get("predicted_p_correct"),
                "actual": c.get("actual"), "same": c.get("attn_mass_same_skill"),
                "recent": c.get("attn_mass_recent3"), "len": c.get("seq_len")}

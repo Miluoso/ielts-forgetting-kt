@@ -1,0 +1,54 @@
+{
+  "rows": [
+    {
+      "tag": "final",
+      "decay": 0.0,
+      "label": "解释优先",
+      "auc": 0.7411,
+      "within_user_auc": 0.6256,
+      "same_mass": 0.1039,
+      "uniform_baseline": 0.0215,
+      "lift": 4.827,
+      "mean_entropy": 0.9023,
+      "n": 4000
+    },
+    {
+      "tag": "mono03",
+      "decay": 0.3,
+      "label": "平衡",
+      "auc": 0.7509,
+      "within_user_auc": 0.641,
+      "same_mass": 0.0594,
+      "uniform_baseline": 0.0215,
+      "lift": 2.763,
+      "mean_entropy": 0.9091,
+      "n": 4000
+    },
+    {
+      "tag": "mono06",
+      "decay": 0.6,
+      "label": "偏精度",
+      "auc": 0.759,
+      "within_user_auc": 0.6718,
+      "same_mass": 0.0297,
+      "uniform_baseline": 0.0215,
+      "lift": 1.38,
+      "mean_entropy": 0.8932,
+      "n": 4000
+    },
+    {
+      "tag": "mono",
+      "decay": 1.0,
+      "label": "精度优先",
+      "auc": 0.7607,
+      "within_user_auc": 0.6821,
+      "same_mass": 0.0112,
+      "uniform_baseline": 0.0215,
+      "lift": 0.519,
+      "mean_entropy": 0.82,
+      "n": 4000
+    }
+  ],
+  "recommended": "mono03",
+  "note": "decay 是注意力里的距离惩罚系数：0 表示普通因果注意力（只看得到未来禁忌，不保证越远越轻），越大越接近 AKT 论文的单调注意力。lift 是「同一知识点的历史位置分到的注意力」相对「完全均匀分布时应得份额」的倍数，1.0 表示不偏不倚，低于 1.0 表示比均匀分布还不在意同知识点。"
+}

@@ -127,11 +127,15 @@ class AKT(nn.Module):
 
     def __init__(self, n_skills: int, n_gap: int, n_hist: int = 6, d: int = 64,
                  dropout: float = 0.2, use_gap: bool = True, use_hist: bool = True,
-                 use_cat: bool = False, n_cat: int = 1):
+                 use_cat: bool = False, n_cat: int = 1, decay: float = 0.0):
         super().__init__()
         self.use_gap = use_gap
         self.use_hist = use_hist
         self.use_cat = use_cat
+        # 单调衰减系数。AKT 论文的注意力是单调的（越远权重越低），
+        # 而普通因果 mask 只挡住未来，并不保证「越远越低」。这一项才是两者的分界。
+        # decay=0 退化为普通点积注意力，用于对照实验。
+        self.decay = float(decay)
         self.skill_emb = nn.Embedding(n_skills + 1, d, padding_idx=n_skills)
         # 只在需要时创建：use_cat=False 时若也建这个层，会让旧权重加载时缺 key
         if use_cat:
@@ -169,6 +173,14 @@ class AKT(nn.Module):
         q = self.q(s)
         k, v = self.k(ctx), self.v(ctx)
         att = torch.matmul(q, k.transpose(1, 2)) / self.scale
+
+        # 单调衰减：位置 i 看位置 j 时叠加 -decay*log(1+|i-j|)，
+        # 让「越远的位置分数越低」成为结构约束，而不是指望模型自己学出来。
+        if self.decay > 0:
+            pos = torch.arange(L, device=skill.device, dtype=torch.float32)
+            dist = (pos.view(-1, 1) - pos.view(1, -1)).abs()
+            att = att - self.decay * torch.log1p(dist)
+
         causal = torch.tril(torch.ones(L, L, device=skill.device)).bool()
         att = att.masked_fill(~causal, float("-inf"))
         att = torch.softmax(att, dim=-1)
@@ -176,6 +188,26 @@ class AKT(nn.Module):
 
         h = torch.matmul(att, v)
         return self.out(torch.cat([s, h], dim=-1)).squeeze(-1)
+
+    def attention_monotonicity(self) -> dict:
+        """量化「注意力是否单调」：同一 query 上，更近的位置权重应高于更远的位置。
+
+        返回最近一次前向的违反比例。普通因果注意力没有这个约束，
+        违反比例会很高；加了衰减项后应显著下降。
+        """
+        if self.last_attention is None:
+            raise RuntimeError("先跑一次 forward")
+        a = self.last_attention[0].cpu().numpy()
+        L = a.shape[0]
+        bad = tot = 0
+        for i in range(2, L):
+            row = a[i, :i]                       # 有效历史（不含自己）
+            for k in range(len(row) - 1):
+                # row 是时间顺序，越靠右越近
+                tot += 1
+                if row[-1 - k] < row[-2 - k]:    # 近的 < 更远的 → 违反单调
+                    bad += 1
+        return {"violation_rate": round(float(bad / max(tot, 1)), 4), "pairs": tot}
 
 
 def make_batch(seqs: list[dict], n_skills: int, n_gap: int, device, n_hist: int = 6,

@@ -1,0 +1,51 @@
+{
+  "model": "models/akt_duolingo_final.pt",
+  "decay": 0.0,
+  "n": 5000,
+  "overall_auc": 0.7149,
+  "same_skill_attention": {
+    "n_samples_with_history": 1493,
+    "share_of_all": 0.2986,
+    "observed_mass": 0.1071,
+    "uniform_baseline": 0.0218,
+    "lift_over_uniform": 4.905,
+    "mean_same_positions": 1.39
+  },
+  "entropy_as_confidence": {
+    "auc_using_entropy_alone": 0.4425,
+    "interpretation": "若显著高于 0.5，说明注意力集中的样本确实更容易预测对，熵可以作为置信度指标；接近 0.5 则说明不能。"
+  },
+  "entropy_tiers": [
+    {
+      "tier": "最集中 25%",
+      "n": 1250,
+      "auc": 0.7249,
+      "mean_entropy": 0.8264
+    },
+    {
+      "tier": "较集中",
+      "n": 1250,
+      "auc": 0.6587,
+      "mean_entropy": 0.8991
+    },
+    {
+      "tier": "较分散",
+      "n": 1250,
+      "auc": 0.7402,
+      "mean_entropy": 0.93
+    },
+    {
+      "tier": "最分散 25%",
+      "n": 1250,
+      "auc": 0.7044,
+      "mean_entropy": 0.957
+    }
+  ],
+  "entropy_stats": {
+    "mean": 0.9031,
+    "median": 0.9162,
+    "p10": 0.8331,
+    "p90": 0.959,
+    "note": "归一化熵，1.0 表示注意力完全均匀地铺在全部历史位置上。实测集中在 0.9 以上，说明注意力几乎没有聚焦。"
+  }
+}

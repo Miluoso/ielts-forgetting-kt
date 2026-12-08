@@ -83,7 +83,10 @@ def main() -> None:
     sample = sample.copy()
     sample["user_id"] = pd.factorize(sample["user_id"])[0]
     sample["item_id"] = pd.factorize(sample["item_id"])[0]
-    out = sample[["user_id", "item_id", "gap_days", "outcome"]].copy()
+    # 带上类别列：页面默认按语法类型聚合，没有它只能显示无意义的条目编号
+    cat_col = "category" if "category" in sample.columns else None
+    keep = ["user_id", "item_id", "gap_days", "outcome"] + ([cat_col] if cat_col else [])
+    out = sample[keep].copy()
     out["gap_days"] = out["gap_days"].round(3)
     out = out.sort_values(["user_id", "gap_days"]).reset_index(drop=True)
 

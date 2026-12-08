@@ -54,6 +54,8 @@ def main() -> None:
     ap.add_argument("--no-gap", action="store_true", help="对照组：不注入间隔")
     ap.add_argument("--use-hist", action="store_true", help="注入该用户在该技能上的历史正确率")
     ap.add_argument("--skill-mode", type=str, default="item", choices=["item", "category"])
+    ap.add_argument("--decay", type=float, default=0.0,
+                    help="单调衰减系数。0=普通因果注意力；>0 才是 AKT 论文的单调注意力")
     ap.add_argument("--use-cat", action="store_true",
                     help="在技能嵌入上叠加语法类型嵌入（检验「冠词错与句式错的遗忘曲线是否不同」）")
     ap.add_argument("--tag", type=str, default="item_hist")
@@ -96,7 +98,7 @@ def main() -> None:
 
     model = AKT(n_skills, n_gap, n_hist=n_hist, d=args.d,
                 use_gap=not args.no_gap, use_hist=args.use_hist,
-                use_cat=args.use_cat, n_cat=n_cat).to(device)
+                use_cat=args.use_cat, n_cat=n_cat, decay=args.decay).to(device)
     n_param = sum(p.numel() for p in model.parameters())
     print(f"    参数量 {n_param:,}")
 
@@ -154,6 +156,7 @@ def main() -> None:
         "inject_gap": not args.no_gap,
         "inject_skill_hist": args.use_hist,
         "inject_category": args.use_cat,
+        "decay": args.decay,
         "n_categories": n_cat,
         "skill_mode": args.skill_mode,
         "tag": args.tag,

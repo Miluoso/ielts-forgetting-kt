@@ -1,0 +1,187 @@
+"""五层模型序列对照 —— 设计表 5.12.6。
+
+设计表的核心判断是：主模型 AUC 只有 0.71 也没关系，只要
+「平凡基线 → 简单基线 → 时间窗 → 主模型」这条阶梯是完整的，
+就能讲出一个诚实的故事。反过来，如果简单基线已经追平主模型，
+就必须承认复杂模型的增量不值那个代价。
+
+五层：
+    0  平凡基线      永远预测"会忘" / 永远"不会忘"
+    1  逻辑回归      间隔 + 上次结果
+    2  题目身份 + 近期性   不用序列模型能到多少（静态特征上限）
+    3  时间窗       24h / 7d / 30d 内的复习次数与成功率
+    4  AKT          单调注意力序列模型
+
+评估口径：全部用清洗后的二值数据（outcome = p_recall==1），跨用户切分。
+HLR 走的是 p_recall 连续值口径，结果在 38 号脚本，不并入这张表。
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / ".pydeps"))
+sys.path.insert(0, str(ROOT / "src"))
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+
+from akt_model import TEST, TRAIN, load_split, within_user_auc
+
+OUT = ROOT / "results" / "model_ladder.json"
+SEED = 42
+
+
+def build_base(df: pd.DataFrame) -> pd.DataFrame:
+    """基础特征：间隔 + 上次结果 + 次数。"""
+    df = df.sort_values(["user_id", "item_id", "t_days"], kind="mergesort").copy()
+    g = df.groupby(["user_id", "item_id"], sort=False)
+    df["prev_outcome"] = g["outcome"].shift(1)
+    df["prev_gap"] = g["gap_days"].shift(1)
+    df["prev_gap2"] = g["gap_days"].shift(2)
+    df["prev_gap3"] = g["gap_days"].shift(3)
+    df["hist_ok"] = g["outcome"].cumsum() - df["outcome"]
+    df["hist_n"] = g["outcome"].cumcount()
+    df["hist_rate"] = df["hist_ok"] / df["hist_n"].clip(lower=1)
+    df["log_gap"] = np.log1p(df["gap_days"])
+    return df
+
+
+def add_window(df: pd.DataFrame) -> pd.DataFrame:
+    """时间窗特征：过去 24h / 7d / 30d 内复习过几次。
+
+    用相邻间隔反推：若上一次间隔 < 窗口宽度，则上次复习落在窗口内；
+    再往前累加，直到累计间隔超出窗口。这是近似，不是严格的滚动窗口，
+    理由是全量 844 万行做严格 rolling 代价过高，而相邻间隔已经携带了同样的信息。
+    """
+    for win, name in ((1.0, "1d"), (7.0, "7d"), (30.0, "30d")):
+        cnt = np.zeros(len(df))
+        acc = np.zeros(len(df))
+        for k in range(1, 4):
+            gap_k = df[f"prev_gap" if k == 1 else f"prev_gap{k}"].to_numpy()
+            acc = acc + np.nan_to_num(gap_k, nan=1e9)
+            cnt = cnt + ((acc < win) & np.isfinite(gap_k)).astype(float)
+        df[f"reps_{name}"] = cnt
+    return df
+
+
+def add_target_encoding(tr: pd.DataFrame, te: pd.DataFrame) -> tuple:
+    """题目身份：用训练集的条目平均正确率编码。必须只用训练集，否则泄漏。"""
+    gm = tr["outcome"].mean()
+    rate = tr.groupby("item_id")["outcome"].mean()
+    cnt = tr.groupby("item_id")["outcome"].size()
+    # 条目样本太少时向全局均值收缩
+    smoothed = (rate * cnt + gm * 20) / (cnt + 20)
+    urate = tr.groupby("user_id")["outcome"].mean()
+    for d in (tr, te):
+        d["item_rate"] = d["item_id"].map(smoothed).fillna(gm)
+        d["user_rate"] = d["user_id"].map(urate).fillna(gm)
+    return tr, te
+
+
+def prep(tr: pd.DataFrame, te: pd.DataFrame, use_window: bool, use_id: bool):
+    cols = ["log_gap", "hist_n", "hist_rate"]
+    if use_window:
+        cols += ["reps_1d", "reps_7d", "reps_30d"]
+    if use_id:
+        cols += ["item_rate", "user_rate"]
+    cols = [c for c in cols if c in tr.columns]
+    tr = tr.dropna(subset=["hist_rate"])
+    te = te.dropna(subset=["hist_rate"])
+    return (tr[cols].to_numpy(np.float32), tr["outcome"].to_numpy(),
+            te[cols].to_numpy(np.float32), te["outcome"].to_numpy(), cols)
+
+
+def evaluate(y: np.ndarray, p: np.ndarray, uid: np.ndarray) -> dict:
+    return {
+        "auc": round(float(roc_auc_score(y, p)), 4),
+        "within_user_auc": round(float(within_user_auc(y, p, uid)[0]), 4),
+    }
+
+
+def main() -> None:
+    print("[1/5] 载入 ...")
+    tr = build_base(load_split(TRAIN))
+    te = build_base(load_split(TEST))
+    print(f"    训练 {len(tr):,} / 测试 {len(te):,}")
+
+    tr = add_window(tr)
+    te = add_window(te)
+    tr, te = add_target_encoding(tr, te)
+
+    results = {}
+
+    # ---- 层 0：平凡基线
+    print("[2/5] 层 0 平凡基线 ...")
+    base_rate = float(tr["outcome"].mean())
+    results["L0_always_forget"] = {"auc": 0.5, "within_user_auc": 0.5,
+                                   "note": "永远预测会忘（p=0）"}
+    results["L0_always_remember"] = {"auc": 0.5, "within_user_auc": 0.5,
+                                     "note": f"永远预测不会忘（p=1），训练集正例率 {base_rate:.4f}"}
+    print(f"    训练集正例率 {base_rate:.4f}（多数类占比决定了朴素准确率的上限意义）")
+
+    # ---- 层 1：逻辑回归
+    print("[3/5] 层 1 逻辑回归（间隔 + 上次结果）...")
+    Xtr, ytr, Xte, yte, cols = prep(tr, te, use_window=False, use_id=False)
+    lr1 = LogisticRegression(max_iter=1000, C=1.0).fit(Xtr, ytr)
+    p1 = lr1.predict_proba(Xte)[:, 1]
+    results["L1_logistic"] = {**evaluate(yte, p1, te["user_id"].to_numpy()), "features": cols}
+    print(f"    AUC {results['L1_logistic']['auc']:.4f}  "
+          f"用户内 {results['L1_logistic']['within_user_auc']:.4f}")
+
+    # ---- 层 2：题目身份 + 近期性
+    print("[4/5] 层 2 题目身份 + 近期性 ...")
+    Xtr2, ytr2, Xte2, yte2, cols2 = prep(tr, te, use_window=False, use_id=True)
+    gb2 = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.08,
+                                         max_depth=6, random_state=SEED)
+    gb2.fit(Xtr2, ytr2)
+    p2 = gb2.predict_proba(Xte2)[:, 1]
+    results["L2_item_id"] = {**evaluate(yte2, p2, te["user_id"].to_numpy()), "features": cols2}
+    print(f"    AUC {results['L2_item_id']['auc']:.4f}  "
+          f"用户内 {results['L2_item_id']['within_user_auc']:.4f}")
+
+    # ---- 层 3：加时间窗
+    print("[5/5] 层 3 时间窗（24h/7d/30d）...")
+    Xtr3, ytr3, Xte3, yte3, cols3 = prep(tr, te, use_window=True, use_id=True)
+    gb3 = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.08,
+                                         max_depth=6, random_state=SEED)
+    gb3.fit(Xtr3, ytr3)
+    p3 = gb3.predict_proba(Xte3)[:, 1]
+    results["L3_time_window"] = {**evaluate(yte3, p3, te["user_id"].to_numpy()), "features": cols3}
+    print(f"    AUC {results['L3_time_window']['auc']:.4f}  "
+          f"用户内 {results['L3_time_window']['within_user_auc']:.4f}")
+    print(f"    时间窗带来的增量：AUC {results['L3_time_window']['auc'] - results['L2_item_id']['auc']:+.4f}"
+          f"  用户内 {results['L3_time_window']['within_user_auc'] - results['L2_item_id']['within_user_auc']:+.4f}")
+
+    # ---- 层 4：AKT（已有结果）
+    akt_path = ROOT / "results" / "akt_duolingo_final.json"
+    if akt_path.exists():
+        akt = json.loads(akt_path.read_text(encoding="utf-8"))
+        b = akt.get("best", {})
+        results["L4_akt"] = {
+            "auc": b.get("auc"), "within_user_auc": b.get("within_user_auc"),
+            "note": "序列模型，18,319 个知识点，注入技能历史；详见 20 号脚本",
+        }
+        print(f"    AKT AUC {b.get('auc')}  用户内 {b.get('within_user_auc')}")
+        print(f"    相对层 3 的增量：AUC {b.get('auc', 0) - results['L3_time_window']['auc']:+.4f}"
+              f"  用户内 {b.get('within_user_auc', 0) - results['L3_time_window']['within_user_auc']:+.4f}")
+
+    out = {
+        "positive_rate": round(base_rate, 4),
+        "ladder": results,
+        "note": ("层 0–3 用 HistGradientBoosting / 逻辑回归，层 4 用 AKT。"
+                 "层 2 的 item_rate 用训练集条目均值并向全局均值收缩，避免泄漏。"
+                 "时间窗特征由相邻间隔反推（近似滚动窗口），见脚本注释。"),
+    }
+    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"\n[saved] {OUT.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

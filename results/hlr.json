@@ -1,0 +1,149 @@
+{
+  "data": {
+    "rows": 12854226,
+    "train_rows": 10922928,
+    "test_rows": 1931298,
+    "note": "用原始 learning_traces.13m 的 p_recall 连续值，未二值化、未剔除部分正确。与 31–37 号脚本的 8,446,006 行二值口径不同，不可直接比较。",
+    "leakage_finding": "session_seen / session_correct 与 p_recall 的相关系数为 1.0（session_seen==1 时 p_recall 恒等于 session_correct），因为 p_recall 就是当前会话内该词的正确率，两者描述同一窗口。把它们当特征会把 MAE 从 0.17 压到 0.045，低于论文最好成绩 0.105，属于泄漏。本脚本已剔除。论文 HLR+ 用的是上一次会话的统计，开源数据无会话标识，无法区分，故 HLR+ 只做不含会话特征的变体。"
+  },
+  "mae_compare": {
+    "constant": {
+      "mae": 0.1765,
+      "rmse": 0.2759,
+      "value": 0.8966,
+      "paper_mae": null
+    },
+    "pimsleur": {
+      "mae": 0.4787,
+      "rmse": 0.5447,
+      "paper_mae": 0.396,
+      "vs_constant": 0.3022
+    },
+    "leitner": {
+      "mae": 0.2058,
+      "rmse": 0.424,
+      "paper_mae": 0.214,
+      "vs_constant": 0.0293
+    },
+    "lr": {
+      "mae": 0.1722,
+      "rmse": 0.2714,
+      "paper_mae": 0.196,
+      "vs_constant": -0.0043
+    },
+    "hlr": {
+      "mae": 0.1769,
+      "rmse": 0.274,
+      "paper_mae": 0.146,
+      "vs_constant": 0.0004,
+      "theta": [
+        2.70524,
+        -0.43854,
+        0.45239,
+        1.00339,
+        1.38285
+      ],
+      "train_mse": 0.073452
+    },
+    "hlr_plus": {
+      "mae": 0.176,
+      "rmse": 0.2734,
+      "paper_mae": 0.115,
+      "vs_constant": -0.0005,
+      "theta": [
+        1.51528,
+        -0.65154,
+        0.66103,
+        0.98452,
+        1.32197,
+        0.02838,
+        0.12683,
+        1.23063,
+        0.00199
+      ],
+      "train_mse": 0.07306
+    }
+  },
+  "paper_reference": {
+    "pimsleur": 0.396,
+    "leitner": 0.214,
+    "lr": 0.196,
+    "hlr": 0.146,
+    "hlr_plus": 0.115
+  },
+  "half_life_curve": [
+    {
+      "history_seen": 1,
+      "half_life_days": 12.8,
+      "n": 3000,
+      "actual_recall": 0.8912,
+      "pred": {
+        "d1": 0.9473,
+        "d7": 0.6846,
+        "d30": 0.1971,
+        "d90": 0.0077
+      }
+    },
+    {
+      "history_seen": 2,
+      "half_life_days": 11.63,
+      "n": 3000,
+      "actual_recall": 0.892,
+      "pred": {
+        "d1": 0.9421,
+        "d7": 0.6589,
+        "d30": 0.1673,
+        "d90": 0.0047
+      }
+    },
+    {
+      "history_seen": 5,
+      "half_life_days": 4.83,
+      "n": 3000,
+      "actual_recall": 0.8944,
+      "pred": {
+        "d1": 0.8664,
+        "d7": 0.3664,
+        "d30": 0.0135,
+        "d90": 0.0
+      }
+    },
+    {
+      "history_seen": 10,
+      "half_life_days": 2.29,
+      "n": 3000,
+      "actual_recall": 0.8962,
+      "pred": {
+        "d1": 0.7388,
+        "d7": 0.1201,
+        "d30": 0.0001,
+        "d90": 0.0
+      }
+    },
+    {
+      "history_seen": 20,
+      "half_life_days": 1.03,
+      "n": 3000,
+      "actual_recall": 0.9018,
+      "pred": {
+        "d1": 0.5102,
+        "d7": 0.009,
+        "d30": 0.0,
+        "d90": 0.0
+      }
+    },
+    {
+      "history_seen": 50,
+      "half_life_days": 0.26,
+      "n": 3000,
+      "actual_recall": 0.8996,
+      "pred": {
+        "d1": 0.0731,
+        "d7": 0.0,
+        "d30": 0.0,
+        "d90": 0.0
+      }
+    }
+  ],
+  "note": "论文 Table 3 的 MAE 在其完整清洗与特征集下得到。本复现用的是同一份开源数据，特征集为 5 项 / 9 项两个版本，未做论文的完整调参，且 HLR+ 因缺少会话标识无法忠实复现，因此数值接近但不等于论文值。两者分列，不混为一谈：paper_mae 是论文数字，mae 是本机跑出来的。"
+}

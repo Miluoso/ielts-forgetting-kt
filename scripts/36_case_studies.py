@@ -100,20 +100,32 @@ def main() -> None:
                                 "att": w, "seq": s})
     print(f"    有预测的位置 {len(records):,}")
 
-    # 三类典型样本
+    # 三类典型样本。
+    # 关键约束：目标知识点必须在历史里出现过至少一次。
+    # 否则「同知识点注意力占比」必然是 0——不是模型不看，而是没得看。
+    # 实测只有 29.6% 的预测位置此前练过该知识点，中位数是 0 次，
+    # 所以这个筛选条件本身就是一个重要发现：多数预测是冷启动预测。
+    def n_same(s):
+        n = len(s["skill"])
+        return int((s["skill"][:n - 1] == s["skill"][n - 1]).sum())
+
     def pick(kind):
         if kind == "hit_fail":      # 预测会错，实际也错 —— 正确预警
-            cand = [r for r in records if r["p"] < 0.5 and r["y"] == 0]
+            cand = [r for r in records if r["p"] < 0.5 and r["y"] == 0 and n_same(r["seq"]) >= 1]
         elif kind == "miss":        # 预测会对，实际错 —— 漏报
-            cand = [r for r in records if r["p"] > 0.9 and r["y"] == 0]
+            cand = [r for r in records if r["p"] > 0.9 and r["y"] == 0 and n_same(r["seq"]) >= 1]
         else:                       # 预测会错，实际对 —— 误报
-            cand = [r for r in records if r["p"] < 0.5 and r["y"] == 1]
+            cand = [r for r in records if r["p"] < 0.5 and r["y"] == 1 and n_same(r["seq"]) >= 1]
         if not cand:
             return None
-        # 取预测最极端的一个，信号最清楚
         if kind == "miss":
             return max(cand, key=lambda r: r["p"])
         return min(cand, key=lambda r: r["p"])
+
+    # 同时统计「有历史」这个子集上的整体比例，供报告引用
+    have_hist = sum(1 for r in records if n_same(r["seq"]) >= 1)
+    print(f"    有同知识点历史的样本 {have_hist:,} / {len(records):,} "
+          f"({have_hist/max(len(records),1):.1%})")
 
     picks = {}
     for kind in ("hit_fail", "miss", "false_alarm"):
@@ -170,6 +182,8 @@ def main() -> None:
     out = {
         "model": model_path.name,
         "use_cat": args.use_cat,
+        "n_with_history": int(have_hist),
+        "n_total": int(len(records)),
         "cases": cases,
         "note": ("对每条序列的最后一个位置做预测。注意力权重取自最后一层、最后一个 query，"
                  "覆盖该序列全部历史位置。同知识点权重占比越高，说明模型越依赖「这条内容本身的历史」，"

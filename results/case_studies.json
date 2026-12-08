@@ -1,177 +1,122 @@
 {
-  "model": "akt_duolingo_final.pt",
+  "model": "akt_duolingo_mono.pt",
   "use_cat": false,
+  "n_with_history": 1823,
+  "n_total": 6000,
   "cases": [
-    {
-      "kind": "hit_fail",
-      "label": "正确预警：模型预判会错，确实错了",
-      "predicted_p_correct": 0.444,
-      "actual": 0,
-      "seq_len": 25,
-      "target_category": "noun",
-      "top_attended": [
-        {
-          "pos": 17,
-          "from_end": 7,
-          "weight": 0.1224,
-          "skill": "efc2c65bd3a2ab",
-          "category": "verb_tense",
-          "same_as_target": false,
-          "correct": 0
-        },
-        {
-          "pos": 22,
-          "from_end": 2,
-          "weight": 0.1122,
-          "skill": "97e922f780d628",
-          "category": "modal_aux",
-          "same_as_target": false,
-          "correct": 0
-        },
-        {
-          "pos": 3,
-          "from_end": 21,
-          "weight": 0.0918,
-          "skill": "4e6eee1689a883",
-          "category": "determiner",
-          "same_as_target": false,
-          "correct": 0
-        },
-        {
-          "pos": 5,
-          "from_end": 19,
-          "weight": 0.0774,
-          "skill": "0a7ad985b6b19b",
-          "category": "pronoun",
-          "same_as_target": false,
-          "correct": 0
-        },
-        {
-          "pos": 19,
-          "from_end": 5,
-          "weight": 0.0765,
-          "skill": "7b7ea3778c0800",
-          "category": "verb_tense",
-          "same_as_target": false,
-          "correct": 1
-        }
-      ],
-      "attn_mass_same_skill": 0.0,
-      "attn_mass_recent3": 0.1464
-    },
     {
       "kind": "miss",
       "label": "漏报：模型认为没问题，实际错了",
-      "predicted_p_correct": 0.9862,
+      "predicted_p_correct": 0.9767,
       "actual": 0,
       "seq_len": 80,
-      "target_category": "modal_aux",
+      "target_category": "preposition",
       "top_attended": [
         {
-          "pos": 26,
-          "from_end": 53,
-          "weight": 0.1633,
-          "skill": "ec1f01ba2a60b9",
-          "category": "modal_aux",
-          "same_as_target": true,
-          "correct": 1
-        },
-        {
-          "pos": 1,
-          "from_end": 78,
-          "weight": 0.0345,
-          "skill": "8eab218aee7c0d",
-          "category": "noun",
+          "pos": 71,
+          "from_end": 8,
+          "weight": 0.071,
+          "skill": "cea25080ac57e5",
+          "category": "verb_tense",
           "same_as_target": false,
           "correct": 1
         },
         {
-          "pos": 66,
-          "from_end": 13,
-          "weight": 0.0278,
-          "skill": "8eab218aee7c0d",
-          "category": "noun",
+          "pos": 40,
+          "from_end": 39,
+          "weight": 0.0685,
+          "skill": "532cc2ad818150",
+          "category": "adjective",
           "same_as_target": false,
           "correct": 1
         },
         {
-          "pos": 58,
-          "from_end": 21,
-          "weight": 0.0264,
-          "skill": "61105ed03893f6",
-          "category": "other",
+          "pos": 16,
+          "from_end": 63,
+          "weight": 0.0599,
+          "skill": "9cbe4ff448a888",
+          "category": "adverb",
           "same_as_target": false,
           "correct": 1
         },
         {
-          "pos": 15,
-          "from_end": 64,
-          "weight": 0.0227,
-          "skill": "a9aea87a4c1b6d",
-          "category": "other",
+          "pos": 12,
+          "from_end": 67,
+          "weight": 0.0305,
+          "skill": "c2c8a202a12411",
+          "category": "adverb",
+          "same_as_target": false,
+          "correct": 1
+        },
+        {
+          "pos": 74,
+          "from_end": 5,
+          "weight": 0.0286,
+          "skill": "fe5f98df899d5d",
+          "category": "preposition",
           "same_as_target": false,
           "correct": 1
         }
       ],
-      "attn_mass_same_skill": 0.1633,
-      "attn_mass_recent3": 0.0306
+      "attn_mass_same_skill": 0.0073,
+      "attn_mass_recent3": 0.021
     },
     {
       "kind": "false_alarm",
       "label": "误报：模型预判会错，实际答对",
-      "predicted_p_correct": 0.2074,
+      "predicted_p_correct": 0.3745,
       "actual": 1,
       "seq_len": 80,
-      "target_category": "adjective",
+      "target_category": "pronoun",
       "top_attended": [
         {
-          "pos": 17,
-          "from_end": 62,
-          "weight": 0.0884,
-          "skill": "52c51c923127f4",
-          "category": "modal_aux",
+          "pos": 60,
+          "from_end": 19,
+          "weight": 0.0575,
+          "skill": "1560febf08aabe",
+          "category": "adjective",
           "same_as_target": false,
-          "correct": 0
+          "correct": 1
         },
         {
-          "pos": 8,
-          "from_end": 71,
-          "weight": 0.0138,
-          "skill": "00022efc412166",
+          "pos": 23,
+          "from_end": 56,
+          "weight": 0.0471,
+          "skill": "5be43e3bc6c47a",
           "category": "noun",
           "same_as_target": false,
           "correct": 1
         },
         {
-          "pos": 18,
-          "from_end": 61,
-          "weight": 0.0138,
-          "skill": "00022efc412166",
-          "category": "noun",
+          "pos": 57,
+          "from_end": 22,
+          "weight": 0.036,
+          "skill": "fe15f35c93e135",
+          "category": "verb_tense",
           "same_as_target": false,
           "correct": 0
         },
         {
-          "pos": 21,
-          "from_end": 58,
-          "weight": 0.0138,
-          "skill": "00022efc412166",
-          "category": "noun",
+          "pos": 10,
+          "from_end": 69,
+          "weight": 0.0358,
+          "skill": "ef45360f43e0f4",
+          "category": "preposition",
           "same_as_target": false,
           "correct": 1
         },
         {
-          "pos": 20,
-          "from_end": 59,
-          "weight": 0.0138,
-          "skill": "00022efc412166",
+          "pos": 47,
+          "from_end": 32,
+          "weight": 0.0311,
+          "skill": "bfb1d164b6a412",
           "category": "noun",
           "same_as_target": false,
-          "correct": 0
+          "correct": 1
         }
       ],
-      "attn_mass_same_skill": 0.0,
-      "attn_mass_recent3": 0.0046
+      "attn_mass_same_skill": 0.0038,
+      "attn_mass_recent3": 0.0285
     }
   ],
   "note": "对每条序列的最后一个位置做预测。注意力权重取自最后一层、最后一个 query，覆盖该序列全部历史位置。同知识点权重占比越高，说明模型越依赖「这条内容本身的历史」，而不是「随便哪次复习」。"

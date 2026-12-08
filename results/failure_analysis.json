@@ -1,0 +1,59 @@
+{
+  "model": "akt_duolingo_final.pt",
+  "n_seqs": 15000,
+  "overall": {
+    "auc": 0.7033,
+    "within_user_auc": 0.6072
+  },
+  "cold_start": [
+    {
+      "tier": "低频（测试集内 <30 次）",
+      "n": 52818,
+      "auc": 0.7509,
+      "delta_vs_overall": 0.0476,
+      "within_user": 0.5193,
+      "positive_rate": 0.9324
+    },
+    {
+      "tier": "中频（30–100 次）",
+      "n": 183077,
+      "auc": 0.7207,
+      "delta_vs_overall": 0.0173,
+      "within_user": 0.5635,
+      "positive_rate": 0.9262
+    },
+    {
+      "tier": "高频（100–300 次）",
+      "n": 323145,
+      "auc": 0.7,
+      "delta_vs_overall": -0.0033,
+      "within_user": 0.591,
+      "positive_rate": 0.9191
+    },
+    {
+      "tier": "超高频（>300 次）",
+      "n": 418371,
+      "auc": 0.6913,
+      "delta_vs_overall": -0.012,
+      "within_user": 0.6123,
+      "positive_rate": 0.9093
+    }
+  ],
+  "wrong_answer_recall": {
+    "n_remember": 896220,
+    "n_forget": 81191,
+    "forget_rate": 0.0831,
+    "threshold": 0.8216,
+    "recall_on_forget": 0.2363,
+    "precision_on_forget": 0.2363,
+    "random_baseline_recall": 0.0831,
+    "note": "阈值取预测最低的 n_neg 个，即与真实遗忘数量等量的预算。这个口径下 recall 上限为 1.0，随机挑选的期望 recall 等于遗忘率本身。"
+  },
+  "order_perturbation": {
+    "auc_original": 0.7033,
+    "auc_shuffled": 0.6927,
+    "auc_drop": 0.0106,
+    "mean_abs_prediction_shift": 0.047,
+    "note": "把每条序列内部的历史顺序随机打乱后重新预测。AUC 掉得越多，说明模型越依赖时间顺序；预测值平均绝对变化衡量它对输入顺序的敏感程度。"
+  }
+}

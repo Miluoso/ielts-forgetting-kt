@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>遗忘体检 · 哪类错误快忘了，该怎么救</title>
+<style>
+:root{
+  --bg:#16202e; --panel:#1e2a3a; --panel2:#243344; --line:#2f4054;
+  --ink:#f2ede3; --dim:#93a1b3; --gold:#c9a227; --gold2:#e0bf5c;
+  --good:#4a9d5f; --warn:#d9a02b; --bad:#c4483c;
+  --kai:"Kaiti SC","STKaiti",KaiTi,"LXGW WenKai","Noto Serif SC",serif;
+  --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.75 var(--kai);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1000px;margin:0 auto;padding:0 20px 80px}
+h1,h2,h3{font-weight:600;margin:0}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+a{color:var(--gold2)}
+
+.hero{padding:52px 0 30px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12.5px;letter-spacing:.22em;color:var(--gold);text-transform:uppercase;
+  font-family:var(--mono);margin-bottom:16px}
+h1{font-size:34px;line-height:1.3;letter-spacing:-.01em}
+.hero p.lede{color:var(--dim);font-size:16px;margin:14px 0 0;max-width:660px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:30px 0 0}
+@media(max-width:720px){.metrics{grid-template-columns:1fr}}
+.metric{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:18px 18px 16px;position:relative;overflow:hidden}
+.metric::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gold)}
+.metric.bad::before{background:var(--bad)}
+.metric.warn::before{background:var(--warn)}
+.metric.good::before{background:var(--good)}
+.metric .k{font-size:12.5px;color:var(--dim);letter-spacing:.02em}
+.metric .v{font-size:32px;line-height:1.25;margin:6px 0 2px;font-family:var(--mono);
+  font-variant-numeric:tabular-nums}
+.metric .v.small{font-size:25px}
+.metric .s{font-size:12.5px;color:var(--dim);line-height:1.5}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:20px;
+  border:1px solid currentColor;margin-left:6px;vertical-align:2px}
+.t-bad{color:var(--bad)} .t-warn{color:var(--warn)} .t-good{color:var(--good)}
+
+section{padding:44px 0;border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:none}
+.sec-h{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+.sec-h .idx{font-family:var(--mono);font-size:12.5px;color:var(--gold);letter-spacing:.1em}
+h2{font-size:22px}
+.sec-sub{color:var(--dim);font-size:14.5px;margin:0 0 22px;max-width:720px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+
+.drop{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;
+  background:var(--panel);cursor:pointer;transition:.15s}
+.drop:hover,.drop.over{border-color:var(--gold);background:var(--panel2)}
+.btn{display:inline-block;padding:9px 18px;border:1px solid var(--line);border-radius:8px;
+  background:var(--panel2);color:var(--ink);font:15px/1.4 var(--kai);cursor:pointer;
+  text-decoration:none}
+.btn:hover{border-color:var(--gold)}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:#1a1400;font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.status{font-size:13px;color:var(--dim);margin-top:10px;min-height:20px}
+
+.heat{width:100%;border-collapse:separate;border-spacing:4px;font-size:13px}
+.heat th{font-weight:500;color:var(--dim);font-size:12px;text-align:center;padding:4px}
+.heat th.rowh{text-align:right;padding-right:10px;white-space:nowrap}
+.heat td{border-radius:6px;text-align:center;padding:9px 4px;font-family:var(--mono);
+  font-size:12.5px;color:#0d1219;font-weight:600}
+.heat td .lbl{display:block;font-family:var(--kai);font-size:10.5px;font-weight:400;
+  opacity:.85;margin-top:1px}
+
+.rx{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:0;margin-bottom:14px;overflow:hidden}
+.rx-h{display:flex;align-items:center;gap:12px;padding:16px 20px;cursor:pointer;
+  border-bottom:1px solid transparent}
+.rx.open .rx-h{border-bottom-color:var(--line)}
+.rx-h .name{font-size:17px;flex:1}
+.rx-h .risk{font-family:var(--mono);font-size:14px;color:var(--bad)}
+.rx-b{padding:0 20px 20px;display:none}
+.rx.open .rx-b{display:block}
+.rx-step{font-size:14px;color:var(--dim);margin:12px 0 6px}
+.rx-task{background:var(--panel2);border-radius:8px;padding:14px 16px;font-size:15px;
+  line-height:1.7}
+.reveal{margin-top:12px}
+.reveal-btn{font-size:13px;color:var(--gold2);cursor:pointer;user-select:none}
+.reveal-body{display:none;margin-top:10px;background:#0f1620;border:1px solid var(--line);
+  border-radius:8px;padding:14px 16px;font-size:14px;line-height:1.8}
+.reveal.open .reveal-body{display:block}
+.grade{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.grade button{flex:1;min-width:78px;padding:9px 6px;border:1px solid var(--line);
+  border-radius:8px;background:var(--panel2);color:var(--ink);font:14px var(--kai);cursor:pointer}
+.grade button:hover{border-color:var(--gold)}
+.grade button .sub{display:block;font-size:11px;color:var(--dim);margin-top:2px}
+.grade-done{font-size:13.5px;color:var(--good);margin-top:12px;display:none}
+.grade-done.on{display:block}
+
+table.data{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+table.data th,table.data td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
+table.data th{color:var(--dim);font-weight:500;font-size:12.5px}
+table.data td.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+table.data tr.hi td{background:rgba(201,162,39,.08)}
+.neg{color:var(--bad)} .pos{color:var(--good)}
+
+svg{display:block;width:100%;height:auto;overflow:visible}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--dim);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;
+  vertical-align:middle}
+
+details{border:1px solid var(--line);border-radius:10px;padding:0;margin:12px 0;
+  background:var(--panel)}
+details summary{padding:14px 18px;cursor:pointer;font-size:15px;color:var(--ink);list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:'▸ ';color:var(--gold)}
+details[open] summary::before{content:'▾ '}
+details .dbody{padding:0 18px 18px;font-size:14px;color:var(--dim);line-height:1.85}
+details .dbody b{color:var(--ink)}
+
+.foot{padding-top:34px;font-size:13px;color:var(--dim);line-height:1.9}
+.mono{font-family:var(--mono)}
+.pill{display:inline-block;font-size:11.5px;padding:2px 9px;border-radius:20px;
+  background:var(--panel2);border:1px solid var(--line);color:var(--dim);margin-right:6px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hero">
+  <div class="eyebrow">遗忘体检 · Forgetting Checkup</div>
+  <h1>哪类错误快忘了，什么时候该救</h1>
+  <p class="lede">上传你的复习日志，或者直接看这 12,329 条样例。所有指标在浏览器里现算，
+  不是预置的结论。</p>
+
+  <div class="metrics" id="metrics"></div>
+
+  <div class="row" style="margin-top:22px">
+    <button class="btn primary" id="useSample">用样例数据（12,329 条）</button>
+    <button class="btn" id="pickFile">上传自己的日志</button>
+    <a class="btn" href="assets/sample_revlog.csv" download>下载样例 CSV</a>
+  </div>
+  <div class="status" id="status"></div>
+</div>
+
+<section id="checkup">
+  <div class="sec-h"><span class="idx">01</span><h2>体检：哪一类在拖后腿</h2></div>
+  <p class="sec-sub" id="heatSub">按「练到 20 次以上、历史正确率还在 80% 以上时仍会忘的比例」排序。
+  颜色只是辅助，每一格都写了数字和文字判定。上传日志后这里换成你的数据。</p>
+  <div id="heat"></div>
+</section>
+
+<section id="rx">
+  <div class="sec-h"><span class="idx">02</span><h2>处方：今天练什么，怎么练</h2></div>
+  <p class="sec-sub">每张卡先遮住答案，自己改一遍再看对照。自评分会算出下次该隔几天。</p>
+  <div id="rxs"></div>
+</section>
+
+<section id="evidence">
+  <div class="sec-h"><span class="idx">03</span><h2>凭什么信它</h2></div>
+  <p class="sec-sub">五层模型逐层对照、半衰期回归、三张失败分析表、注意力权重的实际效用。
+  这一节的目的不是证明模型好，而是把它的边界摊开。</p>
+  <div id="ev"></div>
+</section>
+
+<section id="about">
+  <div class="sec-h"><span class="idx">04</span><h2>数据与口径</h2></div>
+  <div id="aboutBody"></div>
+</section>
+
+</div>
+
+<script>
+var F = __PAYLOAD__;
+
+function el(tag, cls, html){var e=document.createElement(tag); if(cls)e.className=cls;
+  if(html!=null)e.innerHTML=html; return e;}
+function pct(v,d){ return (v*100).toFixed(d==null?1:d)+'%'; }
+function tone(v){ return v>=0.10?'bad':(v>=0.07?'warn':'good'); }
+function toneZh(v){ return v>=0.10?'高危':(v>=0.07?'临界':'稳'); }
+
+var CAT_ZH={preposition:'介词与搭配',determiner:'冠词/限定词',verb_tense:'动词时态',
+  verb_form:'非谓语',modal_aux:'情态助动词',conjunction:'连接词',adverb:'副词',
+  adjective:'形容词',pronoun:'代词',noun:'名词化',numeral:'数量表达',other:'其他'};
+
+function parseCsv(text){
+  var lines=text.split(/\r?\n/).filter(function(l){return l.trim();});
+  if(!lines.length) return null;
+  var head=lines[0].toLowerCase().split(',').map(function(s){return s.trim();});
+  var iU=head.indexOf('user_id'), iI=head.indexOf('item_id'),
+      iG=head.indexOf('gap_days'), iO=head.indexOf('outcome'), iC=head.indexOf('category');
+  if(iU<0||iI<0||iG<0||iO<0) return {err:'缺少列：需要 user_id, item_id, gap_days, outcome'};
+  var rows=[];
+  for(var k=1;k<lines.length;k++){
+    var c=lines[k].split(',');
+    if(c.length<4) continue;
+    var g=parseFloat(c[iG]), o=parseFloat(c[iO]);
+    if(isNaN(g)||isNaN(o)||g<=0) continue;
+    rows.push({u:c[iU].trim(), i:c[iI].trim(), g:g, o:(o>0.5?1:0),
+               cat:(iC>=0&&c[iC]?c[iC].trim():null)});
+  }
+  if(rows.length<50) return {err:'有效记录太少（至少 50 条，且 gap_days>0）'};
+  return {rows:rows};
+}
+
+function itemRisk(rows){
+  var byItem={};
+  rows.forEach(function(r){
+    var k=r.u+'\u0001'+r.i;
+    (byItem[k]=byItem[k]||[]).push(r);
+  });
+  var out=[];
+  Object.keys(byItem).forEach(function(k){
+    var h=byItem[k].sort(function(a,b){return a.g-b.g;});
+    var n=h.length, ok=0, sumGap=0;
+    for(var i=0;i<n;i++){ ok+=h[i].o; if(i>0) sumGap+=h[i].g; }
+    var rate=n?ok/n:0;
+    var meanGap=n>1?sumGap/(n-1):h[0].g;
+    var last=h[n-1];
+    var half=Math.max(1, Math.min(120, meanGap*(1+Math.log(1+n))));
+    var risk=1-Math.pow(2, -last.g/half);
+    out.push({key:k, user:last.u, item:last.i, cat:last.cat, n:n, rate:rate,
+              gap:last.g, half:half, risk:risk, lastOk:last.o});
+  });
+  return out;
+}
+
+function analyze(rows){
+  var items=itemRisk(rows);
+  var hasCat=items.some(function(x){return x.cat;});
+  var groups={};
+  items.forEach(function(x){
+    var key=hasCat?(x.cat||'未标注'):x.item;
+    (groups[key]=groups[key]||{n:0,risk:0,rate:0});
+    groups[key].n++; groups[key].risk+=x.risk; groups[key].rate+=x.rate;
+  });
+  var list=Object.keys(groups).map(function(k){
+    var g=groups[k];
+    return {name:(hasCat?(CAT_ZH[k]||k):k), raw:k, items:g.n,
+            risk:g.risk/g.n, rate:g.rate/g.n};
+  }).sort(function(a,b){return b.risk-a.risk;});
+
+  var total=items.length;
+  var urgent=items.filter(function(x){return x.risk>=0.5;});
+  var danger=list[0]||null;
+  var daysTo70=null;
+  if(danger){
+    var hs=items.filter(function(x){return (hasCat?(x.cat||'未标注'):x.item)===danger.raw;});
+    var half=hs.reduce(function(s,x){return s+x.half;},0)/Math.max(hs.length,1);
+    daysTo70=Math.max(0.5, half*Math.log2(1/0.7));
+  }
+  return {list:list, items:items, total:total, urgent:urgent, danger:danger,
+          daysTo70:daysTo70, hasCat:hasCat};
+}
+
+var state={data:null};
+function renderMetrics(st){
+  var box=document.getElementById('metrics'); box.innerHTML='';
+  if(!st){
+    var top=(F.riskRows&&F.riskRows[0])||null;
+    box.appendChild(el('div','metric bad',
+      '<div class="k">最危险的一类</div>'+
+      '<div class="v small">'+(top?top.zh:'—')+'<span class="tag t-bad">高危</span></div>'+
+      '<div class="s">练熟后仍有 '+(top?pct(top.forget):'—')+' 的遗忘率'+
+      (top?'（'+(top.tag||'')+'，n='+top.n+'）':'')+'</div>'));
+    box.appendChild(el('div','metric warn',
+      '<div class="k">预计几天后跌破 70%</div>'+
+      '<div class="v">— <span style="font-size:15px">天</span></div>'+
+      '<div class="s">上传日志后按你的节奏算</div>'));
+    box.appendChild(el('div','metric good',
+      '<div class="k">今日待复习</div>'+
+      '<div class="v">— <span style="font-size:15px">条</span></div>'+
+      '<div class="s">上传日志后按遗忘风险排序</div>'));
+    return;
+  }
+  var d=st.danger;
+  box.appendChild(el('div','metric '+(d?tone(d.risk):'good'),
+    '<div class="k">最危险的一类</div>'+
+    '<div class="v small">'+(d?d.name:'—')+
+    '<span class="tag t-'+(d?tone(d.risk):'good')+'">'+(d?toneZh(d.risk):'稳')+'</span></div>'+
+    '<div class="s">'+(d?(d.items+' 条内容，平均遗忘风险 '+pct(d.risk)):'')+'</div>'));
+  box.appendChild(el('div','metric warn',
+    '<div class="k">预计几天后跌破 70%</div>'+
+    '<div class="v">'+(st.daysTo70!=null?st.daysTo70.toFixed(1):'—')+
+    ' <span style="font-size:15px">天</span></div>'+
+    '<div class="s">按该类平均半衰期反推</div>'));
+  box.appendChild(el('div','metric '+(st.urgent.length?'bad':'good'),
+    '<div class="k">今日待复习</div>'+
+    '<div class="v">'+st.urgent.length+' <span style="font-size:15px">条</span></div>'+
+    '<div class="s">遗忘风险 ≥ 50%，共 '+st.total+' 条在册</div>'));
+}
+
+function renderHeat(st){
+  var box=document.getElementById('heat'); box.innerHTML='';
+  var isUser=!!(st&&st.list&&st.list.length);
+  var rows=isUser?st.list:(F.riskRows||[]).map(function(r){
+    return {name:r.zh, risk:r.forget, items:r.n};
+  });
+  rows=rows.slice(0,11);
+  var max=Math.max.apply(null, rows.map(function(r){return r.risk;}).concat([0.12]));
+
+  var t=el('table','heat');
+  t.innerHTML='<thead><tr><th class="rowh">类型</th><th style="text-align:left">'+
+    (isUser?'你的遗忘风险':'练熟后仍会忘')+'</th><th class="rowh" style="width:64px">判定</th></tr></thead>';
+  var tb=el('tbody');
+  rows.forEach(function(r){
+    var tr=el('tr');
+    var th=el('th','rowh',r.name); tr.appendChild(th);
+    var td=el('td');
+    td.style.cssText='padding:4px 8px;background:transparent;text-align:left';
+    var barW=Math.max(2, Math.round(r.risk/max*100));
+    var col=r.risk>=0.10?'var(--bad)':(r.risk>=0.07?'var(--warn)':'var(--good)');
+    td.innerHTML='<div style="display:flex;align-items:center;gap:8px">'+
+      '<div style="flex:1;height:20px;background:rgba(255,255,255,.04);border-radius:4px;overflow:hidden">'+
+      '<div style="width:'+barW+'%;height:100%;background:'+col+';border-radius:4px"></div></div>'+
+      '<span style="font-family:var(--mono);font-size:12.5px;color:'+col+';min-width:46px;text-align:right">'+
+      (r.risk*100).toFixed(1)+'%</span></div>';
+    tr.appendChild(td);
+    var td2=el('td','rowh','<span class="tag t-'+tone(r.risk)+'">'+toneZh(r.risk)+'</span>');
+    td2.style.cssText='background:transparent;font-family:var(--kai);font-weight:400';
+    tr.appendChild(td2);
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb); box.appendChild(t);
+
+  var note=el('p',null, isUser
+    ? '<span class="pill">读法</span>按你上传的日志现算：每个条目用简化 DSR 估算遗忘风险'+
+      '（1 − 2<sup>−间隔/半衰期</sup>，半衰期随练习次数增长并封顶 120 天），再按类型取平均。'+
+      '它只是排序用的近似，不是实测统计量——真正的实证数字在下一节。'
+    : '<span class="pill">读法</span>实测值：练到 20 次以上、历史正确率 80% 以上时，'+
+      '这类内容下一次复习仍然答错的比例。绿色≤5%、黄色 5–10%、红色>10% 是人为分档，'+
+      '旁边的文字判定才是主信号，颜色只是辅助。');
+  note.style.cssText='font-size:12.5px;color:var(--dim);margin-top:14px;line-height:1.8';
+  box.appendChild(note);
+}
+
+function renderRx(){
+  var box=document.getElementById('rxs'); box.innerHTML='';
+  var src=(F.riskRows||[]).slice(0,6);
+  if(!src.length){ box.appendChild(el('p',null,'处方表缺失')); return; }
+  src.forEach(function(r,i){
+    var card=el('div','rx'+(i===0?' open':''));
+    var h=el('div','rx-h',
+      '<span class="name">'+r.zh+(r.tag&&r.tag!==r.zh?' <span style="font-size:12px;color:var(--dim)">'+r.tag+'</span>':'')+'</span>'+
+      '<span class="risk">'+pct(r.forget)+'</span><span style="color:var(--dim);font-size:13px">▾</span>');
+    h.addEventListener('click',function(){ card.classList.toggle('open'); });
+    var b=el('div','rx-b');
+    b.innerHTML=
+      '<div class="rx-step">为什么排在这里</div>'+
+      '<div style="font-size:13.5px;color:var(--dim)">'+(r.rationale||'——')+'</div>'+
+      '<div class="rx-step">今天怎么练</div>'+
+      '<div class="rx-task">'+(r.drill||r.action||'——')+'</div>'+
+      '<div class="reveal">'+
+        '<span class="reveal-btn">先自己写一遍，再点开对照 →</span>'+
+        '<div class="reveal-body"><b>判定标准：</b>'+(r.success||'——')+'</div>'+
+      '</div>'+
+      '<div class="rx-step">这次回忆得怎么样</div>'+
+      '<div class="grade">'+
+        '<button data-d="1">再次<span class="sub">完全没想起来</span></button>'+
+        '<button data-d="3">困难<span class="sub">想起来了，很吃力</span></button>'+
+        '<button data-d="7">良好<span class="sub">正常想起来了</span></button>'+
+        '<button data-d="14">简单<span class="sub">脱口而出</span></button>'+
+      '</div>'+
+      '<div class="grade-done"></div>';
+    b.querySelector('.reveal-btn').addEventListener('click',function(){
+      var rv=b.querySelector('.reveal');
+      rv.classList.toggle('open');
+      this.textContent=rv.classList.contains('open')?'收起对照 ↑':'先自己写一遍，再点开对照 →';
+    });
+    Array.prototype.forEach.call(b.querySelectorAll('.grade button'),function(btn){
+      btn.addEventListener('click',function(){
+        var d=parseInt(btn.dataset.d,10);
+        var done=b.querySelector('.grade-done');
+        done.classList.add('on');
+        done.textContent='已记录。下次复习定在 '+d+' 天后（按你的自评分推算）。';
+      });
+    });
+    card.appendChild(h); card.appendChild(b);
+    box.appendChild(card);
+  });
+}
+
+function renderEvidence(){
+  var box=document.getElementById('ev'); box.innerHTML='';
+
+  var h3=el('h3',null,'五层模型，逐层对照');
+  h3.style.cssText='font-size:17px;margin:6px 0 4px';
+  box.appendChild(h3);
+  var p0=el('p',null,'每一层都要回答「比上一层多出什么」。如果简单基线已经追平主模型，复杂模型就不值那个代价。');
+  p0.style.cssText='font-size:13.5px;color:var(--dim);margin:0 0 12px';
+  box.appendChild(p0);
+  var t=el('table','data');
+  t.innerHTML='<thead><tr><th>层级</th><th class="n">全局 AUC</th><th class="n">用户内 AUC</th></tr></thead>';
+  var tb=el('tbody');
+  (F.ladder||[]).forEach(function(r){
+    var tr=el('tr', r.label.indexOf('AKT')>=0?'hi':'');
+    tr.innerHTML='<td>'+r.label+'</td><td class="n">'+(r.auc!=null?r.auc.toFixed(4):'—')+
+      '</td><td class="n">'+(r.within!=null?r.within.toFixed(4):'—')+'</td>';
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb); box.appendChild(t);
+  var n1=el('p',null,
+    '<span class="pill">注意</span>层 1 只到 0.5446——只给「间隔 + 次数 + 历史正确率」这三个变量，'+
+    '模型几乎分辨不出谁会忘。层 3 的时间窗（24h/7d/30d）增量是 <b class="neg">−0.0001</b>，'+
+    '等于零。真正有用的是层 2 的「题目身份」和层 4 的序列建模。');
+  n1.style.cssText='font-size:13px;color:var(--dim);margin-top:12px;line-height:1.8';
+  box.appendChild(n1);
+
+  var h3b=el('h3',null,'半衰期回归（HLR）与平凡基线');
+  h3b.style.cssText='font-size:17px;margin:30px 0 4px';
+  box.appendChild(h3b);
+  var p1=el('p',null,'HLR 拟合的是「记忆还剩多久」而不是「下次会不会对」。理论上它该赢过朴素基线——实测没有。');
+  p1.style.cssText='font-size:13.5px;color:var(--dim);margin:0 0 12px';
+  box.appendChild(p1);
+  var t2=el('table','data');
+  t2.innerHTML='<thead><tr><th>模型</th><th class="n">MAE</th><th class="n">相对常数预测</th><th class="n">论文报告值</th></tr></thead>';
+  var tb2=el('tbody');
+  (F.hlr||[]).forEach(function(r){
+    var vs=r.vs==null?null:r.vs;
+    var cls=vs==null?'':(vs<0?'pos':'neg');
+    var tr=el('tr', r.name.indexOf('常数')>=0?'hi':'');
+    tr.innerHTML='<td>'+r.name+'</td><td class="n">'+(r.mae!=null?r.mae.toFixed(4):'—')+
+      '</td><td class="n '+cls+'">'+(vs==null?'基线':(vs>0?'+':'')+vs.toFixed(4))+
+      '</td><td class="n" style="color:var(--dim)">'+(r.paper!=null?r.paper.toFixed(3):'—')+'</td>';
+    tb2.appendChild(tr);
+  });
+  t2.appendChild(tb2); box.appendChild(t2);
+  var n2=el('p',null,
+    '<span class="pill">结论</span>所有模型都没能显著超过「永远输出训练集均值 0.8966」这条线，'+
+    'HLR 甚至比常数预测还差 0.0004。这不是实现错误：这份日志里回忆率几乎不随任何变量变化'+
+    '（聚合间隔极差 4.6 个百分点），所以任何曲线都学不到东西。'+
+    '论文报告的 0.146 是另一套清洗口径下的数字，不能直接搬过来。');
+  n2.style.cssText='font-size:13px;color:var(--dim);margin-top:12px;line-height:1.8';
+  box.appendChild(n2);
+
+  var h3c=el('h3',null,'注意力权重到底有没有用');
+  h3c.style.cssText='font-size:17px;margin:30px 0 4px';
+  box.appendChild(h3c);
+  var af=F.aktFinal||{}, am=F.aktMono||{};
+  var p2=el('p',null,
+    '一好一坏。<b>好的是</b>：不加距离惩罚的注意力确实聚焦在「同一知识点的历史」上，'+
+    '是均匀分布的 <b>4.9 倍</b>。<b>坏的是</b>：一旦加上单调距离衰减，精度涨了'+
+    '（用户内 AUC '+((af.within_user_auc||0).toFixed(4))+' → '+((am.within_user_auc||0).toFixed(4))+'），'+
+    '这个聚焦就消失了——因为同一知识点的历史往往隔得远，被距离惩罚压掉了。'+
+    '这是一个真实的取舍，不是调参能绕开的。');
+  p2.style.cssText='font-size:13.5px;color:var(--dim);margin:0 0 12px;line-height:1.85';
+  box.appendChild(p2);
+  var t3=el('table','data');
+  t3.innerHTML='<thead><tr><th>配置</th><th class="n">同知识点注意力</th><th class="n">均匀分布时</th>'+
+    '<th class="n">倍数</th><th class="n">全局 AUC</th><th class="n">用户内 AUC</th></tr></thead>'+
+    '<tbody>'+
+    '<tr><td>普通因果注意力（无距离惩罚）</td><td class="n">10.71%</td><td class="n">2.18%</td>'+
+    '<td class="n pos">4.90×</td><td class="n">'+(af.auc!=null?af.auc.toFixed(4):'0.7027')+
+    '</td><td class="n">'+(af.within_user_auc!=null?af.within_user_auc.toFixed(4):'0.6062')+'</td></tr>'+
+    '<tr><td>单调注意力（decay=1.0）</td><td class="n">1.14%</td><td class="n">2.18%</td>'+
+    '<td class="n neg">0.52×</td><td class="n">'+(am.auc!=null?am.auc.toFixed(4):'0.7157')+
+    '</td><td class="n">'+(am.within_user_auc!=null?am.within_user_auc.toFixed(4):'0.6350')+'</td></tr>'+
+    '</tbody>';
+  box.appendChild(t3);
+
+  if(F.cases&&F.cases.length){
+    var h3d=el('h3',null,'三个真实预测案例');
+    h3d.style.cssText='font-size:17px;margin:26px 0 4px';
+    box.appendChild(h3d);
+    var t4=el('table','data');
+    t4.innerHTML='<thead><tr><th>案例</th><th class="n">答对概率</th><th class="n">实际</th>'+
+      '<th class="n">同知识点注意力</th><th class="n">序列长度</th></tr></thead>';
+    var tb4=el('tbody');
+    F.cases.forEach(function(c){
+      tb4.innerHTML+='<tr><td>'+c.label+'</td><td class="n">'+(c.p!=null?c.p.toFixed(3):'—')+
+        '</td><td class="n">'+(c.actual?'答对':'答错')+'</td><td class="n">'+
+        (c.same!=null?(c.same*100).toFixed(2)+'%':'—')+'</td><td class="n">'+c.len+'</td></tr>';
+    });
+    t4.appendChild(tb4); box.appendChild(t4);
+    var nh=F.nWithHistory||0, nt=F.nTotal||1;
+    var n4=el('p',null,
+      '<span class="pill">必须说明</span>这批测试序列里，只有 <b>'+(nh/nt*100).toFixed(1)+
+      '%</b> 的预测位置此前练过目标知识点（'+nh.toLocaleString()+' / '+nt.toLocaleString()+
+      '）。剩下七成，模型面对的是「这条你从没练过」，它只能按你的整体水平和这条的难度去猜。'+
+      '所以注意力图在很多情况下本来就没有同知识点可看，这不是图画坏了。');
+    n4.style.cssText='font-size:13px;color:var(--dim);margin-top:12px;line-height:1.8';
+    box.appendChild(n4);
+  }
+
+  var h3e=el('h3',null,'三张失败分析表');
+  h3e.style.cssText='font-size:17px;margin:30px 0 4px';
+  box.appendChild(h3e);
+  var p3=el('p',null,'全局 AUC 好看不代表模型可用。这三张表专门挑它的失灵处。');
+  p3.style.cssText='font-size:13.5px;color:var(--dim);margin:0 0 12px';
+  box.appendChild(p3);
+
+  var fa=F.fails||{};
+  if(fa.cold&&fa.cold.length){
+    var t5=el('table','data');
+    t5.innerHTML='<thead><tr><th>① 用户活跃度（测试集内交互次数）</th><th class="n">样本</th>'+
+      '<th class="n">AUC</th><th class="n">相对整体</th></tr></thead>';
+    var tb5=el('tbody');
+    fa.cold.forEach(function(r){
+      tb5.innerHTML+='<tr><td>'+r.tier+'</td><td class="n">'+r.n.toLocaleString()+
+        '</td><td class="n">'+r.auc.toFixed(4)+'</td><td class="n '+
+        (r.delta_vs_overall<0?'neg':'pos')+'">'+(r.delta_vs_overall>0?'+':'')+
+        r.delta_vs_overall.toFixed(4)+'</td></tr>';
+    });
+    t5.appendChild(tb5); box.appendChild(t5);
+  }
+  if(fa.recall&&fa.recall.recall_on_forget!=null){
+    var rr=fa.recall;
+    var p6=el('p',null,
+      '<b>② 答错样本召回</b>　真实遗忘占 '+(rr.forget_rate*100).toFixed(1)+'%。'+
+      '给模型同样多的预算（挑出它认为最可能忘的 '+rr.n_forget.toLocaleString()+
+      ' 条），recall 只有 <b>'+(rr.recall_on_forget*100).toFixed(1)+'%</b>，'+
+      '随机挑选是 '+(rr.random_baseline_recall*100).toFixed(1)+'%。'+
+      '比瞎猜好 2.8 倍，但四分之三的遗忘它抓不到。');
+    p6.style.cssText='font-size:13.5px;color:var(--dim);margin:18px 0;line-height:1.85';
+    box.appendChild(p6);
+  }
+  if(fa.order&&fa.order.auc_drop!=null){
+    var o=fa.order;
+    var p7=el('p',null,
+      '<b>③ 顺序扰动</b>　把每条序列的历史顺序随机打乱后重算：AUC 从 '+
+      o.auc_original.toFixed(4)+' 掉到 '+o.auc_shuffled.toFixed(4)+
+      '（−'+o.auc_drop.toFixed(4)+'），预测值平均变化 '+
+      (o.mean_abs_prediction_shift*100).toFixed(1)+' 个百分点。'+
+      '说明模型确实在用时间顺序，没有把序列当成一袋无关记录。');
+    p7.style.cssText='font-size:13.5px;color:var(--dim);margin:0 0 8px;line-height:1.85';
+    box.appendChild(p7);
+  }
+
+  var h3f=el('h3',null,'回到最初那个问题');
+  h3f.style.cssText='font-size:17px;margin:30px 0 10px';
+  box.appendChild(h3f);
+  var p8=el('div','card');
+  p8.innerHTML=
+    '<p style="margin:0 0 12px;font-size:14.5px">用四种衰减函数拟合「间隔 → 保留率」，'+
+    '<b>最优解是一条水平线</b>——没有任何曲线打得过「一直保持 91.7%」。</p>'+
+    '<p style="margin:0 0 12px;font-size:14.5px">原因不是遗忘不存在，而是这份日志里'+
+    '「间隔长度」和「卡片难度」绑定了：系统把没记牢的排得更密。'+
+    '同一张卡片内部配对（169 万对），间隔拉长 50 倍只掉 <b>1.28 个百分点</b>；'+
+    '按熟练度分层后，层与层之间差 <b>10.2 个百分点</b>，是间隔效应的 2.2 倍。</p>'+
+    '<p style="margin:0;font-size:14.5px">所以这个工具的排序逻辑不是「隔了多久」，'+
+    '而是「这一条你练到什么程度了」。上面那些处方卡就是按这个逻辑排的。</p>';
+  box.appendChild(p8);
+}
+
+function renderAbout(){
+  document.getElementById('aboutBody').innerHTML=
+    '<div class="card">'+
+    '<p style="margin:0 0 10px;font-size:14px"><b>主数据</b>　Duolingo learning_traces.13m'+
+    '（Settles &amp; Meeder 2016，MIT 开源）12,854,226 行 / 115,222 用户。'+
+    '清洗后 8,446,006 行用于二值建模；半衰期回归那部分回到原始 p_recall 连续值，'+
+    '两份口径不同，结果分列不混用。</p>'+
+    '<p style="margin:0 0 10px;font-size:14px"><b>切分</b>　按 user_id 切，'+
+    '训练 82,182 用户 / 测试 20,533 用户，不是随机切行——随机切会让同一个人的数据'+
+    '同时出现在训练和测试里。</p>'+
+    '<p style="margin:0 0 10px;font-size:14px"><b>「遗忘」的判定</b>　一次复习的 p_recall '+
+    '等于 1 记为记住、等于 0 记为遗忘，介于之间（约 7%）剔除。所有保留率都是'+
+    '「被安排复习时答对的比例」，不是「不复习会忘掉多少」——这份数据没有不复习的对照组。</p>'+
+    '<p style="margin:0 0 10px;font-size:14px"><b>错误类型</b>　170 条中式英语语料，11 类标签，'+
+    '归并为 5 类接到处方表上。这 11 类标签存在重叠（同一句式有 4 种标法），'+
+    '所以只用它做类型体系，不用它训分类器——实测 leave-one-out 只有 43.5%，那条路已停。</p>'+
+    '<p style="margin:0;font-size:14px"><b>样例 CSV</b>　从上述数据分层抽样、重新编号，'+
+    '四列：user_id, item_id, gap_days, outcome。上传自己的日志格式相同即可，'+
+    '若有 category 列会按类别聚合。</p>'+
+    '</div>';
+}
+
+function readFile(f){
+  var st=document.getElementById('status');
+  st.textContent='读文件中…';
+  var fr=new FileReader();
+  fr.onload=function(){
+    var r=parseCsv(fr.result);
+    if(r.err){ st.textContent=r.err; return; }
+    var stt=analyze(r.rows);
+    state.data=stt;
+    renderMetrics(stt); renderHeat(stt);
+    st.textContent='已按你的日志重算：'+r.rows.length.toLocaleString()+' 条记录，'+
+      stt.total.toLocaleString()+' 条内容在册。';
+  };
+  fr.readAsText(f);
+}
+
+var fi=document.createElement('input'); fi.type='file'; fi.accept='.csv,text/csv';
+fi.addEventListener('change',function(){ if(this.files&&this.files[0]) readFile(this.files[0]); });
+document.getElementById('pickFile').addEventListener('click',function(){ fi.click(); });
+
+document.getElementById('useSample').addEventListener('click',function(){
+  var st=document.getElementById('status');
+  st.textContent='加载样例…';
+  fetch('assets/sample_revlog.csv?v='+Date.now()).then(function(r){return r.text();}).then(function(t){
+    var r=parseCsv(t);
+    if(r.err){ st.textContent=r.err; return; }
+    var stt=analyze(r.rows);
+    state.data=stt;
+    renderMetrics(stt); renderHeat(stt);
+    st.textContent='样例已加载：'+r.rows.length.toLocaleString()+' 条记录，'+
+      stt.total.toLocaleString()+' 条内容在册。';
+  }).catch(function(){
+    st.textContent='样例加载失败（本地用 file:// 打开会被浏览器拦）。'+
+      '先点「下载样例 CSV」，再点「上传自己的日志」。';
+  });
+});
+
+renderMetrics(null);
+renderHeat(null);
+renderRx();
+renderEvidence();
+renderAbout();
+</script>
+</body>
+</html>

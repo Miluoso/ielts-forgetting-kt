@@ -1,0 +1,55 @@
+{
+  "positive_rate": 0.9165,
+  "ladder": {
+    "L0_always_forget": {
+      "auc": 0.5,
+      "within_user_auc": 0.5,
+      "note": "永远预测会忘（p=0）"
+    },
+    "L0_always_remember": {
+      "auc": 0.5,
+      "within_user_auc": 0.5,
+      "note": "永远预测不会忘（p=1），训练集正例率 0.9165"
+    },
+    "L1_logistic": {
+      "auc": 0.5446,
+      "within_user_auc": 0.5103,
+      "features": [
+        "log_gap",
+        "hist_n",
+        "hist_rate"
+      ]
+    },
+    "L2_item_id": {
+      "auc": 0.6264,
+      "within_user_auc": 0.5996,
+      "features": [
+        "log_gap",
+        "hist_n",
+        "hist_rate",
+        "item_rate",
+        "user_rate"
+      ]
+    },
+    "L3_time_window": {
+      "auc": 0.6263,
+      "within_user_auc": 0.5996,
+      "features": [
+        "log_gap",
+        "hist_n",
+        "hist_rate",
+        "reps_1d",
+        "reps_7d",
+        "reps_30d",
+        "item_rate",
+        "user_rate"
+      ]
+    },
+    "L4_akt": {
+      "auc": 0.7027,
+      "within_user_auc": 0.6062,
+      "note": "序列模型，18,319 个知识点，注入技能历史；详见 20 号脚本"
+    }
+  },
+  "note": "层 0–3 用 HistGradientBoosting / 逻辑回归，层 4 用 AKT。层 2 的 item_rate 用训练集条目均值并向全局均值收缩，避免泄漏。时间窗特征由相邻间隔反推（近似滚动窗口），见脚本注释。"
+}

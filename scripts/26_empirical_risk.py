@@ -9,7 +9,7 @@
 
 用法分工：
     经验表 → 给「风险有多高」的绝对值
-    模型   → 给「同类之间谁更该先练」的排序（用户内 AUC 0.6062）
+    模型   → 给「同类之间谁更该先练」的排序（学习者内 AUC 0.6062）
 
 产出：results/empirical_risk_by_type.json
 """
@@ -50,7 +50,7 @@ def main() -> None:
     te = load_split(TEST)
     df = pd.concat([tr, te], ignore_index=True)
     df = df.sort_values(["user_id", "t_days"], kind="mergesort")
-    print(f"    {len(df):,} 条事件 / {df['user_id'].nunique():,} 用户")
+    print(f"    {len(df):,} 条事件 / {df['user_id'].nunique():,} 学习者")
 
     print("[2/3] 计算每个位置的历史状态 ...")
     g = df.groupby(["user_id", "item_id"], sort=False)

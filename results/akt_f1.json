@@ -1,14 +1,14 @@
 {
-  "model": "models/akt_duolingo_final.pt",
-  "threshold_from_val": 0.44,
-  "test_positive_rate": 0.9171,
-  "f1": 0.9567,
-  "precision": 0.9174,
-  "recall": 0.9996,
-  "baseline_all_positive_f1": 0.9567,
-  "auc": 0.7029,
-  "pr_auc": 0.9592,
-  "n_val": 474230,
-  "n_test": 956651,
-  "note": "F1 在正例率 91% 的数据上参考价值有限：全部判成正例就能拿到 0.957。因此主指标仍用 AUC 与用户内 AUC，F1 只作为阈值层面的补充。"
+ "model": "models/akt_duolingo_final.pt",
+ "threshold_from_val": 0.44,
+ "test_positive_rate": 0.9171,
+ "f1": 0.9567,
+ "precision": 0.9174,
+ "recall": 0.9996,
+ "baseline_all_positive_f1": 0.9567,
+ "auc": 0.7029,
+ "pr_auc": 0.9592,
+ "n_val": 474230,
+ "n_test": 956651,
+ "note": "F1 在正例率 91% 的数据上参考价值有限：全部判成正例就能拿到 0.957。因此主指标仍用 AUC 与学习者内 AUC，F1 只作为阈值层面的补充。"
 }

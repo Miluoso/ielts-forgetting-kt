@@ -1,14 +1,14 @@
-"""AKT on Duolingo 用户级序列 —— 真正的知识追踪设定。
+"""AKT on Duolingo 学习者级序列 —— 真正的知识追踪设定。
 
 模型与数据构造在 src/akt_model.py，本脚本只负责训练流程与消融开关。
 
 与 08 号脚本（ASSISTments）的区别：
     08 的序列单元是「一个学生对一道题的历史」，Duolingo 上这么切只有 1.66 长。
-    这里改成「一个用户的全部交互按时间排序」，长度 82.6（中位 28，P90 205）。
+    这里改成「一个学习者的全部交互按时间排序」，长度 82.6（中位 28，P90 205）。
 
 三个可开关的改造（用于消融）：
     --skill-mode item|category   技能粒度。实测 item（1.8 万）显著优于 category（62）
-    --use-hist                   注入「该用户在该技能上的历史正确率」
+    --use-hist                   注入「该学习者在该技能上的历史正确率」
     --no-gap                     关闭间隔注入，用于检验「遗忘曲线注入」的贡献
 
 产出：
@@ -52,7 +52,7 @@ def main() -> None:
     ap.add_argument("--max-train-seqs", type=int, default=40000)
     ap.add_argument("--batch", type=int, default=64)
     ap.add_argument("--no-gap", action="store_true", help="对照组：不注入间隔")
-    ap.add_argument("--use-hist", action="store_true", help="注入该用户在该技能上的历史正确率")
+    ap.add_argument("--use-hist", action="store_true", help="注入该学习者在该技能上的历史正确率")
     ap.add_argument("--skill-mode", type=str, default="item", choices=["item", "category"])
     ap.add_argument("--decay", type=float, default=0.0,
                     help="单调衰减系数。0=普通因果注意力；>0 才是 AKT 论文的单调注意力")
@@ -131,7 +131,7 @@ def main() -> None:
         wauc, n_u, n_pair = within_user_auc(y, p, users)
         history.append({"epoch": ep, "train_loss": round(tot / cnt, 5),
                         "val_auc": round(auc, 4), "val_within_user_auc": round(wauc, 4)})
-        print(f"    ep{ep:2d}  loss={tot/cnt:.4f}  AUC={auc:.4f}  用户内AUC={wauc:.4f}  "
+        print(f"    ep{ep:2d}  loss={tot/cnt:.4f}  AUC={auc:.4f}  学习者内AUC={wauc:.4f}  "
               f"({time.time()-t0:.0f}s)")
         if auc > best["auc"]:
             best = {"auc": auc, "epoch": ep, "within_user_auc": wauc,
@@ -152,7 +152,7 @@ def main() -> None:
     by_skill.sort(key=lambda r: -r["auc"])
 
     out = {
-        "setup": "AKT on Duolingo 用户级序列（按 user 分组）",
+        "setup": "AKT on Duolingo 学习者级序列（按 user 分组）",
         "inject_gap": not args.no_gap,
         "inject_skill_hist": args.use_hist,
         "inject_category": args.use_cat,
@@ -169,7 +169,7 @@ def main() -> None:
         "best": {k: (round(v, 4) if isinstance(v, float) else v) for k, v in best.items()},
         "history": history,
         "by_skill": by_skill[:12],
-        "note": "用户内 AUC 是关键指标；静态特征模型上它是 0.5148",
+        "note": "学习者内 AUC 是关键指标；静态特征模型上它是 0.5148",
     }
     tag_out = ROOT / "results" / f"akt_duolingo_{args.tag}.json"
     tag_out.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")

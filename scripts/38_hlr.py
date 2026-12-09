@@ -61,7 +61,7 @@ def load() -> pd.DataFrame:
         if n >= MAX_ROWS:
             break
     df = pd.concat(parts, ignore_index=True)
-    print(f"    {len(df):,} 行，{df['user_id'].nunique():,} 用户")
+    print(f"    {len(df):,} 行，{df['user_id'].nunique():,} 学习者")
     # delta 可能是负数或 0（同一会话内），论文用 0.01 下限避免 log(0)
     # 原始 delta 单位是秒，转成天，这样半衰期可以直接用"天"读
     df["delta"] = (df["delta"] / 86400.0).clip(lower=0.01)
@@ -171,14 +171,14 @@ def main() -> None:
     y = df["p_recall"].to_numpy()
     delta = df["delta"].to_numpy()
 
-    # 按用户切分：训练 85% 用户，测试 15%
+    # 按学习者切分：训练 85% 学习者，测试 15%
     users = df["user_id"].unique()
     rng = np.random.default_rng(SEED)
     test_users = set(rng.choice(users, max(1, int(len(users) * 0.15)), replace=False))
     is_test = df["user_id"].isin(test_users).to_numpy()
     tr, te = df[~is_test], df[is_test]
-    print(f"[2/5] 切分：训练 {len(tr):,} 行 / {tr['user_id'].nunique():,} 用户，"
-          f"测试 {len(te):,} 行 / {te['user_id'].nunique():,} 用户")
+    print(f"[2/5] 切分：训练 {len(tr):,} 行 / {tr['user_id'].nunique():,} 学习者，"
+          f"测试 {len(te):,} 行 / {te['user_id'].nunique():,} 学习者")
 
     ytr, yte = tr["p_recall"].to_numpy(), te["p_recall"].to_numpy()
     dtr, dte = tr["delta"].to_numpy(), te["delta"].to_numpy()

@@ -1,8 +1,8 @@
 """把 AUC 归因结果画成诊断图（README 主图）。
 
 读两个已经算好的 JSON，不重跑模型：
-    results/auc_decomposition_cv.json   跨用户切分的逐组减法
-    results/auc_decomposition.json      随机切分 + 用户内 AUC
+    results/auc_decomposition_cv.json   跨学习者切分的逐组减法
+    results/auc_decomposition.json      随机切分 + 学习者内 AUC
 """
 
 from __future__ import annotations
@@ -32,8 +32,8 @@ gs = fig.add_gridspec(1, 3, width_ratios=[1.6, 1.0, 0.95], wspace=0.34)
 ax = fig.add_subplot(gs[0, 0])
 order = [
     ("A_all12", "全部\n特征", 13),
-    ("B_user_only", "仅用户\n水平", 1),
-    ("C_no_user", "去用户级\n（不掉）", 12),
+    ("B_user_only", "仅学习者\n水平", 1),
+    ("C_no_user", "去学习者级\n（不掉）", 12),
     ("D_no_user_window", "再去\n时间窗", 8),
     ("E_no_user_window_itemdiff", "再去\n条目难度", 7),
     ("G_timing_only", "仅间隔\n类特征", 4),
@@ -54,8 +54,8 @@ ax.text(len(aucs) - 0.45, 0.512, "随机 = 0.5", fontsize=7.5, color="#666", ha=
 ax.set_xticks(range(len(labels)))
 ax.set_xticklabels(labels, fontsize=8)
 ax.set_ylim(0.48, 0.80)
-ax.set_ylabel("AUC（未见过的用户）")
-ax.set_title("跨用户切分：逐组做减法\n13 个特征里，1 个就够", fontsize=10.5)
+ax.set_ylabel("AUC（未见过的学习者）")
+ax.set_title("跨学习者切分：逐组做减法\n13 个特征里，1 个就够", fontsize=10.5)
 ax.grid(axis="y", alpha=0.25)
 
 # 标注 94.7%
@@ -66,7 +66,7 @@ if "B_user_only" in CV["auc"]:
                 fontsize=9, color="#b4472e",
                 arrowprops=dict(arrowstyle="->", color="#b4472e", lw=1.2))
 
-# ---- 中：用户内 AUC
+# ---- 中：学习者内 AUC
 ax = fig.add_subplot(gs[0, 1])
 pw = RS["within_user_pairwise"]
 names = {"item_succ_rate_before": "该知识点\n历史正确率",
@@ -84,8 +84,8 @@ ax.text(len(vals) - 0.5, 0.5015, "抛硬币", fontsize=8, color="#b4472e", ha="r
 ax.set_xticks(range(len(keys)))
 ax.set_xticklabels([names[k] for k in keys], fontsize=8)
 ax.set_ylim(0.49, 0.525)
-ax.set_ylabel("用户内 AUC")
-ax.set_title("同一用户内部：能分辨\n哪条更容易忘吗？", fontsize=10.5)
+ax.set_ylabel("学习者内 AUC")
+ax.set_title("同一学习者内部：能分辨\n哪条更容易忘吗？", fontsize=10.5)
 ax.grid(axis="y", alpha=0.25)
 
 # ---- 右：间隔分桶保留率

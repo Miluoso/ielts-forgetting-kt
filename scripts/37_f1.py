@@ -49,7 +49,7 @@ def main() -> None:
     te = attach_hist_rate(te)
     n_gap, n_hist = len(GAP_EDGES), 6
 
-    # 阈值必须在验证侧选：从训练集切一部分用户出来，不碰测试集
+    # 阈值必须在验证侧选：从训练集切一部分学习者出来，不碰测试集
     users = tr["user_id"].unique()
     rng = np.random.default_rng(5)
     val_users = set(rng.choice(users, int(len(users) * 0.15), replace=False))
@@ -109,7 +109,7 @@ def main() -> None:
         "pr_auc": round(float(ap_score), 4),
         "n_val": int(len(yv)), "n_test": int(len(yt)),
         "note": ("F1 在正例率 91% 的数据上参考价值有限：全部判成正例就能拿到 "
-                 f"{base_f1:.3f}。因此主指标仍用 AUC 与用户内 AUC，F1 只作为阈值层面的补充。"),
+                 f"{base_f1:.3f}。因此主指标仍用 AUC 与学习者内 AUC，F1 只作为阈值层面的补充。"),
     }
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"[saved] {OUT.relative_to(ROOT)}")

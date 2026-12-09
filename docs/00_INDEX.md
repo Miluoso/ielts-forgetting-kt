@@ -44,18 +44,18 @@
 | 数字 | 含义 | 出处文件 | 字段 |
 |---|---|---|---|
 | 12,854,226 | Duolingo 原始行数 | `data/processed/summary_duolingo.json` | `cleaning` 前推算 |
-| 115,222 | 原始用户数 | 同上 | 加载日志 |
+| 115,222 | 原始学习者数 | 同上 | 加载日志 |
 | 81 | 完全重复行 | `summary_duolingo.json` | `cleaning.dup_removed` |
 | 3,409,952 | 同会话短时重复（delta<600s） | 同上 | `cleaning.short_gap_removed` |
 | 890,478 | 部分正确（0<p_recall<1） | 同上 | `cleaning.partial_removed` |
 | 8,553,715 | 清洗后行数 | 同上 | `rows_total` |
 | 8,446,006 | 可建模行数 | 同上 | `rows_modelable` |
-| **82,182 / 20,533** | 切分后**有可建模事件**的用户 | `train_duolingo.parquet` 实测 | `user_id.nunique()` |
+| **82,182 / 20,533** | 切分后**有可建模事件**的学习者 | `train_duolingo.parquet` 实测 | `user_id.nunique()` |
 | 6,788,424 / 1,657,582 | 训练行 / 测试行 | `summary_duolingo.json` | `split.*_rows` |
 | 19,279 | 唯一 lexeme 数（类型体系分母） | `results/error_typology.csv` | 行数 |
 
 > ⚠️ **易混点**：README 写 82,182 / 20,533，而 `summary_duolingo.json` 写 86,168 / 21,541。**两个都对**，分母不同：
-> 前者只统计「有可建模事件的用户」，后者统计切分后全体用户。
+> 前者只统计「有可建模事件的学习者」，后者统计切分后全体学习者。
 
 ### 2.2 序列结构（这一组决定了第二版能不能成）
 
@@ -65,17 +65,17 @@
 | **1.66 / 1** | 按 (user, item) 分组：平均 / 中位长度 | `sequence_diagnosis.json: by_user_item` |
 | 59.1% | 按 user 分组后长度 ≥20 的占比 | 同上 `share_ge_20` |
 | 1.01% | 按 (user,item) 分组后长度 ≥8 的占比 | 同上 `share_ge_8` |
-| **90.05%** | 用户序列中有「同 skill 历史」可回看的位置占比 | `sequence_diagnosis.json: skill_repeat` |
+| **90.05%** | 学习者序列中有「同 skill 历史」可回看的位置占比 | `sequence_diagnosis.json: skill_repeat` |
 | 39.73% | 按 (user,item) 分组时同 item 历史的占比 | 同上 |
 | 18,319 / 62 | 原始 item 数 / 压缩后的语法类别数 | 同上 `skill_space` |
-| 48,541 | 序列 ≥20 的用户数（覆盖 96.2% 事件） | 同上 |
+| 48,541 | 序列 ≥20 的学习者数（覆盖 96.2% 事件） | 同上 |
 
 ### 2.3 序列模型（第二版）
 
 | 数字 | 含义 | 出处 |
 |---|---|---|
 | **0.7027** | 最佳验证全局 AUC（epoch 5） | `akt_duolingo_final.json: best.auc` |
-| **0.6062** | 最佳验证**用户内 AUC** | 同上 `best.within_user_auc` |
+| **0.6062** | 最佳验证**学习者内 AUC** | 同上 `best.within_user_auc` |
 | 1,202,753 | 参数量 | 同上 `params` |
 | 40,000 / 12,000 | 训练 / 验证序列数 | 同上 |
 | 0.6737 / 0.5524 | skill=62 类、含技能历史与间隔 | `akt_duolingo_cat_hist.json` |
@@ -104,14 +104,14 @@
 
 | 数字 | 含义 | 出处 |
 |---|---|---|
-| **0.7212** | 全部 13 特征，跨用户切分 GBDT | `auc_decomposition_cv.json: auc.A_all12.auc` |
+| **0.7212** | 全部 13 特征，跨学习者切分 GBDT | `auc_decomposition_cv.json: auc.A_all12.auc` |
 | **0.6833** | 仅 `user_succ_rate_before` 一个特征 | 同上 `auc.B_user_only.auc` |
 | **94.7%** | 单特征达到全部的比例 | 0.6833 / 0.7212 |
-| 0.7212 | 去掉用户级特征（**完全不掉**） | `auc.C_no_user.auc` |
+| 0.7212 | 去掉学习者级特征（**完全不掉**） | `auc.C_no_user.auc` |
 | 0.6684 / 0.6284 | 再去时间窗 / 再去条目难度 | `auc.D_*` / `auc.E_*` |
 | 0.5691 | 只有间隔类特征 | `auc.G_timing_only.auc` |
-| **0.5148 / 0.4982 / 0.4976** | 用户内 AUC：知识点历史正确率 / 复习次数 / 间隔 | `auc_decomposition.json: within_user_pairwise` |
-| 13,478,691 | 用户内可比对样本数 | 同上 `n_pairs` |
+| **0.5148 / 0.4982 / 0.4976** | 学习者内 AUC：知识点历史正确率 / 复习次数 / 间隔 | `auc_decomposition.json: within_user_pairwise` |
+| 13,478,691 | 学习者内可比对样本数 | 同上 `n_pairs` |
 
 ### 2.7 类型级遗忘速度
 
@@ -136,10 +136,10 @@
 
 | 数字 | 含义 | 出处 | 现在的解释 |
 |---|---|---|---|
-| 0.6917 | 逻辑回归 AUC（5 特征） | `baseline_metrics.json: lr.test.auc` | 主要由单个用户级特征支撑 |
+| 0.6917 | 逻辑回归 AUC（5 特征） | `baseline_metrics.json: lr.test.auc` | 主要由单个学习者级特征支撑 |
 | +0.5757 | LR 系数 `user_succ_rate_before` | 同上 `lr.coefs` | 这是「谁在学」，不是「什么会忘」 |
 | −0.0911 | LR 系数 `log_gap` | 同上 | 负号即 Simpson 悖论 |
-| +0.1322 | G3 时间窗的 ΔAUC | `ablation.json: gbdt_delta` | **不是「时机」的功劳**：时间窗成功率 = 用户近期正确率 |
+| +0.1322 | G3 时间窗的 ΔAUC | `ablation.json: gbdt_delta` | **不是「时机」的功劳**：时间窗成功率 = 学习者近期正确率 |
 
 ### 2.10 异质性与策略
 
@@ -155,7 +155,7 @@
 
 | 数字 | 含义 | 出处 |
 |---|---|---|
-| 274,331 / 4,148 / 139 | 交互 / 用户 / 知识点 | `akt_assistments.json` |
+| 274,331 / 4,148 / 139 | 交互 / 学习者 / 知识点 | `akt_assistments.json` |
 | **0.7342** | 最佳验证 AUC（epoch 11） | 同上 `best_val_auc` |
 | 0.7702 | 论文报告值 | `paper_reference_auc` |
 | −0.036 | 差距（未实现 Rasch 难度项） | 计算 |
@@ -192,8 +192,8 @@
 
 | 名词 | 英文 | 一句话定义 | 陷阱 |
 |---|---|---|---|
-| AUC | Area Under ROC Curve | 随机取一正一负，正例得分更高的概率 | 含用户级特征时会退化成「认出谁在学」 |
-| **用户内 AUC** | within-user AUC | 只在同一用户内部比较样本对的分辨力 | 本项目唯一认可的验收指标 |
+| AUC | Area Under ROC Curve | 随机取一正一负，正例得分更高的概率 | 含学习者级特征时会退化成「认出谁在学」 |
+| **学习者内 AUC** | within-user AUC | 只在同一学习者内部比较样本对的分辨力 | 本项目唯一认可的验收指标 |
 | 校准 | calibration | 预测概率是否等于实际频率 | 排序准不代表概率能用 |
 | **分布外** | out-of-distribution | 输入落在训练分布之外 | 短序列输入会让模型低估 |
 | 经验风险 | empirical risk | 直接从数据统计的条件频率，不含模型 | 绝对值可信，但不个性化 |
@@ -214,7 +214,7 @@
 > 按熟练度分层后，层间差 10.2 个百分点，层内间隔效应最大 4.7 个百分点——熟练度的影响是间隔的 2.2 倍。
 >
 > 预测单条内容需要序列模型：AKT 在 18,319 个知识点上训练，全局 AUC 0.7027，
-> 用户内 AUC 0.6062（只在同一用户内部比较，不受用户整体水平影响）。
+> 学习者内 AUC 0.6062（只在同一学习者内部比较，不受学习者整体水平影响）。
 >
 > 边界：数据没有「不复习」对照组，所有保留率都是「被安排复习时答对的比例」；
 > 间隔信息注入序列模型没有贡献（0.7027 vs 0.7025），原因尚未查明。

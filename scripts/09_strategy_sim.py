@@ -6,7 +6,7 @@
 --------------------------------
 真实的反事实（"如果当时复习了会怎样"）无法观测，所以这里用**命中率**做代理指标：
 
-    给定每个用户只能复习 K 次，三种策略各自挑 K 个事件，
+    给定每个学习者只能复习 K 次，三种策略各自挑 K 个事件，
     看被挑中的事件里"真实会遗忘"的比例有多高。
 
 这叫 precision@K，含义直接：**复习预算有限时，哪套排程把力气花在了最该花的地方。**
@@ -15,7 +15,7 @@
 三种策略：
   A 平均分配   : 按时间轮询（模拟"每天按顺序过一遍"）
   B 模型排程   : 按模型预测的复发风险降序
-  C 优先顽固   : 按该用户对该知识点的历史错误率降序
+  C 优先顽固   : 按该学习者对该知识点的历史错误率降序
 
 用法：
     python scripts/09_strategy_sim.py --k 20
@@ -52,18 +52,18 @@ def hit_rate(selected: pd.DataFrame) -> tuple[float, int]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--k", type=int, default=20, help="每个用户的复习预算（事件数）")
+    ap.add_argument("--k", type=int, default=20, help="每个学习者的复习预算（事件数）")
     ap.add_argument("--max-users", type=int, default=20000)
     args = ap.parse_args()
 
     tr = pd.read_parquet(ROOT / "data/processed/train_duolingo.parquet")
     te = pd.read_parquet(ROOT / "data/processed/test_duolingo.parquet")
 
-    # 限制用户数，保证每个用户都有足够事件可比
+    # 限制学习者数，保证每个学习者都有足够事件可比
     counts = te["user_id"].value_counts()
     keep_users = counts[counts >= args.k].index[:args.max_users]
     te = te[te["user_id"].isin(set(keep_users))].copy()
-    print(f"[data] 训练 {len(tr):,} 行 / 评估 {len(te):,} 行 / {te['user_id'].nunique():,} 用户（每人 >= {args.k} 事件）")
+    print(f"[data] 训练 {len(tr):,} 行 / 评估 {len(te):,} 行 / {te['user_id'].nunique():,} 学习者（每人 >= {args.k} 事件）")
 
     # 训练模型（与消融实验 G5 同配置）
     m = HistGradientBoostingClassifier(
@@ -73,7 +73,7 @@ def main() -> None:
     te["risk"] = m.predict_proba(te[FEATURES].to_numpy(np.float32))[:, 1]
     print("[model] 风险预测完成")
 
-    # 策略 C 的排序键：该用户对该知识点的历史错误率
+    # 策略 C 的排序键：该学习者对该知识点的历史错误率
     te["item_err"] = 1 - te["item_succ_rate_before"]
     te["chrono"] = te["t_days"]
 

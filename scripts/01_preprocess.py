@@ -1,4 +1,4 @@
-"""01 预处理：原始日志 -> 干净建模表 -> 按用户切分。
+"""01 预处理：原始日志 -> 干净建模表 -> 按学习者切分。
 
 用法：
     python scripts/01_preprocess.py --source duolingo --max-users 2000
@@ -65,7 +65,7 @@ def main() -> None:
     t0 = time.time()
     df = load_duolingo(str(ROOT / "data/raw/learning_traces.13m.csv"),
                        nrows=args.nrows, max_users=args.max_users, seed=args.seed)
-    print(f"[load] {len(df):,} 行, {df['user_id'].nunique():,} 用户, {time.time()-t0:.1f}s")
+    print(f"[load] {len(df):,} 行, {df['user_id'].nunique():,} 学习者, {time.time()-t0:.1f}s")
 
     n0 = len(df)
     df = df.drop_duplicates(subset=["user_id", "item_id", "t_days", "elapsed_days"], keep="first")
@@ -156,7 +156,7 @@ def main() -> None:
         print(row)
 
     print(f"\n总体遗忘率: {summary['forget_rate_overall']:.4f}")
-    print(f"训练用户 {summary['split']['train_users']:,} / 测试用户 {summary['split']['test_users']:,}")
+    print(f"训练学习者 {summary['split']['train_users']:,} / 测试学习者 {summary['split']['test_users']:,}")
     print(f"训练行 {summary['split']['train_rows']:,} / 测试行 {summary['split']['test_rows']:,}")
     print(f"总耗时 {time.time()-t0:.1f}s")
 

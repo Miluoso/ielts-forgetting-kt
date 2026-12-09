@@ -257,10 +257,10 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.7}
 
   <h2>模型补充了什么</h2>
   <p>曲线只有间隔一个变量，无法回答「这一条是否会忘」。补入「上次是否答对」「该知识点练过几次」
-  「该用户在该知识点上的历史正确率」之后，预测能力才出现。AKT 序列模型的结果：
-  全局 AUC {auc}，用户内 AUC {withinAuc}。</p>
-  <p>用户内 AUC 是主要指标。全局 AUC 会被「用户整体水平」抬高，数值好看但不反映预测能力；
-  只在同一用户内部比较，才能衡量「哪一条更容易忘」。</p>
+  「该学习者在该知识点上的历史正确率」之后，预测能力才出现。AKT 序列模型的结果：
+  全局 AUC {auc}，学习者内 AUC {withinAuc}。</p>
+  <p>学习者内 AUC 是主要指标。全局 AUC 会被「学习者整体水平」抬高，数值好看但不反映预测能力；
+  只在同一学习者内部比较，才能衡量「哪一条更容易忘」。</p>
 
   <figure>
     <img src="figures/akt_attention_heatmap.png" alt="AKT 注意力热力图">
@@ -274,8 +274,8 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.7}
 <!--CASES-->
 
 <div class="foot">
-  <p><b>数据</b>：Duolingo learning_traces.13m（Settles &amp; Meeder 2016），12,854,226 行 / 115,222 用户。
-  清洗后 8,446,006 行可建模，按用户切分。样例 CSV 为分层抽样并重新编号 id。</p>
+  <p><b>数据</b>：Duolingo learning_traces.13m（Settles &amp; Meeder 2016），12,854,226 行 / 115,222 学习者。
+  清洗后 8,446,006 行可建模，按学习者切分。样例 CSV 为分层抽样并重新编号 id。</p>
   <p><b>全量数据上的四种衰减函数（加权 RMSE，越低越好）</b>：
   {formTable}</p>
   <p><b>核对</b>：全量聚合极差 {aggRange}，各层极差 {layerRanges}。</p>

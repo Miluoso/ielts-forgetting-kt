@@ -1,148 +1,148 @@
 {
-  "setup": "AKT on Duolingo 用户级序列（按 user 分组）",
-  "inject_gap": true,
-  "inject_skill_hist": true,
-  "inject_category": false,
-  "decay": 0.3,
-  "n_categories": 14,
-  "skill_mode": "item",
-  "tag": "mono03",
-  "n_skills": 18319,
-  "n_gap_buckets": 10,
-  "params": 1202753,
-  "train_sequences": 40000,
-  "val_sequences": 12000,
-  "max_len": 150,
-  "best": {
-    "auc": 0.7107,
-    "epoch": 5,
-    "within_user_auc": 0.6172,
-    "n_users_eval": 6205,
-    "n_pairs": 48046035
+ "setup": "AKT on Duolingo 学习者级序列（按 user 分组）",
+ "inject_gap": true,
+ "inject_skill_hist": true,
+ "inject_category": false,
+ "decay": 0.3,
+ "n_categories": 14,
+ "skill_mode": "item",
+ "tag": "mono03",
+ "n_skills": 18319,
+ "n_gap_buckets": 10,
+ "params": 1202753,
+ "train_sequences": 40000,
+ "val_sequences": 12000,
+ "max_len": 150,
+ "best": {
+  "auc": 0.7107,
+  "epoch": 5,
+  "within_user_auc": 0.6172,
+  "n_users_eval": 6205,
+  "n_pairs": 48046035
+ },
+ "history": [
+  {
+   "epoch": 1,
+   "train_loss": 0.27788,
+   "val_auc": 0.6986,
+   "val_within_user_auc": 0.5897
   },
-  "history": [
-    {
-      "epoch": 1,
-      "train_loss": 0.27788,
-      "val_auc": 0.6986,
-      "val_within_user_auc": 0.5897
-    },
-    {
-      "epoch": 2,
-      "train_loss": 0.27063,
-      "val_auc": 0.7071,
-      "val_within_user_auc": 0.6077
-    },
-    {
-      "epoch": 3,
-      "train_loss": 0.26829,
-      "val_auc": 0.7099,
-      "val_within_user_auc": 0.6144
-    },
-    {
-      "epoch": 4,
-      "train_loss": 0.26704,
-      "val_auc": 0.7092,
-      "val_within_user_auc": 0.6143
-    },
-    {
-      "epoch": 5,
-      "train_loss": 0.26586,
-      "val_auc": 0.7107,
-      "val_within_user_auc": 0.6172
-    },
-    {
-      "epoch": 6,
-      "train_loss": 0.26496,
-      "val_auc": 0.7089,
-      "val_within_user_auc": 0.617
-    },
-    {
-      "epoch": 7,
-      "train_loss": 0.2639,
-      "val_auc": 0.7088,
-      "val_within_user_auc": 0.6163
-    },
-    {
-      "epoch": 8,
-      "train_loss": 0.26296,
-      "val_auc": 0.7083,
-      "val_within_user_auc": 0.6153
-    },
-    {
-      "epoch": 9,
-      "train_loss": 0.26165,
-      "val_auc": 0.706,
-      "val_within_user_auc": 0.6125
-    },
-    {
-      "epoch": 10,
-      "train_loss": 0.2605,
-      "val_auc": 0.7059,
-      "val_within_user_auc": 0.6126
-    }
-  ],
-  "by_skill": [
-    {
-      "skill": "a18e94e6d95abfb6d23e941ef0132505",
-      "n": 616,
-      "auc": 0.938
-    },
-    {
-      "skill": "7a271d40b9230ab5e12de433c00506fa",
-      "n": 964,
-      "auc": 0.862
-    },
-    {
-      "skill": "58dc623cb7357e51b20768411843bde1",
-      "n": 578,
-      "auc": 0.8587
-    },
-    {
-      "skill": "2d0937077480a627a3973de2a1e4015a",
-      "n": 1155,
-      "auc": 0.8432
-    },
-    {
-      "skill": "ca886bc339ea78c58abea6250665ad49",
-      "n": 1599,
-      "auc": 0.8357
-    },
-    {
-      "skill": "653d29704b56b4a27be6b89f0a64453e",
-      "n": 862,
-      "auc": 0.8183
-    },
-    {
-      "skill": "78b9b97a0aaf3ce9102280144c693fd5",
-      "n": 578,
-      "auc": 0.8141
-    },
-    {
-      "skill": "f644e2ba492883cb5808c939c51c909a",
-      "n": 648,
-      "auc": 0.8075
-    },
-    {
-      "skill": "dadb5aa7b2d284331cf888f00898224f",
-      "n": 538,
-      "auc": 0.8066
-    },
-    {
-      "skill": "5e5a51e875ae5efb092ae84d99babc56",
-      "n": 552,
-      "auc": 0.8011
-    },
-    {
-      "skill": "5c2c879342c029c7be610695abb15bd5",
-      "n": 544,
-      "auc": 0.7997
-    },
-    {
-      "skill": "cb9b44daeb2fd896731bcdef127db8c3",
-      "n": 946,
-      "auc": 0.7989
-    }
-  ],
-  "note": "用户内 AUC 是关键指标；静态特征模型上它是 0.5148"
+  {
+   "epoch": 2,
+   "train_loss": 0.27063,
+   "val_auc": 0.7071,
+   "val_within_user_auc": 0.6077
+  },
+  {
+   "epoch": 3,
+   "train_loss": 0.26829,
+   "val_auc": 0.7099,
+   "val_within_user_auc": 0.6144
+  },
+  {
+   "epoch": 4,
+   "train_loss": 0.26704,
+   "val_auc": 0.7092,
+   "val_within_user_auc": 0.6143
+  },
+  {
+   "epoch": 5,
+   "train_loss": 0.26586,
+   "val_auc": 0.7107,
+   "val_within_user_auc": 0.6172
+  },
+  {
+   "epoch": 6,
+   "train_loss": 0.26496,
+   "val_auc": 0.7089,
+   "val_within_user_auc": 0.617
+  },
+  {
+   "epoch": 7,
+   "train_loss": 0.2639,
+   "val_auc": 0.7088,
+   "val_within_user_auc": 0.6163
+  },
+  {
+   "epoch": 8,
+   "train_loss": 0.26296,
+   "val_auc": 0.7083,
+   "val_within_user_auc": 0.6153
+  },
+  {
+   "epoch": 9,
+   "train_loss": 0.26165,
+   "val_auc": 0.706,
+   "val_within_user_auc": 0.6125
+  },
+  {
+   "epoch": 10,
+   "train_loss": 0.2605,
+   "val_auc": 0.7059,
+   "val_within_user_auc": 0.6126
+  }
+ ],
+ "by_skill": [
+  {
+   "skill": "a18e94e6d95abfb6d23e941ef0132505",
+   "n": 616,
+   "auc": 0.938
+  },
+  {
+   "skill": "7a271d40b9230ab5e12de433c00506fa",
+   "n": 964,
+   "auc": 0.862
+  },
+  {
+   "skill": "58dc623cb7357e51b20768411843bde1",
+   "n": 578,
+   "auc": 0.8587
+  },
+  {
+   "skill": "2d0937077480a627a3973de2a1e4015a",
+   "n": 1155,
+   "auc": 0.8432
+  },
+  {
+   "skill": "ca886bc339ea78c58abea6250665ad49",
+   "n": 1599,
+   "auc": 0.8357
+  },
+  {
+   "skill": "653d29704b56b4a27be6b89f0a64453e",
+   "n": 862,
+   "auc": 0.8183
+  },
+  {
+   "skill": "78b9b97a0aaf3ce9102280144c693fd5",
+   "n": 578,
+   "auc": 0.8141
+  },
+  {
+   "skill": "f644e2ba492883cb5808c939c51c909a",
+   "n": 648,
+   "auc": 0.8075
+  },
+  {
+   "skill": "dadb5aa7b2d284331cf888f00898224f",
+   "n": 538,
+   "auc": 0.8066
+  },
+  {
+   "skill": "5e5a51e875ae5efb092ae84d99babc56",
+   "n": 552,
+   "auc": 0.8011
+  },
+  {
+   "skill": "5c2c879342c029c7be610695abb15bd5",
+   "n": 544,
+   "auc": 0.7997
+  },
+  {
+   "skill": "cb9b44daeb2fd896731bcdef127db8c3",
+   "n": 946,
+   "auc": 0.7989
+  }
+ ],
+ "note": "学习者内 AUC 是关键指标；静态特征模型上它是 0.5148"
 }

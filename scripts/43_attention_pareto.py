@@ -112,7 +112,7 @@ def main() -> None:
             "n": int(len(y)),
         }
         rows.append(row)
-        print(f"    decay={decay:<4} AUC {row['auc']:.4f}  用户内 {row['within_user_auc']:.4f}"
+        print(f"    decay={decay:<4} AUC {row['auc']:.4f}  学习者内 {row['within_user_auc']:.4f}"
               f"  同知识点 {row['same_mass']:.4f}（基准 {row['uniform_baseline']:.4f}）"
               f"  {row['lift']:.2f}×")
 

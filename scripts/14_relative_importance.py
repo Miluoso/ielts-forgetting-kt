@@ -8,7 +8,7 @@
 
 三组特征：
     gap      : log(间隔天数)            —— "隔了多久"
-    prof     : log(复习次数), 知识点历史正确率, 用户历史正确率 —— "练得多熟"
+    prof     : log(复习次数), 知识点历史正确率, 学习者历史正确率 —— "练得多熟"
     type     : 知识点语法类别 one-hot    —— "错的是哪一类"
 
 产出：
@@ -90,8 +90,8 @@ def main() -> None:
     print("[1/4] 构造特征 ...")
     gap, prof, onehot, y, cats = build()
 
-    # 按用户切分的近似：随机切行在这里只用于相对比较（不报绝对性能结论），
-    # 绝对 AUC 结论以脚本 04 的跨用户切分为准。
+    # 按学习者切分的近似：随机切行在这里只用于相对比较（不报绝对性能结论），
+    # 绝对 AUC 结论以脚本 04 的跨学习者切分为准。
     rng = np.random.default_rng(SEED)
     mask = rng.random(len(y)) < 0.8
 
@@ -124,7 +124,7 @@ def main() -> None:
     xs = (x - mu) / sd
     m = LogisticRegression(max_iter=400, solver="lbfgs")
     m.fit(xs[mask], y[mask])
-    names = ["log(间隔)", "log(复习次数)", "知识点历史正确率", "用户历史正确率"] + [f"类型={NAME_ZH.get(c, c)}" for c in cats]
+    names = ["log(间隔)", "log(复习次数)", "知识点历史正确率", "学习者历史正确率"] + [f"类型={NAME_ZH.get(c, c)}" for c in cats]
     coefs = m.coef_[0]
     order = np.argsort(np.abs(coefs))[::-1]
     print("    按 |标准化系数| 排序（前 12）：")
@@ -180,7 +180,7 @@ def main() -> None:
     out = {
         "question": "决定一个知识点会不会被忘记，间隔、熟练度、知识点类型各占多少？",
         "sample": int(len(y)),
-        "note": "本脚本用随机切分做组间相对比较；绝对性能结论以脚本 04 的跨用户切分为准",
+        "note": "本脚本用随机切分做组间相对比较；绝对性能结论以脚本 04 的跨学习者切分为准",
         "models": res,
         "drop_auc": {"type": round(drop_type, 5), "gap": round(drop_gap, 5), "proficiency": round(drop_prof, 5)},
         "group_strength": group_strength,

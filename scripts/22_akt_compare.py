@@ -1,7 +1,7 @@
 """把 AKT 的消融结果画成对照图（README 主图）。
 
-重点不是画「谁最高」，而是让「全局 AUC 高但用户内 AUC 低」这件事一眼可见：
-静态特征那根柱子全局最高，用户内那根几乎贴着 0.5。
+重点不是画「谁最高」，而是让「全局 AUC 高但学习者内 AUC 低」这件事一眼可见：
+静态特征那根柱子全局最高，学习者内那根几乎贴着 0.5。
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ OUT = ROOT / "figures" / "akt_duolingo_compare.png"
 plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 
-# 手工挑选要展示的配置（按用户内 AUC 从低到高）
+# 手工挑选要展示的配置（按学习者内 AUC 从低到高）
 SHOW = [
     ("nogap", "62 类 skill\n裸 AKT", "AKT"),
     ("cat_hist", "62 类 skill\n+技能历史+间隔", "AKT"),
@@ -79,15 +79,15 @@ ax.set_xticks(list(x))
 ax.set_xticklabels([r["label"] for r in rows], fontsize=7.2)
 ax.set_ylim(0.45, 0.80)
 ax.set_ylabel("AUC")
-ax.set_title("全局 AUC vs 用户内 AUC\n浅色=全局，深色=用户内（真正关心的指标）", fontsize=10.5)
+ax.set_title("全局 AUC vs 学习者内 AUC\n浅色=全局，深色=学习者内（真正关心的指标）", fontsize=10.5)
 from matplotlib.patches import Patch
 ax.legend(handles=[Patch(facecolor="#8fb4d0", edgecolor="#555", label="全局 AUC"),
-                   Patch(facecolor="#2f5d8a", edgecolor="#222", label="用户内 AUC"),
-                   Patch(facecolor="#b4472e", edgecolor="#222", label="静态特征（含用户基线）")],
+                   Patch(facecolor="#2f5d8a", edgecolor="#222", label="学习者内 AUC"),
+                   Patch(facecolor="#b4472e", edgecolor="#222", label="静态特征（含学习者基线）")],
           fontsize=7.6, loc="upper left")
 ax.grid(axis="y", alpha=0.25)
 
-ax.annotate("全局最高，\n用户内等于抛硬币",
+ax.annotate("全局最高，\n学习者内等于抛硬币",
             xy=(0 + w / 2, rows[0]["wauc"]), xytext=(0.55, 0.63),
             fontsize=8.5, color="#b4472e",
             arrowprops=dict(arrowstyle="->", color="#b4472e", lw=1.2))
@@ -112,8 +112,8 @@ for i, (name, val) in enumerate(steps):
 ax.axvline(base_w, color="#888", ls="--", lw=1.2)
 ax.set_yticks([])
 ax.set_xlim(base_w - 0.075, final_row["wauc"] + 0.035)
-ax.set_xlabel("用户内 AUC")
-ax.set_title(f"三步把用户内 AUC 从 {base_w:.3f} 推到 {final_row['wauc']:.3f}（每段为增量）",
+ax.set_xlabel("学习者内 AUC")
+ax.set_title(f"三步把学习者内 AUC 从 {base_w:.3f} 推到 {final_row['wauc']:.3f}（每段为增量）",
              fontsize=10.5)
 ax.grid(axis="x", alpha=0.25)
 
@@ -123,4 +123,4 @@ fig.savefig(OUT, dpi=160, bbox_inches="tight", facecolor="white")
 print(f"[saved] {OUT.relative_to(ROOT)}")
 print("\n数据：")
 for r in rows:
-    print(f"  {r['label'].replace(chr(10), ' '):40s} AUC={r['auc']:.4f}  用户内={r['wauc']:.4f}")
+    print(f"  {r['label'].replace(chr(10), ' '):40s} AUC={r['auc']:.4f}  学习者内={r['wauc']:.4f}")

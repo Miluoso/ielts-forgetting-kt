@@ -74,7 +74,7 @@ def main() -> None:
     gb.fit(tr[GBDT_FEATURES].to_numpy(np.float32), ytr)
     r_gb = classification_report(yte, gb.predict_proba(te[GBDT_FEATURES].to_numpy(np.float32))[:, 1])
 
-    print("\n=== 基线对照（test = 21.5k 个未见过的用户）===")
+    print("\n=== 基线对照（test = 21.5k 个未见过的学习者）===")
     print(format_report("LR (5 特征)", r_lr))
     print(format_report("GBDT (12 特征)", r_gb))
     print(f"\nΔAUC (GBDT - LR) = {r_gb['auc'] - r_lr['auc']:+.4f}")

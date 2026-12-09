@@ -1,9 +1,9 @@
 """特征工程：把标准事件表扩展成建模特征（纯 numpy 实现，13M 行可跑）。
 
 标准事件表 schema（由 loaders 产出）：
-    user_id   : 用户编号（切分单位）
+    user_id   : 学习者编号（切分单位）
     item_id   : 知识点编号（卡片 / 词汇项 / 错误类型）
-    t_days    : 距该用户首个事件的天数（时间轴，单调不减）
+    t_days    : 距该学习者首个事件的天数（时间轴，单调不减）
     rating    : 1..4（越大越轻松）
     outcome   : 0=遗忘/答错，1=记住/答对
     state     : 学习阶段（无则 -1）
@@ -26,7 +26,7 @@ WINDOWS = (1, 7, 30)
 
 
 def _segment_bounds(uid: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """返回每个用户段的 [start, end) 边界（要求 uid 已排序）。"""
+    """返回每个学习者段的 [start, end) 边界（要求 uid 已排序）。"""
     if len(uid) == 0:
         return np.array([0]), np.array([0])
     starts = np.flatnonzero(np.r_[True, uid[1:] != uid[:-1]])
@@ -105,12 +105,12 @@ def add_sequence_features(df: pd.DataFrame, windows=WINDOWS) -> pd.DataFrame:
         -1.0,
     ).astype(np.float32)
 
-    # ---- 用户上一条记录的表现（"最近一次状态"）
+    # ---- 学习者上一条记录的表现（"最近一次状态"）
     g_user = df.groupby("user_id", sort=False)
     df["prev_outcome"] = g_user["outcome"].shift(1).fillna(-1).astype(np.int8)
     df["prev_gap"] = g_user["gap_days"].shift(1).fillna(-1).astype(np.float32)
 
-    # ---- 用户整体水平（该用户此前的总成功率），反映"这个学习者本身有多稳"
+    # ---- 学习者整体水平（该学习者此前的总成功率），反映"这个学习者本身有多稳"
     user_seen = g_user.cumcount().astype(np.int32)
     user_correct = g_user["outcome"].cumsum() - df["outcome"]
     df["user_seen_before"] = user_seen
@@ -130,8 +130,8 @@ def add_sequence_features(df: pd.DataFrame, windows=WINDOWS) -> pd.DataFrame:
 def group_split_by_user(df: pd.DataFrame, test_size: float = 0.2, seed: int = 42) -> tuple:
     """按 user_id 切分训练/测试集。
 
-    绝不能随机切行：同一用户的相邻事件高度相关，随机切会让测试集"见过"该用户的
-    学习习惯，AUC 虚高（泄漏）。这里以用户为单位切分，模拟"对新用户是否有效"。
+    绝不能随机切行：同一学习者的相邻事件高度相关，随机切会让测试集"见过"该学习者的
+    学习习惯，AUC 虚高（泄漏）。这里以学习者为单位切分，模拟"对新学习者是否有效"。
     """
     users = np.array(sorted(df["user_id"].unique()))
     rng = np.random.default_rng(seed)

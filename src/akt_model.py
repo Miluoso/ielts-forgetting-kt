@@ -1,14 +1,14 @@
-"""用户级序列知识追踪：数据构造 + AKT 模型 + 用户内 AUC 评估。
+"""学习者级序列知识追踪：数据构造 + AKT 模型 + 学习者内 AUC 评估。
 
 从 scripts/20 抽出来的共用模块，供训练脚本和预测脚本复用。
 
 设计要点（每一条都是踩过坑之后定的）：
-    1. 序列单元是「一个用户的全部交互按时间排序」，不是「一个用户对一个知识点」。
+    1. 序列单元是「一个学习者的全部交互按时间排序」，不是「一个学习者对一个知识点」。
        后者在 Duolingo 上平均长度只有 1.66，做不了序列模型；前者是 82.6。
     2. skill 用原始 item（约 1.8 万个），不要压缩成语法类别。
-       压缩后用户内 AUC 从 0.60 掉到 0.55，丢掉的正是「这个人对这个词的历史」。
-    3. 上下文嵌入里注入「该用户在该技能上的历史正确率」。
-       这是唯一在用户内部有变异的强信号，也是提升用户内 AUC 的关键。
+       压缩后学习者内 AUC 从 0.60 掉到 0.55，丢掉的正是「这个人对这个词的历史」。
+    3. 上下文嵌入里注入「该学习者在该技能上的历史正确率」。
+       这是唯一在学习者内部有变异的强信号，也是提升学习者内 AUC 的关键。
     4. 间隔分桶嵌入可以做消融，实测在 item 粒度下贡献接近零（0.7027 vs 0.7025）。
 """
 
@@ -74,7 +74,7 @@ def attach_skill(df: pd.DataFrame, freq: pd.Series, smap: dict, mode: str = "ite
 
 
 def attach_hist_rate(df: pd.DataFrame) -> pd.DataFrame:
-    """该用户在该 skill 上的历史正确率（严格只用当前位置之前的信息），分 5 桶。"""
+    """该学习者在该 skill 上的历史正确率（严格只用当前位置之前的信息），分 5 桶。"""
     df = df.sort_values(["user_id", "t_days"], kind="mergesort").copy()
     g = df.groupby(["user_id", "skill_id"], sort=False)
     seen = g.cumcount()
@@ -88,7 +88,7 @@ def attach_hist_rate(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def to_sequences(df: pd.DataFrame, max_len: int, stride: int, min_len: int) -> list[dict]:
-    """按用户切窗口。长序列切成多个重叠窗口，短于 min_len 的丢弃。"""
+    """按学习者切窗口。长序列切成多个重叠窗口，短于 min_len 的丢弃。"""
     df = df.sort_values(["user_id", "t_days"], kind="mergesort")
     has_hist = "hist_bucket" in df.columns
     has_cat = "cat_id" in df.columns
@@ -120,7 +120,7 @@ class AKT(nn.Module):
     """单调注意力 + 上下文感知嵌入。
 
     use_gap  ：上下文里注入「距上次多久」（遗忘曲线入口，实测贡献接近零）
-    use_hist ：上下文里注入「该用户在该技能上的历史正确率」（关键项）
+    use_hist ：上下文里注入「该学习者在该技能上的历史正确率」（关键项）
     use_cat  ：se技能嵌入上叠加「语法类型嵌入」。用来检验「冠词错与句式错的遗忘曲线是否不同」——
                加之前模型只知道「这是哪个知识点」，不知道「它属于哪类错」。
     """
@@ -254,7 +254,7 @@ def predict(model, seqs, n_skills, n_gap, device, batch: int = 128, n_hist: int 
 
 
 def within_user_auc(y: np.ndarray, p: np.ndarray, users: np.ndarray) -> tuple[float, int, int]:
-    """用户内 AUC：只比较同一用户内部的样本对，Mann-Whitney 秩和精确计算。"""
+    """学习者内 AUC：只比较同一学习者内部的样本对，Mann-Whitney 秩和精确计算。"""
     import pandas as pd
 
     frame = pd.DataFrame({"y": y, "p": p, "u": users})

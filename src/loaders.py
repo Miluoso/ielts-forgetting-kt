@@ -37,7 +37,7 @@ def load_duolingo(path: str, nrows: int | None = None, seed: int = 42,
 
     字段对应关系：
         delta(秒)          -> elapsed_days（间隔）
-        timestamp(unix 秒)  -> t_days（该用户首个事件起的相对天数）
+        timestamp(unix 秒)  -> t_days（该学习者首个事件起的相对天数）
         p_recall           -> outcome（>=0.5 记为记住）
         lexeme_id          -> item_id（知识点：词汇项）
         history_seen/correct -> 额外历史统计特征
@@ -59,7 +59,7 @@ def load_duolingo(path: str, nrows: int | None = None, seed: int = 42,
     first_ts = df.groupby("user_id")["timestamp"].transform("min")
     df["t_days"] = (df["timestamp"] - first_ts) / 86400.0
 
-    # 间隔：delta 为该用户对该 lexeme 上次练习至今的秒数；无历史时为 NaN/0
+    # 间隔：delta 为该学习者对该 lexeme 上次练习至今的秒数；无历史时为 NaN/0
     delta_days = df["delta"].astype("float64") / 86400.0
     delta_days = delta_days.where(df["delta"] > 0, -1.0)  # 无历史 -> -1（与 anki 口径一致）
     df["elapsed_days"] = delta_days
@@ -100,7 +100,7 @@ ANKI_COLS = ["card_id", "day_offset", "rating", "state", "duration", "elapsed_da
 
 
 def load_anki_revlogs(path: str, user_id: int | None = None, nrows: int | None = None) -> pd.DataFrame:
-    """读取 anki-revlogs-10k 的 revlogs（单个用户或已合并的 parquet 目录）。"""
+    """读取 anki-revlogs-10k 的 revlogs（单个学习者或已合并的 parquet 目录）。"""
     if path.endswith(".parquet") or "user_id=" in path:
         df = pd.read_parquet(path, columns=ANKI_COLS)
     else:
@@ -123,6 +123,6 @@ def load_anki_revlogs(path: str, user_id: int | None = None, nrows: int | None =
 
 
 def concat_anki_users(paths_and_ids: list[tuple[str, int]]) -> pd.DataFrame:
-    """把多个用户的 anki parquet 拼成一张表（user_id 显式传入，避免文件名解析出错）。"""
+    """把多个学习者的 anki parquet 拼成一张表（user_id 显式传入，避免文件名解析出错）。"""
     frames = [load_anki_revlogs(p, user_id=uid) for p, uid in paths_and_ids]
     return pd.concat(frames, ignore_index=True)

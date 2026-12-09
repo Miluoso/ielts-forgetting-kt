@@ -1,7 +1,7 @@
 """02 EDA：出图。每张图都对应 README 里的一句结论。
 
 图 1 gap_forget_curve.png    间隔 -> 遗忘率（含按熟练度分层的分面）
-图 2 user_forget_dist.png    用户级遗忘率分布（说明"平均分配"为什么不合理）
+图 2 user_forget_dist.png    学习者级遗忘率分布（说明"平均分配"为什么不合理）
 图 3 gap_hist.png            间隔分布（长尾，说明为什么用 log 变换）
 
 用法：python scripts/02_eda.py
@@ -70,16 +70,16 @@ def main() -> None:
     fig.savefig(FIG / "gap_forget_curve.png", dpi=150)
     plt.close(fig)
 
-    # ---- 图 2：用户级遗忘率分布
+    # ---- 图 2：学习者级遗忘率分布
     u = df.groupby("user_id")["outcome"].agg(["mean", "size"])
     u = u[u["size"] >= 20]
     fig, ax = plt.subplots(figsize=(7.5, 4.6))
     ax.hist(1 - u["mean"], bins=40, color="#2f6f8f", alpha=0.85)
     ax.axvline(1 - u["mean"].mean(), color="#c0392b", linestyle="--",
                label=f"全样本均值 {1-u['mean'].mean():.3f}")
-    ax.set_xlabel("用户遗忘率")
-    ax.set_ylabel("用户数")
-    ax.set_title(f"图2 用户间遗忘率差异（{len(u):,} 位用户，≥20 次事件）")
+    ax.set_xlabel("学习者遗忘率")
+    ax.set_ylabel("学习者数")
+    ax.set_title(f"图2 学习者间遗忘率差异（{len(u):,} 位学习者，≥20 次事件）")
     ax.legend()
     ax.grid(alpha=0.3)
     fig.tight_layout()

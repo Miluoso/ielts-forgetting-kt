@@ -1,106 +1,106 @@
 {
-  "question": "跨用户切分下的 AUC，有多少是【这条知识点会不会被忘】？",
-  "setup": "与脚本 03 完全相同的数据切分、特征构造与超参数；本脚本只做特征组减法",
-  "auc": {
-    "A_all12": {
-      "auc": 0.7212,
-      "n_features": 13,
-      "features": [
-        "log_gap",
-        "item_seen_before",
-        "item_succ_rate_before",
-        "prev_outcome",
-        "user_succ_rate_before",
-        "gap_x_experience",
-        "prev_gap",
-        "cnt_7d",
-        "succ_rate_7d",
-        "cnt_30d",
-        "succ_rate_30d",
-        "retrievability_proxy",
-        "item_difficulty"
-      ]
-    },
-    "B_user_only": {
-      "auc": 0.6833,
-      "n_features": 1,
-      "features": [
-        "user_succ_rate_before"
-      ]
-    },
-    "C_no_user": {
-      "auc": 0.7212,
-      "n_features": 12,
-      "features": [
-        "log_gap",
-        "item_seen_before",
-        "item_succ_rate_before",
-        "prev_outcome",
-        "gap_x_experience",
-        "prev_gap",
-        "cnt_7d",
-        "succ_rate_7d",
-        "cnt_30d",
-        "succ_rate_30d",
-        "retrievability_proxy",
-        "item_difficulty"
-      ]
-    },
-    "D_no_user_window": {
-      "auc": 0.6684,
-      "n_features": 8,
-      "features": [
-        "log_gap",
-        "item_seen_before",
-        "item_succ_rate_before",
-        "prev_outcome",
-        "gap_x_experience",
-        "prev_gap",
-        "retrievability_proxy",
-        "item_difficulty"
-      ]
-    },
-    "E_no_user_window_itemdiff": {
-      "auc": 0.6284,
-      "n_features": 7,
-      "features": [
-        "log_gap",
-        "item_seen_before",
-        "item_succ_rate_before",
-        "prev_outcome",
-        "gap_x_experience",
-        "prev_gap",
-        "retrievability_proxy"
-      ]
-    },
-    "F_item_timing_only": {
-      "auc": 0.6684,
-      "n_features": 8,
-      "features": [
-        "item_seen_before",
-        "item_succ_rate_before",
-        "item_difficulty",
-        "log_gap",
-        "gap_x_experience",
-        "prev_gap",
-        "retrievability_proxy",
-        "prev_outcome"
-      ]
-    },
-    "G_timing_only": {
-      "auc": 0.5691,
-      "n_features": 4,
-      "features": [
-        "log_gap",
-        "gap_x_experience",
-        "prev_gap",
-        "retrievability_proxy"
-      ]
-    }
+ "question": "跨学习者切分下的 AUC，有多少是【这条知识点会不会被忘】？",
+ "setup": "与脚本 03 完全相同的数据切分、特征构造与超参数；本脚本只做特征组减法",
+ "auc": {
+  "A_all12": {
+   "auc": 0.7212,
+   "n_features": 13,
+   "features": [
+    "log_gap",
+    "item_seen_before",
+    "item_succ_rate_before",
+    "prev_outcome",
+    "user_succ_rate_before",
+    "gap_x_experience",
+    "prev_gap",
+    "cnt_7d",
+    "succ_rate_7d",
+    "cnt_30d",
+    "succ_rate_30d",
+    "retrievability_proxy",
+    "item_difficulty"
+   ]
   },
-  "user_baseline_share": 94.74,
-  "loss_no_user": 0.0,
-  "loss_no_user_no_window": 0.0528,
-  "loss_no_user_no_window_no_itemdiff": 0.0928,
-  "interpretation": "时间窗特征（近期复习成功率）在语义上仍然是【这个学习者最近答得怎么样】，它和 user_succ_rate_before 冗余，因此去掉用户级特征时 AUC 不掉。只有当【谁在学】的信息被整体移除后，模型才被迫依赖条目级与时机级特征，此时 AUC 的大幅下降说明：原指标衡量的主要是学习者水平差异，不是遗忘机制。"
+  "B_user_only": {
+   "auc": 0.6833,
+   "n_features": 1,
+   "features": [
+    "user_succ_rate_before"
+   ]
+  },
+  "C_no_user": {
+   "auc": 0.7212,
+   "n_features": 12,
+   "features": [
+    "log_gap",
+    "item_seen_before",
+    "item_succ_rate_before",
+    "prev_outcome",
+    "gap_x_experience",
+    "prev_gap",
+    "cnt_7d",
+    "succ_rate_7d",
+    "cnt_30d",
+    "succ_rate_30d",
+    "retrievability_proxy",
+    "item_difficulty"
+   ]
+  },
+  "D_no_user_window": {
+   "auc": 0.6684,
+   "n_features": 8,
+   "features": [
+    "log_gap",
+    "item_seen_before",
+    "item_succ_rate_before",
+    "prev_outcome",
+    "gap_x_experience",
+    "prev_gap",
+    "retrievability_proxy",
+    "item_difficulty"
+   ]
+  },
+  "E_no_user_window_itemdiff": {
+   "auc": 0.6284,
+   "n_features": 7,
+   "features": [
+    "log_gap",
+    "item_seen_before",
+    "item_succ_rate_before",
+    "prev_outcome",
+    "gap_x_experience",
+    "prev_gap",
+    "retrievability_proxy"
+   ]
+  },
+  "F_item_timing_only": {
+   "auc": 0.6684,
+   "n_features": 8,
+   "features": [
+    "item_seen_before",
+    "item_succ_rate_before",
+    "item_difficulty",
+    "log_gap",
+    "gap_x_experience",
+    "prev_gap",
+    "retrievability_proxy",
+    "prev_outcome"
+   ]
+  },
+  "G_timing_only": {
+   "auc": 0.5691,
+   "n_features": 4,
+   "features": [
+    "log_gap",
+    "gap_x_experience",
+    "prev_gap",
+    "retrievability_proxy"
+   ]
+  }
+ },
+ "user_baseline_share": 94.74,
+ "loss_no_user": 0.0,
+ "loss_no_user_no_window": 0.0528,
+ "loss_no_user_no_window_no_itemdiff": 0.0928,
+ "interpretation": "时间窗特征（近期复习成功率）在语义上仍然是【这个学习者最近答得怎么样】，它和 user_succ_rate_before 冗余，因此去掉学习者级特征时 AUC 不掉。只有当【谁在学】的信息被整体移除后，模型才被迫依赖条目级与时机级特征，此时 AUC 的大幅下降说明：原指标衡量的主要是学习者水平差异，不是遗忘机制。"
 }

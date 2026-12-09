@@ -2,14 +2,14 @@
 
 背景：之前判定「Duolingo 做不了知识追踪」，依据是平均序列长度 1.66。
 但那是按 (user, item) 分组算的——即「同一个人对同一个词的复习次数」。
-知识追踪（DKT/AKT/SAKT）的标准设定是按 **user** 分组，序列 = 该用户按时间排序的全部交互，
+知识追踪（DKT/AKT/SAKT）的标准设定是按 **user** 分组，序列 = 该学习者按时间排序的全部交互，
 item 作为序列内的 token。这两个量差两个数量级，我当时混用了。
 
 本脚本算清楚：
     1. 按 user 分组的序列长度分布（KT 真正需要的）
     2. 按 (user, item) 分组的长度分布（之前用的，仅用于对照）
     3. 有效 skill 数：item_id 太稀疏（19k），需要压缩成可学习的技能空间
-    4. 用户级序列里 skill 的重复度：有多少比例的位置能「回看同 skill 的历史」
+    4. 学习者级序列里 skill 的重复度：有多少比例的位置能「回看同 skill 的历史」
        —— 这决定注意力机制有没有东西可看
 """
 
@@ -37,7 +37,7 @@ def main() -> None:
         columns=["user_id", "item_id", "t_days", "outcome", "gap_days", "history_seen"],
     )
     df = df.sort_values(["user_id", "t_days"], kind="mergesort").reset_index(drop=True)
-    print(f"    事件 {len(df):,} / 用户 {df['user_id'].nunique():,}")
+    print(f"    事件 {len(df):,} / 学习者 {df['user_id'].nunique():,}")
 
     print("\n[2/4] 两种分组的序列长度 ...")
     # (a) 按 user —— KT 的标准设定
@@ -95,8 +95,8 @@ def main() -> None:
     for k, v in df["skill"].value_counts().head(8).items():
         print(f"      {k:26s} {v:>9,}  ({v/len(df)*100:5.1f}%)")
 
-    print("\n[4/4] 用户级序列里 skill 的重复度 ...")
-    # 关键指标：在用户序列里，当前位置之前是否出现过同 skill
+    print("\n[4/4] 学习者级序列里 skill 的重复度 ...")
+    # 关键指标：在学习者序列里，当前位置之前是否出现过同 skill
     # 有 → 注意力机制能回看历史；没有 → 无论序列多长都学不到跨时间的迁移
     g = df.groupby(["user_id", "skill"], sort=False)
     df["skill_seen_before"] = g.cumcount()
@@ -105,12 +105,12 @@ def main() -> None:
     print(f"    （对比：按 (user,item) 分组时，有同 item 历史的只有 "
           f"{float((df.groupby(['user_id','item_id']).cumcount()>0).mean())*100:.2f}%）")
 
-    # 只看序列长度够的用户（≥20），他们能贡献多少有历史的监督信号
+    # 只看序列长度够的学习者（≥20），他们能贡献多少有历史的监督信号
     long_users = set(user_len[user_len >= 20].index)
     sub = df[df["user_id"].isin(long_users)]
-    print(f"\n    序列 ≥20 的用户：{len(long_users):,} 人，{len(sub):,} 事件")
+    print(f"\n    序列 ≥20 的学习者：{len(long_users):,} 人，{len(sub):,} 事件")
     print(f"      其中有同 skill 历史的：{float((sub['skill_seen_before']>0).mean())*100:.2f}%")
-    print(f"      这些用户覆盖了全部事件的 {len(sub)/len(df)*100:.1f}%")
+    print(f"      这些学习者覆盖了全部事件的 {len(sub)/len(df)*100:.1f}%")
 
     out = {
         "question": "按 user 分组的 Duolingo 序列够不够长、够不够重复，能不能做知识追踪？",

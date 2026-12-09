@@ -1,31 +1,31 @@
 {
-  "question": "0.69 的 AUC 来自预测遗忘，还是来自认出用户水平？",
-  "n_events": 1500000,
-  "single_group_auc": {
-    "user_only": 0.6897,
-    "user_seen_only": 0.5411,
-    "item_only": 0.5181,
-    "gap_only": 0.5367,
-    "all": 0.6901,
-    "within_user": 0.5185
+ "question": "0.69 的 AUC 来自预测遗忘，还是来自认出学习者水平？",
+ "n_events": 1500000,
+ "single_group_auc": {
+  "user_only": 0.6897,
+  "user_seen_only": 0.5411,
+  "item_only": 0.5181,
+  "gap_only": 0.5367,
+  "all": 0.6901,
+  "within_user": 0.5185
+ },
+ "within_user_pairwise": {
+  "item_succ_rate_before": {
+   "auc_within_user": 0.5148,
+   "n_users": 25993,
+   "n_pairs": 13478691
   },
-  "within_user_pairwise": {
-    "item_succ_rate_before": {
-      "auc_within_user": 0.5148,
-      "n_users": 25993,
-      "n_pairs": 13478691
-    },
-    "history_seen": {
-      "auc_within_user": 0.4982,
-      "n_users": 25993,
-      "n_pairs": 13478691
-    },
-    "gap_days": {
-      "auc_within_user": 0.4976,
-      "n_users": 25993,
-      "n_pairs": 13478691
-    }
+  "history_seen": {
+   "auc_within_user": 0.4982,
+   "n_users": 25993,
+   "n_pairs": 13478691
   },
-  "auc_gain_over_user_baseline": 0.00042,
-  "interpretation": "若 user_only 已接近 all，说明模型主要在识别学习者整体水平，而不是预测单个知识点的遗忘。这类 AUC 不能当成遗忘建模的成绩。"
+  "gap_days": {
+   "auc_within_user": 0.4976,
+   "n_users": 25993,
+   "n_pairs": 13478691
+  }
+ },
+ "auc_gain_over_user_baseline": 0.00042,
+ "interpretation": "若 user_only 已接近 all，说明模型主要在识别学习者整体水平，而不是预测单个知识点的遗忘。这类 AUC 不能当成遗忘建模的成绩。"
 }

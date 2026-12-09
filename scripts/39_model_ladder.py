@@ -12,7 +12,7 @@
     3  时间窗       24h / 7d / 30d 内的复习次数与成功率
     4  AKT          单调注意力序列模型
 
-评估口径：全部用清洗后的二值数据（outcome = p_recall==1），跨用户切分。
+评估口径：全部用清洗后的二值数据（outcome = p_recall==1），跨学习者切分。
 HLR 走的是 p_recall 连续值口径，结果在 38 号脚本，不并入这张表。
 """
 
@@ -133,7 +133,7 @@ def main() -> None:
     p1 = lr1.predict_proba(Xte)[:, 1]
     results["L1_logistic"] = {**evaluate(yte, p1, te["user_id"].to_numpy()), "features": cols}
     print(f"    AUC {results['L1_logistic']['auc']:.4f}  "
-          f"用户内 {results['L1_logistic']['within_user_auc']:.4f}")
+          f"学习者内 {results['L1_logistic']['within_user_auc']:.4f}")
 
     # ---- 层 2：题目身份 + 近期性
     print("[4/5] 层 2 题目身份 + 近期性 ...")
@@ -144,7 +144,7 @@ def main() -> None:
     p2 = gb2.predict_proba(Xte2)[:, 1]
     results["L2_item_id"] = {**evaluate(yte2, p2, te["user_id"].to_numpy()), "features": cols2}
     print(f"    AUC {results['L2_item_id']['auc']:.4f}  "
-          f"用户内 {results['L2_item_id']['within_user_auc']:.4f}")
+          f"学习者内 {results['L2_item_id']['within_user_auc']:.4f}")
 
     # ---- 层 3：加时间窗
     print("[5/5] 层 3 时间窗（24h/7d/30d）...")
@@ -155,9 +155,9 @@ def main() -> None:
     p3 = gb3.predict_proba(Xte3)[:, 1]
     results["L3_time_window"] = {**evaluate(yte3, p3, te["user_id"].to_numpy()), "features": cols3}
     print(f"    AUC {results['L3_time_window']['auc']:.4f}  "
-          f"用户内 {results['L3_time_window']['within_user_auc']:.4f}")
+          f"学习者内 {results['L3_time_window']['within_user_auc']:.4f}")
     print(f"    时间窗带来的增量：AUC {results['L3_time_window']['auc'] - results['L2_item_id']['auc']:+.4f}"
-          f"  用户内 {results['L3_time_window']['within_user_auc'] - results['L2_item_id']['within_user_auc']:+.4f}")
+          f"  学习者内 {results['L3_time_window']['within_user_auc'] - results['L2_item_id']['within_user_auc']:+.4f}")
 
     # ---- 层 4：AKT（已有结果）
     akt_path = ROOT / "results" / "akt_duolingo_final.json"
@@ -168,9 +168,9 @@ def main() -> None:
             "auc": b.get("auc"), "within_user_auc": b.get("within_user_auc"),
             "note": "序列模型，18,319 个知识点，注入技能历史；详见 20 号脚本",
         }
-        print(f"    AKT AUC {b.get('auc')}  用户内 {b.get('within_user_auc')}")
+        print(f"    AKT AUC {b.get('auc')}  学习者内 {b.get('within_user_auc')}")
         print(f"    相对层 3 的增量：AUC {b.get('auc', 0) - results['L3_time_window']['auc']:+.4f}"
-              f"  用户内 {b.get('within_user_auc', 0) - results['L3_time_window']['within_user_auc']:+.4f}")
+              f"  学习者内 {b.get('within_user_auc', 0) - results['L3_time_window']['within_user_auc']:+.4f}")
 
     out = {
         "positive_rate": round(base_rate, 4),

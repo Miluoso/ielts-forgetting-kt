@@ -7,7 +7,7 @@
   G1 只有间隔          -> 直接回答"光看隔了多久够不够"
   G2 +知识点历史       -> 加上"这个词你练过几次、成功率多少"
   G3 +时间窗           -> 加上"过去 1/7/30 天各复习了多少次"
-  G4 +用户水平         -> 加上"这个学习者本身有多稳"
+  G4 +学习者水平         -> 加上"这个学习者本身有多稳"
   G5 +熟练度交互       -> 加上 gap×熟练度，针对 Simpson 悖论的建模出口
 
 用法：
@@ -39,7 +39,7 @@ GROUPS = {
     "G2 +知识点历史": ["log_gap", "item_seen_before", "item_succ_rate_before"],
     "G3 +时间窗": ["log_gap", "item_seen_before", "item_succ_rate_before",
                   "cnt_1d", "succ_rate_1d", "cnt_7d", "succ_rate_7d", "cnt_30d", "succ_rate_30d"],
-    "G4 +用户水平": ["log_gap", "item_seen_before", "item_succ_rate_before",
+    "G4 +学习者水平": ["log_gap", "item_seen_before", "item_succ_rate_before",
                     "cnt_1d", "succ_rate_1d", "cnt_7d", "succ_rate_7d", "cnt_30d", "succ_rate_30d",
                     "user_succ_rate_before", "prev_outcome"],
     "G5 +熟练度交互": ["log_gap", "item_seen_before", "item_succ_rate_before",

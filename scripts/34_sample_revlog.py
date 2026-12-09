@@ -115,7 +115,7 @@ def main() -> None:
     }
     OUT_META.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"[saved] {OUT_META.relative_to(ROOT)}")
-    print(f"    用户 {meta['users']:,} / 卡片 {meta['items']:,} / "
+    print(f"    学习者 {meta['users']:,} / 卡片 {meta['items']:,} / "
           f"卡片组 {meta['groups']:,} / 整体正确率 {meta['overall_correct_rate']:.3f}")
 
 

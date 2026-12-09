@@ -6,7 +6,7 @@ Duolingo 的 user-item 序列平均长度只有 1.66（中位数 1），只有 1
 注意力机制在 99% 的序列上没有历史可看，所以解析版注意力的增量严格为 0。
 这不是模型问题，是数据结构问题：**Duolingo 适合做「间隔→遗忘」的回归，不适合序列建模。**
 
-因此本脚本改用 KT 领域的标准基准 ASSISTments2009（每用户一条完整答题序列），
+因此本脚本改用 KT 领域的标准基准 ASSISTments2009（每学习者一条完整答题序列），
 实现 AKT（Context-Aware Attentive Knowledge Tracing, Ghosh et al., KDD 2020）的核心机制：
 
 - 单调注意力：位置 i 只能看到 j < i 的历史（因果 mask）
@@ -49,7 +49,7 @@ MAX_LEN = 200
 # ---------------------------------------------------------------- 数据
 
 def load_assistments(path: Path) -> pd.DataFrame:
-    """展开「每用户一行 + 列表列」的结构，得到标准交互表。"""
+    """展开「每学习者一行 + 列表列」的结构，得到标准交互表。"""
     raw = pd.read_parquet(path)
     rows = []
     for _, r in raw.iterrows():
@@ -178,7 +178,7 @@ def main() -> None:
 
     df = load_assistments(path)
     df, n_skills = encode(df)
-    print(f"[data] {len(df):,} 次交互 / {df['user_id'].nunique():,} 用户 / {n_skills} 个知识点")
+    print(f"[data] {len(df):,} 次交互 / {df['user_id'].nunique():,} 学习者 / {n_skills} 个知识点")
 
     users = np.array(sorted(df["user_id"].unique()))
     rng = np.random.default_rng(42)
@@ -188,7 +188,7 @@ def main() -> None:
 
     tr_seqs = build_sequences(df, tr_users)
     va_seqs = build_sequences(df, val_users)
-    print(f"[split] 训练 {len(tr_seqs):,} 条序列 / 验证 {len(va_seqs):,} 条序列（按用户切分）")
+    print(f"[split] 训练 {len(tr_seqs):,} 条序列 / 验证 {len(va_seqs):,} 条序列（按学习者切分）")
 
     device = torch.device("cpu")
     model = AKT(n_skills, d=args.dim).to(device)

@@ -30,12 +30,12 @@
 | 代码（`scripts/`、`src/`） | 原始数据（`data/raw/`、`data/interim/`、`data/processed/`） |
 | 文档（README、本文件、LICENSE） | 任何雅思真题、范文、教材原文 |
 | 聚合结果（`results/` 下的指标 JSON/CSV） | 任何可还原到个人的记录 |
-| 词汇项类型映射（`results/error_typology.csv`，无用户字段） | 模型权重（可由脚本重训） |
+| 词汇项类型映射（`results/error_typology.csv`，无学习者字段） | 模型权重（可由脚本重训） |
 | 图表（`figures/`，均为聚合统计图） | 中式表达对照库原文 |
 
 `data/` 全程通过 `.gitignore` 排除。已核验：**git 历史中从未出现过 `data/` 下的任何文件。**
 `results/error_typology.csv` 是唯一逐条入库的文件，已核对其字段只有
-`lexeme_id` / `language` / `lexeme_string` / `category` / `n_events` 五列，无用户维度。
+`lexeme_id` / `language` / `lexeme_string` / `category` / `n_events` 五列，无学习者维度。
 
 ## 4. 引用方式
 

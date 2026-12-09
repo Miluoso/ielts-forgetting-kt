@@ -1,4 +1,4 @@
-"""复核主结论：跨用户切分下的 AUC，是遗忘建模还是"认出谁在学"？
+"""复核主结论：跨学习者切分下的 AUC，是遗忘建模还是"认出谁在学"？
 
 严格对齐脚本 03 的实验条件（同一份 train/test parquet、同样的特征构造、
 同样的超参数），只在特征组上做减法，避免"参数不同导致数字不可比"。
@@ -110,13 +110,13 @@ def main() -> None:
     print("\n[2/2] 归因 ...")
     print(f"    A 全部：{a:.4f}")
     print(f"    单靠【学习者整体正确率】就拿到 {res['B_user_only']['auc'] / a * 100:.1f}% 的水平")
-    print(f"    去掉用户级特征：{a - res['C_no_user']['auc']:+.4f}（时间窗替代了它，所以几乎不掉）")
-    print(f"    去掉用户级 + 时间窗：{a - res['D_no_user_window']['auc']:+.4f}")
+    print(f"    去掉学习者级特征：{a - res['C_no_user']['auc']:+.4f}（时间窗替代了它，所以几乎不掉）")
+    print(f"    去掉学习者级 + 时间窗：{a - res['D_no_user_window']['auc']:+.4f}")
     print(f"    再去掉条目全局难度：{a - res['E_no_user_window_itemdiff']['auc']:+.4f}")
     print(f"    只剩间隔：{res['G_timing_only']['auc']:.4f}")
 
     out = {
-        "question": "跨用户切分下的 AUC，有多少是【这条知识点会不会被忘】？",
+        "question": "跨学习者切分下的 AUC，有多少是【这条知识点会不会被忘】？",
         "setup": "与脚本 03 完全相同的数据切分、特征构造与超参数；本脚本只做特征组减法",
         "auc": {k: v for k, v in res.items()},
         "user_baseline_share": round(res["B_user_only"]["auc"] / a * 100, 2),
@@ -125,7 +125,7 @@ def main() -> None:
         "loss_no_user_no_window_no_itemdiff": round(a - res["E_no_user_window_itemdiff"]["auc"], 5),
         "interpretation": (
             "时间窗特征（近期复习成功率）在语义上仍然是【这个学习者最近答得怎么样】，"
-            "它和 user_succ_rate_before 冗余，因此去掉用户级特征时 AUC 不掉。"
+            "它和 user_succ_rate_before 冗余，因此去掉学习者级特征时 AUC 不掉。"
             "只有当【谁在学】的信息被整体移除后，模型才被迫依赖条目级与时机级特征，"
             "此时 AUC 的大幅下降说明：原指标衡量的主要是学习者水平差异，不是遗忘机制。"
         ),

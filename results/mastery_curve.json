@@ -1,830 +1,830 @@
 {
-  "question": "多练一次值多少保留率？练到第几次开始不划算？",
-  "caveat": "描述性关系，非因果。练得多的词本身可能是用户觉得难、反复练的词，存在选择偏差。要接近因果需要随机对照，本数据做不到。",
-  "n_events": 6787987,
-  "grid": [
+ "question": "多练一次值多少保留率？练到第几次开始不划算？",
+ "caveat": "描述性关系，非因果。练得多的词本身可能是学习者觉得难、反复练的词，存在选择偏差。要接近因果需要随机对照，本数据做不到。",
+ "n_events": 6787987,
+ "grid": [
+  {
+   "gap_bin": "1-3天",
+   "gap_mid": 1.7,
+   "cells": [
     {
-      "gap_bin": "1-3天",
-      "gap_mid": 1.7,
-      "cells": [
-        {
-          "seen_label": "1",
-          "seen_mid": 1.0,
-          "n": 81359,
-          "R": 0.9211,
-          "gain_vs_prev": null
-        },
-        {
-          "seen_label": "2",
-          "seen_mid": 2.0,
-          "n": 153365,
-          "R": 0.9321,
-          "gain_vs_prev": 0.011
-        },
-        {
-          "seen_label": "3",
-          "seen_mid": 3.0,
-          "n": 204065,
-          "R": 0.9276,
-          "gain_vs_prev": -0.0045
-        },
-        {
-          "seen_label": "4",
-          "seen_mid": 4.0,
-          "n": 132342,
-          "R": 0.9226,
-          "gain_vs_prev": -0.005
-        },
-        {
-          "seen_label": "5",
-          "seen_mid": 5.0,
-          "n": 91485,
-          "R": 0.919,
-          "gain_vs_prev": -0.0036
-        },
-        {
-          "seen_label": "6-7",
-          "seen_mid": 6.5,
-          "n": 130352,
-          "R": 0.9172,
-          "gain_vs_prev": -0.0017
-        },
-        {
-          "seen_label": "8-10",
-          "seen_mid": 9.0,
-          "n": 119965,
-          "R": 0.915,
-          "gain_vs_prev": -0.0022
-        },
-        {
-          "seen_label": "11-15",
-          "seen_mid": 13.0,
-          "n": 112726,
-          "R": 0.9131,
-          "gain_vs_prev": -0.002
-        },
-        {
-          "seen_label": "16-25",
-          "seen_mid": 20.5,
-          "n": 111033,
-          "R": 0.9152,
-          "gain_vs_prev": 0.0021
-        },
-        {
-          "seen_label": "26-60",
-          "seen_mid": 43.0,
-          "n": 115715,
-          "R": 0.9132,
-          "gain_vs_prev": -0.002
-        }
-      ]
+     "seen_label": "1",
+     "seen_mid": 1.0,
+     "n": 81359,
+     "R": 0.9211,
+     "gain_vs_prev": null
     },
     {
-      "gap_bin": "3-7天",
-      "gap_mid": 4.6,
-      "cells": [
-        {
-          "seen_label": "1",
-          "seen_mid": 1.0,
-          "n": 68554,
-          "R": 0.915,
-          "gain_vs_prev": null
-        },
-        {
-          "seen_label": "2",
-          "seen_mid": 2.0,
-          "n": 131518,
-          "R": 0.9236,
-          "gain_vs_prev": 0.0086
-        },
-        {
-          "seen_label": "3",
-          "seen_mid": 3.0,
-          "n": 180587,
-          "R": 0.9231,
-          "gain_vs_prev": -0.0005
-        },
-        {
-          "seen_label": "4",
-          "seen_mid": 4.0,
-          "n": 113832,
-          "R": 0.9211,
-          "gain_vs_prev": -0.002
-        },
-        {
-          "seen_label": "5",
-          "seen_mid": 5.0,
-          "n": 81516,
-          "R": 0.9183,
-          "gain_vs_prev": -0.0028
-        },
-        {
-          "seen_label": "6-7",
-          "seen_mid": 6.5,
-          "n": 117492,
-          "R": 0.9156,
-          "gain_vs_prev": -0.0027
-        },
-        {
-          "seen_label": "8-10",
-          "seen_mid": 9.0,
-          "n": 102441,
-          "R": 0.9118,
-          "gain_vs_prev": -0.0037
-        },
-        {
-          "seen_label": "11-15",
-          "seen_mid": 13.0,
-          "n": 90470,
-          "R": 0.9093,
-          "gain_vs_prev": -0.0025
-        },
-        {
-          "seen_label": "16-25",
-          "seen_mid": 20.5,
-          "n": 84021,
-          "R": 0.9125,
-          "gain_vs_prev": 0.0031
-        },
-        {
-          "seen_label": "26-60",
-          "seen_mid": 43.0,
-          "n": 81151,
-          "R": 0.911,
-          "gain_vs_prev": -0.0014
-        }
-      ]
+     "seen_label": "2",
+     "seen_mid": 2.0,
+     "n": 153365,
+     "R": 0.9321,
+     "gain_vs_prev": 0.011
     },
     {
-      "gap_bin": "7-14天",
-      "gap_mid": 9.9,
-      "cells": [
-        {
-          "seen_label": "1",
-          "seen_mid": 1.0,
-          "n": 42167,
-          "R": 0.9063,
-          "gain_vs_prev": null
-        },
-        {
-          "seen_label": "2",
-          "seen_mid": 2.0,
-          "n": 84172,
-          "R": 0.9133,
-          "gain_vs_prev": 0.007
-        },
-        {
-          "seen_label": "3",
-          "seen_mid": 3.0,
-          "n": 119017,
-          "R": 0.9162,
-          "gain_vs_prev": 0.0029
-        },
-        {
-          "seen_label": "4",
-          "seen_mid": 4.0,
-          "n": 74443,
-          "R": 0.9148,
-          "gain_vs_prev": -0.0014
-        },
-        {
-          "seen_label": "5",
-          "seen_mid": 5.0,
-          "n": 54290,
-          "R": 0.9134,
-          "gain_vs_prev": -0.0014
-        },
-        {
-          "seen_label": "6-7",
-          "seen_mid": 6.5,
-          "n": 81957,
-          "R": 0.9116,
-          "gain_vs_prev": -0.0018
-        },
-        {
-          "seen_label": "8-10",
-          "seen_mid": 9.0,
-          "n": 73951,
-          "R": 0.9066,
-          "gain_vs_prev": -0.005
-        },
-        {
-          "seen_label": "11-15",
-          "seen_mid": 13.0,
-          "n": 66021,
-          "R": 0.9074,
-          "gain_vs_prev": 0.0008
-        },
-        {
-          "seen_label": "16-25",
-          "seen_mid": 20.5,
-          "n": 59361,
-          "R": 0.9085,
-          "gain_vs_prev": 0.0011
-        },
-        {
-          "seen_label": "26-60",
-          "seen_mid": 43.0,
-          "n": 49899,
-          "R": 0.9102,
-          "gain_vs_prev": 0.0017
-        }
-      ]
+     "seen_label": "3",
+     "seen_mid": 3.0,
+     "n": 204065,
+     "R": 0.9276,
+     "gain_vs_prev": -0.0045
     },
     {
-      "gap_bin": "14-30天",
-      "gap_mid": 20.5,
-      "cells": [
-        {
-          "seen_label": "1",
-          "seen_mid": 1.0,
-          "n": 28946,
-          "R": 0.894,
-          "gain_vs_prev": null
-        },
-        {
-          "seen_label": "2",
-          "seen_mid": 2.0,
-          "n": 65426,
-          "R": 0.9029,
-          "gain_vs_prev": 0.0089
-        },
-        {
-          "seen_label": "3",
-          "seen_mid": 3.0,
-          "n": 94281,
-          "R": 0.9048,
-          "gain_vs_prev": 0.0019
-        },
-        {
-          "seen_label": "4",
-          "seen_mid": 4.0,
-          "n": 55111,
-          "R": 0.9051,
-          "gain_vs_prev": 0.0002
-        },
-        {
-          "seen_label": "5",
-          "seen_mid": 5.0,
-          "n": 42377,
-          "R": 0.9004,
-          "gain_vs_prev": -0.0046
-        },
-        {
-          "seen_label": "6-7",
-          "seen_mid": 6.5,
-          "n": 66666,
-          "R": 0.9031,
-          "gain_vs_prev": 0.0026
-        },
-        {
-          "seen_label": "8-10",
-          "seen_mid": 9.0,
-          "n": 62055,
-          "R": 0.9063,
-          "gain_vs_prev": 0.0032
-        },
-        {
-          "seen_label": "11-15",
-          "seen_mid": 13.0,
-          "n": 55649,
-          "R": 0.9039,
-          "gain_vs_prev": -0.0024
-        },
-        {
-          "seen_label": "16-25",
-          "seen_mid": 20.5,
-          "n": 48032,
-          "R": 0.906,
-          "gain_vs_prev": 0.0021
-        },
-        {
-          "seen_label": "26-60",
-          "seen_mid": 43.0,
-          "n": 36644,
-          "R": 0.906,
-          "gain_vs_prev": -0.0001
-        }
-      ]
+     "seen_label": "4",
+     "seen_mid": 4.0,
+     "n": 132342,
+     "R": 0.9226,
+     "gain_vs_prev": -0.005
     },
     {
-      "gap_bin": "30-90天",
-      "gap_mid": 52.0,
-      "cells": [
-        {
-          "seen_label": "1",
-          "seen_mid": 1.0,
-          "n": 19812,
-          "R": 0.8832,
-          "gain_vs_prev": null
-        },
-        {
-          "seen_label": "2",
-          "seen_mid": 2.0,
-          "n": 53154,
-          "R": 0.8904,
-          "gain_vs_prev": 0.0072
-        },
-        {
-          "seen_label": "3",
-          "seen_mid": 3.0,
-          "n": 84542,
-          "R": 0.8933,
-          "gain_vs_prev": 0.0029
-        },
-        {
-          "seen_label": "4",
-          "seen_mid": 4.0,
-          "n": 45830,
-          "R": 0.8971,
-          "gain_vs_prev": 0.0038
-        },
-        {
-          "seen_label": "5",
-          "seen_mid": 5.0,
-          "n": 35218,
-          "R": 0.8974,
-          "gain_vs_prev": 0.0003
-        },
-        {
-          "seen_label": "6-7",
-          "seen_mid": 6.5,
-          "n": 55551,
-          "R": 0.8964,
-          "gain_vs_prev": -0.001
-        },
-        {
-          "seen_label": "8-10",
-          "seen_mid": 9.0,
-          "n": 49654,
-          "R": 0.8961,
-          "gain_vs_prev": -0.0003
-        },
-        {
-          "seen_label": "11-15",
-          "seen_mid": 13.0,
-          "n": 43637,
-          "R": 0.8989,
-          "gain_vs_prev": 0.0028
-        },
-        {
-          "seen_label": "16-25",
-          "seen_mid": 20.5,
-          "n": 35325,
-          "R": 0.9029,
-          "gain_vs_prev": 0.004
-        },
-        {
-          "seen_label": "26-60",
-          "seen_mid": 43.0,
-          "n": 23506,
-          "R": 0.8998,
-          "gain_vs_prev": -0.0031
-        }
-      ]
+     "seen_label": "5",
+     "seen_mid": 5.0,
+     "n": 91485,
+     "R": 0.919,
+     "gain_vs_prev": -0.0036
     },
     {
-      "gap_bin": "90-365天",
-      "gap_mid": 181.2,
-      "cells": [
-        {
-          "seen_label": "1",
-          "seen_mid": 1.0,
-          "n": 12785,
-          "R": 0.8649,
-          "gain_vs_prev": null
-        },
-        {
-          "seen_label": "2",
-          "seen_mid": 2.0,
-          "n": 20797,
-          "R": 0.8786,
-          "gain_vs_prev": 0.0137
-        },
-        {
-          "seen_label": "3",
-          "seen_mid": 3.0,
-          "n": 30041,
-          "R": 0.889,
-          "gain_vs_prev": 0.0104
-        },
-        {
-          "seen_label": "4",
-          "seen_mid": 4.0,
-          "n": 16078,
-          "R": 0.8958,
-          "gain_vs_prev": 0.0067
-        },
-        {
-          "seen_label": "5",
-          "seen_mid": 5.0,
-          "n": 12387,
-          "R": 0.8936,
-          "gain_vs_prev": -0.0022
-        },
-        {
-          "seen_label": "6-7",
-          "seen_mid": 6.5,
-          "n": 18572,
-          "R": 0.8929,
-          "gain_vs_prev": -0.0007
-        },
-        {
-          "seen_label": "8-10",
-          "seen_mid": 9.0,
-          "n": 19123,
-          "R": 0.8927,
-          "gain_vs_prev": -0.0002
-        },
-        {
-          "seen_label": "11-15",
-          "seen_mid": 13.0,
-          "n": 15499,
-          "R": 0.8969,
-          "gain_vs_prev": 0.0041
-        },
-        {
-          "seen_label": "16-25",
-          "seen_mid": 20.5,
-          "n": 11910,
-          "R": 0.9037,
-          "gain_vs_prev": 0.0068
-        },
-        {
-          "seen_label": "26-60",
-          "seen_mid": 43.0,
-          "n": 7277,
-          "R": 0.9015,
-          "gain_vs_prev": -0.0022
-        }
-      ]
+     "seen_label": "6-7",
+     "seen_mid": 6.5,
+     "n": 130352,
+     "R": 0.9172,
+     "gain_vs_prev": -0.0017
+    },
+    {
+     "seen_label": "8-10",
+     "seen_mid": 9.0,
+     "n": 119965,
+     "R": 0.915,
+     "gain_vs_prev": -0.0022
+    },
+    {
+     "seen_label": "11-15",
+     "seen_mid": 13.0,
+     "n": 112726,
+     "R": 0.9131,
+     "gain_vs_prev": -0.002
+    },
+    {
+     "seen_label": "16-25",
+     "seen_mid": 20.5,
+     "n": 111033,
+     "R": 0.9152,
+     "gain_vs_prev": 0.0021
+    },
+    {
+     "seen_label": "26-60",
+     "seen_mid": 43.0,
+     "n": 115715,
+     "R": 0.9132,
+     "gain_vs_prev": -0.002
     }
-  ],
-  "required_reviews": [
+   ]
+  },
+  {
+   "gap_bin": "3-7天",
+   "gap_mid": 4.6,
+   "cells": [
     {
-      "gap_bin": "1-3天",
-      "gap_mid": 1.7,
-      "seen_for_90": "1",
-      "seen_for_85": "1"
+     "seen_label": "1",
+     "seen_mid": 1.0,
+     "n": 68554,
+     "R": 0.915,
+     "gain_vs_prev": null
     },
     {
-      "gap_bin": "3-7天",
-      "gap_mid": 4.6,
-      "seen_for_90": "1",
-      "seen_for_85": "1"
+     "seen_label": "2",
+     "seen_mid": 2.0,
+     "n": 131518,
+     "R": 0.9236,
+     "gain_vs_prev": 0.0086
     },
     {
-      "gap_bin": "7-14天",
-      "gap_mid": 9.9,
-      "seen_for_90": "1",
-      "seen_for_85": "1"
+     "seen_label": "3",
+     "seen_mid": 3.0,
+     "n": 180587,
+     "R": 0.9231,
+     "gain_vs_prev": -0.0005
     },
     {
-      "gap_bin": "14-30天",
-      "gap_mid": 20.5,
-      "seen_for_90": "2",
-      "seen_for_85": "1"
+     "seen_label": "4",
+     "seen_mid": 4.0,
+     "n": 113832,
+     "R": 0.9211,
+     "gain_vs_prev": -0.002
     },
     {
-      "gap_bin": "30-90天",
-      "gap_mid": 52.0,
-      "seen_for_90": "16-25",
-      "seen_for_85": "1"
+     "seen_label": "5",
+     "seen_mid": 5.0,
+     "n": 81516,
+     "R": 0.9183,
+     "gain_vs_prev": -0.0028
     },
     {
-      "gap_bin": "90-365天",
-      "gap_mid": 181.2,
-      "seen_for_90": "16-25",
-      "seen_for_85": "1"
+     "seen_label": "6-7",
+     "seen_mid": 6.5,
+     "n": 117492,
+     "R": 0.9156,
+     "gain_vs_prev": -0.0027
+    },
+    {
+     "seen_label": "8-10",
+     "seen_mid": 9.0,
+     "n": 102441,
+     "R": 0.9118,
+     "gain_vs_prev": -0.0037
+    },
+    {
+     "seen_label": "11-15",
+     "seen_mid": 13.0,
+     "n": 90470,
+     "R": 0.9093,
+     "gain_vs_prev": -0.0025
+    },
+    {
+     "seen_label": "16-25",
+     "seen_mid": 20.5,
+     "n": 84021,
+     "R": 0.9125,
+     "gain_vs_prev": 0.0031
+    },
+    {
+     "seen_label": "26-60",
+     "seen_mid": 43.0,
+     "n": 81151,
+     "R": 0.911,
+     "gain_vs_prev": -0.0014
     }
-  ],
-  "marginal_gains": [
+   ]
+  },
+  {
+   "gap_bin": "7-14天",
+   "gap_mid": 9.9,
+   "cells": [
     {
-      "gap_bin": "1-3天",
-      "seen_label": "2",
-      "gain_pp": 1.1,
-      "R": 0.9321
+     "seen_label": "1",
+     "seen_mid": 1.0,
+     "n": 42167,
+     "R": 0.9063,
+     "gain_vs_prev": null
     },
     {
-      "gap_bin": "1-3天",
-      "seen_label": "3",
-      "gain_pp": -0.45,
-      "R": 0.9276
+     "seen_label": "2",
+     "seen_mid": 2.0,
+     "n": 84172,
+     "R": 0.9133,
+     "gain_vs_prev": 0.007
     },
     {
-      "gap_bin": "1-3天",
-      "seen_label": "4",
-      "gain_pp": -0.5,
-      "R": 0.9226
+     "seen_label": "3",
+     "seen_mid": 3.0,
+     "n": 119017,
+     "R": 0.9162,
+     "gain_vs_prev": 0.0029
     },
     {
-      "gap_bin": "1-3天",
-      "seen_label": "5",
-      "gain_pp": -0.36,
-      "R": 0.919
+     "seen_label": "4",
+     "seen_mid": 4.0,
+     "n": 74443,
+     "R": 0.9148,
+     "gain_vs_prev": -0.0014
     },
     {
-      "gap_bin": "1-3天",
-      "seen_label": "6-7",
-      "gain_pp": -0.17,
-      "R": 0.9172
+     "seen_label": "5",
+     "seen_mid": 5.0,
+     "n": 54290,
+     "R": 0.9134,
+     "gain_vs_prev": -0.0014
     },
     {
-      "gap_bin": "1-3天",
-      "seen_label": "8-10",
-      "gain_pp": -0.22,
-      "R": 0.915
+     "seen_label": "6-7",
+     "seen_mid": 6.5,
+     "n": 81957,
+     "R": 0.9116,
+     "gain_vs_prev": -0.0018
     },
     {
-      "gap_bin": "1-3天",
-      "seen_label": "11-15",
-      "gain_pp": -0.2,
-      "R": 0.9131
+     "seen_label": "8-10",
+     "seen_mid": 9.0,
+     "n": 73951,
+     "R": 0.9066,
+     "gain_vs_prev": -0.005
     },
     {
-      "gap_bin": "1-3天",
-      "seen_label": "16-25",
-      "gain_pp": 0.21,
-      "R": 0.9152
+     "seen_label": "11-15",
+     "seen_mid": 13.0,
+     "n": 66021,
+     "R": 0.9074,
+     "gain_vs_prev": 0.0008
     },
     {
-      "gap_bin": "1-3天",
-      "seen_label": "26-60",
-      "gain_pp": -0.2,
-      "R": 0.9132
+     "seen_label": "16-25",
+     "seen_mid": 20.5,
+     "n": 59361,
+     "R": 0.9085,
+     "gain_vs_prev": 0.0011
     },
     {
-      "gap_bin": "3-7天",
-      "seen_label": "2",
-      "gain_pp": 0.86,
-      "R": 0.9236
-    },
-    {
-      "gap_bin": "3-7天",
-      "seen_label": "3",
-      "gain_pp": -0.05,
-      "R": 0.9231
-    },
-    {
-      "gap_bin": "3-7天",
-      "seen_label": "4",
-      "gain_pp": -0.2,
-      "R": 0.9211
-    },
-    {
-      "gap_bin": "3-7天",
-      "seen_label": "5",
-      "gain_pp": -0.28,
-      "R": 0.9183
-    },
-    {
-      "gap_bin": "3-7天",
-      "seen_label": "6-7",
-      "gain_pp": -0.27,
-      "R": 0.9156
-    },
-    {
-      "gap_bin": "3-7天",
-      "seen_label": "8-10",
-      "gain_pp": -0.37,
-      "R": 0.9118
-    },
-    {
-      "gap_bin": "3-7天",
-      "seen_label": "11-15",
-      "gain_pp": -0.25,
-      "R": 0.9093
-    },
-    {
-      "gap_bin": "3-7天",
-      "seen_label": "16-25",
-      "gain_pp": 0.31,
-      "R": 0.9125
-    },
-    {
-      "gap_bin": "3-7天",
-      "seen_label": "26-60",
-      "gain_pp": -0.14,
-      "R": 0.911
-    },
-    {
-      "gap_bin": "7-14天",
-      "seen_label": "2",
-      "gain_pp": 0.7,
-      "R": 0.9133
-    },
-    {
-      "gap_bin": "7-14天",
-      "seen_label": "3",
-      "gain_pp": 0.29,
-      "R": 0.9162
-    },
-    {
-      "gap_bin": "7-14天",
-      "seen_label": "4",
-      "gain_pp": -0.14,
-      "R": 0.9148
-    },
-    {
-      "gap_bin": "7-14天",
-      "seen_label": "5",
-      "gain_pp": -0.14,
-      "R": 0.9134
-    },
-    {
-      "gap_bin": "7-14天",
-      "seen_label": "6-7",
-      "gain_pp": -0.18,
-      "R": 0.9116
-    },
-    {
-      "gap_bin": "7-14天",
-      "seen_label": "8-10",
-      "gain_pp": -0.5,
-      "R": 0.9066
-    },
-    {
-      "gap_bin": "7-14天",
-      "seen_label": "11-15",
-      "gain_pp": 0.08,
-      "R": 0.9074
-    },
-    {
-      "gap_bin": "7-14天",
-      "seen_label": "16-25",
-      "gain_pp": 0.11,
-      "R": 0.9085
-    },
-    {
-      "gap_bin": "7-14天",
-      "seen_label": "26-60",
-      "gain_pp": 0.17,
-      "R": 0.9102
-    },
-    {
-      "gap_bin": "14-30天",
-      "seen_label": "2",
-      "gain_pp": 0.89,
-      "R": 0.9029
-    },
-    {
-      "gap_bin": "14-30天",
-      "seen_label": "3",
-      "gain_pp": 0.19,
-      "R": 0.9048
-    },
-    {
-      "gap_bin": "14-30天",
-      "seen_label": "4",
-      "gain_pp": 0.02,
-      "R": 0.9051
-    },
-    {
-      "gap_bin": "14-30天",
-      "seen_label": "5",
-      "gain_pp": -0.46,
-      "R": 0.9004
-    },
-    {
-      "gap_bin": "14-30天",
-      "seen_label": "6-7",
-      "gain_pp": 0.26,
-      "R": 0.9031
-    },
-    {
-      "gap_bin": "14-30天",
-      "seen_label": "8-10",
-      "gain_pp": 0.32,
-      "R": 0.9063
-    },
-    {
-      "gap_bin": "14-30天",
-      "seen_label": "11-15",
-      "gain_pp": -0.24,
-      "R": 0.9039
-    },
-    {
-      "gap_bin": "14-30天",
-      "seen_label": "16-25",
-      "gain_pp": 0.21,
-      "R": 0.906
-    },
-    {
-      "gap_bin": "14-30天",
-      "seen_label": "26-60",
-      "gain_pp": -0.01,
-      "R": 0.906
-    },
-    {
-      "gap_bin": "30-90天",
-      "seen_label": "2",
-      "gain_pp": 0.72,
-      "R": 0.8904
-    },
-    {
-      "gap_bin": "30-90天",
-      "seen_label": "3",
-      "gain_pp": 0.29,
-      "R": 0.8933
-    },
-    {
-      "gap_bin": "30-90天",
-      "seen_label": "4",
-      "gain_pp": 0.38,
-      "R": 0.8971
-    },
-    {
-      "gap_bin": "30-90天",
-      "seen_label": "5",
-      "gain_pp": 0.03,
-      "R": 0.8974
-    },
-    {
-      "gap_bin": "30-90天",
-      "seen_label": "6-7",
-      "gain_pp": -0.1,
-      "R": 0.8964
-    },
-    {
-      "gap_bin": "30-90天",
-      "seen_label": "8-10",
-      "gain_pp": -0.03,
-      "R": 0.8961
-    },
-    {
-      "gap_bin": "30-90天",
-      "seen_label": "11-15",
-      "gain_pp": 0.28,
-      "R": 0.8989
-    },
-    {
-      "gap_bin": "30-90天",
-      "seen_label": "16-25",
-      "gain_pp": 0.4,
-      "R": 0.9029
-    },
-    {
-      "gap_bin": "30-90天",
-      "seen_label": "26-60",
-      "gain_pp": -0.31,
-      "R": 0.8998
-    },
-    {
-      "gap_bin": "90-365天",
-      "seen_label": "2",
-      "gain_pp": 1.37,
-      "R": 0.8786
-    },
-    {
-      "gap_bin": "90-365天",
-      "seen_label": "3",
-      "gain_pp": 1.04,
-      "R": 0.889
-    },
-    {
-      "gap_bin": "90-365天",
-      "seen_label": "4",
-      "gain_pp": 0.67,
-      "R": 0.8958
-    },
-    {
-      "gap_bin": "90-365天",
-      "seen_label": "5",
-      "gain_pp": -0.22,
-      "R": 0.8936
-    },
-    {
-      "gap_bin": "90-365天",
-      "seen_label": "6-7",
-      "gain_pp": -0.07,
-      "R": 0.8929
-    },
-    {
-      "gap_bin": "90-365天",
-      "seen_label": "8-10",
-      "gain_pp": -0.02,
-      "R": 0.8927
-    },
-    {
-      "gap_bin": "90-365天",
-      "seen_label": "11-15",
-      "gain_pp": 0.41,
-      "R": 0.8969
-    },
-    {
-      "gap_bin": "90-365天",
-      "seen_label": "16-25",
-      "gain_pp": 0.68,
-      "R": 0.9037
-    },
-    {
-      "gap_bin": "90-365天",
-      "seen_label": "26-60",
-      "gain_pp": -0.22,
-      "R": 0.9015
+     "seen_label": "26-60",
+     "seen_mid": 43.0,
+     "n": 49899,
+     "R": 0.9102,
+     "gain_vs_prev": 0.0017
     }
-  ],
-  "early_gain_pp": 0.24,
-  "late_gain_pp": -0.002,
-  "steep_vs_flat_ratio": 119.79
+   ]
+  },
+  {
+   "gap_bin": "14-30天",
+   "gap_mid": 20.5,
+   "cells": [
+    {
+     "seen_label": "1",
+     "seen_mid": 1.0,
+     "n": 28946,
+     "R": 0.894,
+     "gain_vs_prev": null
+    },
+    {
+     "seen_label": "2",
+     "seen_mid": 2.0,
+     "n": 65426,
+     "R": 0.9029,
+     "gain_vs_prev": 0.0089
+    },
+    {
+     "seen_label": "3",
+     "seen_mid": 3.0,
+     "n": 94281,
+     "R": 0.9048,
+     "gain_vs_prev": 0.0019
+    },
+    {
+     "seen_label": "4",
+     "seen_mid": 4.0,
+     "n": 55111,
+     "R": 0.9051,
+     "gain_vs_prev": 0.0002
+    },
+    {
+     "seen_label": "5",
+     "seen_mid": 5.0,
+     "n": 42377,
+     "R": 0.9004,
+     "gain_vs_prev": -0.0046
+    },
+    {
+     "seen_label": "6-7",
+     "seen_mid": 6.5,
+     "n": 66666,
+     "R": 0.9031,
+     "gain_vs_prev": 0.0026
+    },
+    {
+     "seen_label": "8-10",
+     "seen_mid": 9.0,
+     "n": 62055,
+     "R": 0.9063,
+     "gain_vs_prev": 0.0032
+    },
+    {
+     "seen_label": "11-15",
+     "seen_mid": 13.0,
+     "n": 55649,
+     "R": 0.9039,
+     "gain_vs_prev": -0.0024
+    },
+    {
+     "seen_label": "16-25",
+     "seen_mid": 20.5,
+     "n": 48032,
+     "R": 0.906,
+     "gain_vs_prev": 0.0021
+    },
+    {
+     "seen_label": "26-60",
+     "seen_mid": 43.0,
+     "n": 36644,
+     "R": 0.906,
+     "gain_vs_prev": -0.0001
+    }
+   ]
+  },
+  {
+   "gap_bin": "30-90天",
+   "gap_mid": 52.0,
+   "cells": [
+    {
+     "seen_label": "1",
+     "seen_mid": 1.0,
+     "n": 19812,
+     "R": 0.8832,
+     "gain_vs_prev": null
+    },
+    {
+     "seen_label": "2",
+     "seen_mid": 2.0,
+     "n": 53154,
+     "R": 0.8904,
+     "gain_vs_prev": 0.0072
+    },
+    {
+     "seen_label": "3",
+     "seen_mid": 3.0,
+     "n": 84542,
+     "R": 0.8933,
+     "gain_vs_prev": 0.0029
+    },
+    {
+     "seen_label": "4",
+     "seen_mid": 4.0,
+     "n": 45830,
+     "R": 0.8971,
+     "gain_vs_prev": 0.0038
+    },
+    {
+     "seen_label": "5",
+     "seen_mid": 5.0,
+     "n": 35218,
+     "R": 0.8974,
+     "gain_vs_prev": 0.0003
+    },
+    {
+     "seen_label": "6-7",
+     "seen_mid": 6.5,
+     "n": 55551,
+     "R": 0.8964,
+     "gain_vs_prev": -0.001
+    },
+    {
+     "seen_label": "8-10",
+     "seen_mid": 9.0,
+     "n": 49654,
+     "R": 0.8961,
+     "gain_vs_prev": -0.0003
+    },
+    {
+     "seen_label": "11-15",
+     "seen_mid": 13.0,
+     "n": 43637,
+     "R": 0.8989,
+     "gain_vs_prev": 0.0028
+    },
+    {
+     "seen_label": "16-25",
+     "seen_mid": 20.5,
+     "n": 35325,
+     "R": 0.9029,
+     "gain_vs_prev": 0.004
+    },
+    {
+     "seen_label": "26-60",
+     "seen_mid": 43.0,
+     "n": 23506,
+     "R": 0.8998,
+     "gain_vs_prev": -0.0031
+    }
+   ]
+  },
+  {
+   "gap_bin": "90-365天",
+   "gap_mid": 181.2,
+   "cells": [
+    {
+     "seen_label": "1",
+     "seen_mid": 1.0,
+     "n": 12785,
+     "R": 0.8649,
+     "gain_vs_prev": null
+    },
+    {
+     "seen_label": "2",
+     "seen_mid": 2.0,
+     "n": 20797,
+     "R": 0.8786,
+     "gain_vs_prev": 0.0137
+    },
+    {
+     "seen_label": "3",
+     "seen_mid": 3.0,
+     "n": 30041,
+     "R": 0.889,
+     "gain_vs_prev": 0.0104
+    },
+    {
+     "seen_label": "4",
+     "seen_mid": 4.0,
+     "n": 16078,
+     "R": 0.8958,
+     "gain_vs_prev": 0.0067
+    },
+    {
+     "seen_label": "5",
+     "seen_mid": 5.0,
+     "n": 12387,
+     "R": 0.8936,
+     "gain_vs_prev": -0.0022
+    },
+    {
+     "seen_label": "6-7",
+     "seen_mid": 6.5,
+     "n": 18572,
+     "R": 0.8929,
+     "gain_vs_prev": -0.0007
+    },
+    {
+     "seen_label": "8-10",
+     "seen_mid": 9.0,
+     "n": 19123,
+     "R": 0.8927,
+     "gain_vs_prev": -0.0002
+    },
+    {
+     "seen_label": "11-15",
+     "seen_mid": 13.0,
+     "n": 15499,
+     "R": 0.8969,
+     "gain_vs_prev": 0.0041
+    },
+    {
+     "seen_label": "16-25",
+     "seen_mid": 20.5,
+     "n": 11910,
+     "R": 0.9037,
+     "gain_vs_prev": 0.0068
+    },
+    {
+     "seen_label": "26-60",
+     "seen_mid": 43.0,
+     "n": 7277,
+     "R": 0.9015,
+     "gain_vs_prev": -0.0022
+    }
+   ]
+  }
+ ],
+ "required_reviews": [
+  {
+   "gap_bin": "1-3天",
+   "gap_mid": 1.7,
+   "seen_for_90": "1",
+   "seen_for_85": "1"
+  },
+  {
+   "gap_bin": "3-7天",
+   "gap_mid": 4.6,
+   "seen_for_90": "1",
+   "seen_for_85": "1"
+  },
+  {
+   "gap_bin": "7-14天",
+   "gap_mid": 9.9,
+   "seen_for_90": "1",
+   "seen_for_85": "1"
+  },
+  {
+   "gap_bin": "14-30天",
+   "gap_mid": 20.5,
+   "seen_for_90": "2",
+   "seen_for_85": "1"
+  },
+  {
+   "gap_bin": "30-90天",
+   "gap_mid": 52.0,
+   "seen_for_90": "16-25",
+   "seen_for_85": "1"
+  },
+  {
+   "gap_bin": "90-365天",
+   "gap_mid": 181.2,
+   "seen_for_90": "16-25",
+   "seen_for_85": "1"
+  }
+ ],
+ "marginal_gains": [
+  {
+   "gap_bin": "1-3天",
+   "seen_label": "2",
+   "gain_pp": 1.1,
+   "R": 0.9321
+  },
+  {
+   "gap_bin": "1-3天",
+   "seen_label": "3",
+   "gain_pp": -0.45,
+   "R": 0.9276
+  },
+  {
+   "gap_bin": "1-3天",
+   "seen_label": "4",
+   "gain_pp": -0.5,
+   "R": 0.9226
+  },
+  {
+   "gap_bin": "1-3天",
+   "seen_label": "5",
+   "gain_pp": -0.36,
+   "R": 0.919
+  },
+  {
+   "gap_bin": "1-3天",
+   "seen_label": "6-7",
+   "gain_pp": -0.17,
+   "R": 0.9172
+  },
+  {
+   "gap_bin": "1-3天",
+   "seen_label": "8-10",
+   "gain_pp": -0.22,
+   "R": 0.915
+  },
+  {
+   "gap_bin": "1-3天",
+   "seen_label": "11-15",
+   "gain_pp": -0.2,
+   "R": 0.9131
+  },
+  {
+   "gap_bin": "1-3天",
+   "seen_label": "16-25",
+   "gain_pp": 0.21,
+   "R": 0.9152
+  },
+  {
+   "gap_bin": "1-3天",
+   "seen_label": "26-60",
+   "gain_pp": -0.2,
+   "R": 0.9132
+  },
+  {
+   "gap_bin": "3-7天",
+   "seen_label": "2",
+   "gain_pp": 0.86,
+   "R": 0.9236
+  },
+  {
+   "gap_bin": "3-7天",
+   "seen_label": "3",
+   "gain_pp": -0.05,
+   "R": 0.9231
+  },
+  {
+   "gap_bin": "3-7天",
+   "seen_label": "4",
+   "gain_pp": -0.2,
+   "R": 0.9211
+  },
+  {
+   "gap_bin": "3-7天",
+   "seen_label": "5",
+   "gain_pp": -0.28,
+   "R": 0.9183
+  },
+  {
+   "gap_bin": "3-7天",
+   "seen_label": "6-7",
+   "gain_pp": -0.27,
+   "R": 0.9156
+  },
+  {
+   "gap_bin": "3-7天",
+   "seen_label": "8-10",
+   "gain_pp": -0.37,
+   "R": 0.9118
+  },
+  {
+   "gap_bin": "3-7天",
+   "seen_label": "11-15",
+   "gain_pp": -0.25,
+   "R": 0.9093
+  },
+  {
+   "gap_bin": "3-7天",
+   "seen_label": "16-25",
+   "gain_pp": 0.31,
+   "R": 0.9125
+  },
+  {
+   "gap_bin": "3-7天",
+   "seen_label": "26-60",
+   "gain_pp": -0.14,
+   "R": 0.911
+  },
+  {
+   "gap_bin": "7-14天",
+   "seen_label": "2",
+   "gain_pp": 0.7,
+   "R": 0.9133
+  },
+  {
+   "gap_bin": "7-14天",
+   "seen_label": "3",
+   "gain_pp": 0.29,
+   "R": 0.9162
+  },
+  {
+   "gap_bin": "7-14天",
+   "seen_label": "4",
+   "gain_pp": -0.14,
+   "R": 0.9148
+  },
+  {
+   "gap_bin": "7-14天",
+   "seen_label": "5",
+   "gain_pp": -0.14,
+   "R": 0.9134
+  },
+  {
+   "gap_bin": "7-14天",
+   "seen_label": "6-7",
+   "gain_pp": -0.18,
+   "R": 0.9116
+  },
+  {
+   "gap_bin": "7-14天",
+   "seen_label": "8-10",
+   "gain_pp": -0.5,
+   "R": 0.9066
+  },
+  {
+   "gap_bin": "7-14天",
+   "seen_label": "11-15",
+   "gain_pp": 0.08,
+   "R": 0.9074
+  },
+  {
+   "gap_bin": "7-14天",
+   "seen_label": "16-25",
+   "gain_pp": 0.11,
+   "R": 0.9085
+  },
+  {
+   "gap_bin": "7-14天",
+   "seen_label": "26-60",
+   "gain_pp": 0.17,
+   "R": 0.9102
+  },
+  {
+   "gap_bin": "14-30天",
+   "seen_label": "2",
+   "gain_pp": 0.89,
+   "R": 0.9029
+  },
+  {
+   "gap_bin": "14-30天",
+   "seen_label": "3",
+   "gain_pp": 0.19,
+   "R": 0.9048
+  },
+  {
+   "gap_bin": "14-30天",
+   "seen_label": "4",
+   "gain_pp": 0.02,
+   "R": 0.9051
+  },
+  {
+   "gap_bin": "14-30天",
+   "seen_label": "5",
+   "gain_pp": -0.46,
+   "R": 0.9004
+  },
+  {
+   "gap_bin": "14-30天",
+   "seen_label": "6-7",
+   "gain_pp": 0.26,
+   "R": 0.9031
+  },
+  {
+   "gap_bin": "14-30天",
+   "seen_label": "8-10",
+   "gain_pp": 0.32,
+   "R": 0.9063
+  },
+  {
+   "gap_bin": "14-30天",
+   "seen_label": "11-15",
+   "gain_pp": -0.24,
+   "R": 0.9039
+  },
+  {
+   "gap_bin": "14-30天",
+   "seen_label": "16-25",
+   "gain_pp": 0.21,
+   "R": 0.906
+  },
+  {
+   "gap_bin": "14-30天",
+   "seen_label": "26-60",
+   "gain_pp": -0.01,
+   "R": 0.906
+  },
+  {
+   "gap_bin": "30-90天",
+   "seen_label": "2",
+   "gain_pp": 0.72,
+   "R": 0.8904
+  },
+  {
+   "gap_bin": "30-90天",
+   "seen_label": "3",
+   "gain_pp": 0.29,
+   "R": 0.8933
+  },
+  {
+   "gap_bin": "30-90天",
+   "seen_label": "4",
+   "gain_pp": 0.38,
+   "R": 0.8971
+  },
+  {
+   "gap_bin": "30-90天",
+   "seen_label": "5",
+   "gain_pp": 0.03,
+   "R": 0.8974
+  },
+  {
+   "gap_bin": "30-90天",
+   "seen_label": "6-7",
+   "gain_pp": -0.1,
+   "R": 0.8964
+  },
+  {
+   "gap_bin": "30-90天",
+   "seen_label": "8-10",
+   "gain_pp": -0.03,
+   "R": 0.8961
+  },
+  {
+   "gap_bin": "30-90天",
+   "seen_label": "11-15",
+   "gain_pp": 0.28,
+   "R": 0.8989
+  },
+  {
+   "gap_bin": "30-90天",
+   "seen_label": "16-25",
+   "gain_pp": 0.4,
+   "R": 0.9029
+  },
+  {
+   "gap_bin": "30-90天",
+   "seen_label": "26-60",
+   "gain_pp": -0.31,
+   "R": 0.8998
+  },
+  {
+   "gap_bin": "90-365天",
+   "seen_label": "2",
+   "gain_pp": 1.37,
+   "R": 0.8786
+  },
+  {
+   "gap_bin": "90-365天",
+   "seen_label": "3",
+   "gain_pp": 1.04,
+   "R": 0.889
+  },
+  {
+   "gap_bin": "90-365天",
+   "seen_label": "4",
+   "gain_pp": 0.67,
+   "R": 0.8958
+  },
+  {
+   "gap_bin": "90-365天",
+   "seen_label": "5",
+   "gain_pp": -0.22,
+   "R": 0.8936
+  },
+  {
+   "gap_bin": "90-365天",
+   "seen_label": "6-7",
+   "gain_pp": -0.07,
+   "R": 0.8929
+  },
+  {
+   "gap_bin": "90-365天",
+   "seen_label": "8-10",
+   "gain_pp": -0.02,
+   "R": 0.8927
+  },
+  {
+   "gap_bin": "90-365天",
+   "seen_label": "11-15",
+   "gain_pp": 0.41,
+   "R": 0.8969
+  },
+  {
+   "gap_bin": "90-365天",
+   "seen_label": "16-25",
+   "gain_pp": 0.68,
+   "R": 0.9037
+  },
+  {
+   "gap_bin": "90-365天",
+   "seen_label": "26-60",
+   "gain_pp": -0.22,
+   "R": 0.9015
+  }
+ ],
+ "early_gain_pp": 0.24,
+ "late_gain_pp": -0.002,
+ "steep_vs_flat_ratio": 119.79
 }

@@ -2,7 +2,8 @@
 
 三个问题，答案都有样本量和误差范围，来源是 844 万条真实复习日志。
 
-**[打开 demo](https://miluoso.github.io/ielts-forgetting-kt/)** —— 上传复习日志，看到哪类错误快忘了、今天该练哪几条、每条该怎么练。
+**[打开 demo](https://miluoso.github.io/ielts-forgetting-kt/)** —— 拍下自己的笔记，识别后进复习队列；
+看哪类错误快忘了、今天该练哪几条、每条该怎么练。
 
 **给自学者**：复习时间不要平均分。这份工作给出的排序依据不是「隔了多久」，而是「这一条练到什么程度了」。
 把一条内容练到第二次的收益（+0.70 到 +1.37 个百分点）比精心安排间隔大一个量级。
@@ -14,6 +15,27 @@
 **给要看懂方法的人**：五层模型逐层对照、三张失败分析表、注意力权重的实际效用，以及每处「实测值 vs 论文值」的分列。
 
 ![间隔 vs 熟练度](figures/forgetting_by_mastery.png)
+
+---
+
+## 拍照导入（可选，装一次就好）
+
+网页里的「本地服务识别」需要在本机起一个 OCR 服务。用的是 **RapidOCR**——内地团队 RapidAI
+开源的 OCR 工具包（Apache-2.0），纯 ONNX Runtime 推理，不用装 PaddlePaddle 框架。
+首次运行自动下载 PP-OCRv6 small 模型（约 15MB），之后完全离线。
+
+```bash
+pip install -r requirements-ocr.txt
+python tools/ocr_server.py          # → http://127.0.0.1:8080
+```
+
+只监听本机，不对外网开放。实测一页中英混排手写体 6 行全部识别正确
+（`Although it is expensive, but many people buy it.` / `写作要多用具体论据` 这类混排也能对）。
+
+不装也能用：网页自带 Tesseract 浏览器 OCR 兜底，只是中文识别率不如 PP-OCRv6，
+且首次要点一下才会下载引擎。
+
+识别完必须人工校对才入库——手写体识别率不够，全自动会把错字变成错卡。
 
 ---
 

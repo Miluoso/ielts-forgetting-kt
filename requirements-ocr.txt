@@ -1,0 +1,16 @@
+# 本地 OCR 服务依赖（可选）
+#
+# 只在使用网页里的「本地服务识别」时需要。不装也能用，网页自带浏览器 OCR 兜底。
+#
+#   pip install -r requirements-ocr.txt
+#   python tools/ocr_server.py
+#
+# rapidocr 是内地团队 RapidAI 开源的 OCR 工具包（Apache-2.0），
+# 纯 ONNX Runtime 推理，不需要装 PaddlePaddle 框架。
+# 首次运行会自动下载 PP-OCRv6 small 模型（约 15MB）到本地，之后完全离线。
+
+rapidocr>=3.0
+onnxruntime==1.20.1
+numpy<2
+flask>=3.0
+pillow>=10.0

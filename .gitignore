@@ -21,3 +21,10 @@ models/*.pkl
 .DS_Store
 Thumbs.db
 .ipynb_checkpoints/
+
+# OCR 依赖与模型（本地按需安装，不入库）
+.ocrdeps/
+backup/
+figures/_*.png
+_test_ocr.py
+_diff.py

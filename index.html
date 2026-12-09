@@ -2,624 +2,804 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>遗忘体检 · 哪类错误快忘了，该怎么救</title>
+<meta content="width=device-width,initial-scale=1" name="viewport">
+<title>遗忘体检</title>
+<link href="https://cdn.jsdelivr.net" rel="preconnect">
+<link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css" rel="stylesheet">
 <style>
 :root{
-  --bg:#16202e; --panel:#1e2a3a; --panel2:#243344; --line:#2f4054;
-  --ink:#f2ede3; --dim:#93a1b3; --gold:#c9a227; --gold2:#e0bf5c;
-  --good:#4a9d5f; --warn:#d9a02b; --bad:#c4483c;
-  --kai:"Kaiti SC","STKaiti",KaiTi,"LXGW WenKai","Noto Serif SC",serif;
-  --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+  --paper:#f5f3ed; --ink:#16263a; --ink2:#5a6675; --acc:#a9741f; --acc2:#8a5d18;
+  --hair:rgba(22,38,58,.16); --glass:rgba(255,255,255,.72); --glass-b:rgba(22,38,58,.07);
+  --font:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
 }
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);
-  font:16px/1.75 var(--kai);-webkit-font-smoothing:antialiased}
-.wrap{max-width:1000px;margin:0 auto;padding:0 20px 80px}
-h1,h2,h3{font-weight:600;margin:0}
-.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
-a{color:var(--gold2)}
+[data-theme="night"]{
+  --paper:#0e1a28; --ink:#e6eef7; --ink2:#93a6bb; --acc:#d0a24e; --acc2:#e0b566;
+  --hair:rgba(230,238,247,.20); --glass:rgba(230,238,247,.09); --glass-b:rgba(230,238,247,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--font);font-weight:300;
+  -webkit-font-smoothing:antialiased;transition:background .5s,color .5s;overflow:hidden}
+canvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5}
 
-.hero{padding:52px 0 30px;border-bottom:1px solid var(--line)}
-.eyebrow{font-size:12.5px;letter-spacing:.22em;color:var(--gold);text-transform:uppercase;
-  font-family:var(--mono);margin-bottom:16px}
-h1{font-size:34px;line-height:1.3;letter-spacing:-.01em}
-.hero p.lede{color:var(--dim);font-size:16px;margin:14px 0 0;max-width:660px}
-.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:30px 0 0}
-@media(max-width:720px){.metrics{grid-template-columns:1fr}}
-.metric{background:var(--panel);border:1px solid var(--line);border-radius:12px;
-  padding:18px 18px 16px;position:relative;overflow:hidden}
-.metric::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gold)}
-.metric.bad::before{background:var(--bad)}
-.metric.warn::before{background:var(--warn)}
-.metric.good::before{background:var(--good)}
-.metric .k{font-size:12.5px;color:var(--dim);letter-spacing:.02em}
-.metric .v{font-size:32px;line-height:1.25;margin:6px 0 2px;font-family:var(--mono);
-  font-variant-numeric:tabular-nums}
-.metric .v.small{font-size:25px}
-.metric .s{font-size:12.5px;color:var(--dim);line-height:1.5}
-.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:20px;
-  border:1px solid currentColor;margin-left:6px;vertical-align:2px}
-.t-bad{color:var(--bad)} .t-warn{color:var(--warn)} .t-good{color:var(--good)}
+/* 顶部 */
+.top{position:fixed;top:26px;left:0;right:0;z-index:5;display:flex;justify-content:flex-end;
+  align-items:center;padding:0 32px;font-size:.74rem;letter-spacing:.14em;color:var(--ink2)}
+.top .menu{background:none;border:0;color:var(--ink);font-family:var(--font);font-size:.76rem;
+  letter-spacing:.12em;cursor:pointer;padding:6px 0 6px 12px;font-weight:400}
+.top .menu:hover{color:var(--acc)}
+/* 设置面板 */
+.panel{position:fixed;top:60px;right:28px;z-index:9;width:200px;background:var(--glass);
+  border:1px solid var(--hair);border-radius:14px;backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);padding:8px;display:none}
+.panel.show{display:block}
+.panel button{display:block;width:100%;background:none;border:0;color:var(--ink);font-family:var(--font);
+  font-size:.82rem;text-align:left;padding:10px 12px;border-radius:9px;cursor:pointer}
+.panel button:hover{background:var(--glass-b);color:var(--acc)}
+.panel hr{border:0;border-top:1px solid var(--hair);margin:4px 8px}
 
-section{padding:44px 0;border-bottom:1px solid var(--line)}
-section:last-of-type{border-bottom:none}
-.sec-h{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
-.sec-h .idx{font-family:var(--mono);font-size:12.5px;color:var(--gold);letter-spacing:.1em}
-h2{font-size:22px}
-.sec-sub{color:var(--dim);font-size:14.5px;margin:0 0 22px;max-width:720px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+/* 视图 */
+main{height:100vh;padding:74px 0 78px}
+.view{display:none;height:100%;overflow-y:auto;padding:8px 24px 24px}
+.view.on{display:flex;flex-direction:column}
+.center{width:100%;max-width:560px;margin:auto;padding:10px 0 24px}
+.eyebrow{font-size:.72rem;font-weight:400;letter-spacing:.24em;color:var(--acc2);margin-bottom:20px;text-align:center}
+.line{font-size:25px;font-weight:300;letter-spacing:.03em;margin-bottom:26px;line-height:1.5;text-align:center}
+.line em{font-style:normal;color:var(--acc)}
 
-.drop{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;
-  background:var(--panel);cursor:pointer;transition:.15s}
-.drop:hover,.drop.over{border-color:var(--gold);background:var(--panel2)}
-.btn{display:inline-block;padding:9px 18px;border:1px solid var(--line);border-radius:8px;
-  background:var(--panel2);color:var(--ink);font:15px/1.4 var(--kai);cursor:pointer;
-  text-decoration:none}
-.btn:hover{border-color:var(--gold)}
-.btn.primary{background:var(--gold);border-color:var(--gold);color:#1a1400;font-weight:600}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
-.status{font-size:13px;color:var(--dim);margin-top:10px;min-height:20px}
+/* ===== 四种骨架：每个界面一种排版，不再千篇一律 ===== */
+/* 今日：中央单列 + 巨型数字（Z 型） */
+.skeleton-today .center{max-width:600px}
+.today-num{font-size:clamp(64px,13vw,120px);font-weight:200;line-height:1;color:var(--acc);
+  letter-spacing:-.04em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.today-num small{font-size:.17em;letter-spacing:.13em;color:var(--ink2);display:block;font-weight:400;margin-top:8px}
+.today-rule{width:44px;height:1px;background:var(--acc);margin:0 auto 22px}
 
-.heat{width:100%;border-collapse:separate;border-spacing:4px;font-size:13px}
-.heat th{font-weight:500;color:var(--dim);font-size:12px;text-align:center;padding:4px}
-.heat th.rowh{text-align:right;padding-right:10px;white-space:nowrap}
-.heat td{border-radius:6px;text-align:center;padding:9px 4px;font-family:var(--mono);
-  font-size:12.5px;color:#0d1219;font-weight:600}
-.heat td .lbl{display:block;font-family:var(--kai);font-size:10.5px;font-weight:400;
-  opacity:.85;margin-top:1px}
+/* 复习：左主区 + 右侧竖排类别栏（不对称分栏 2fr/1fr） */
+.skeleton-review .layout{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:36px;
+  width:100%;max-width:900px;margin:auto;align-items:start;padding:6px 0}
+.skeleton-review .stage{min-width:0}
+.skeleton-review .rail{border-left:1px solid var(--hair);padding-left:22px;position:sticky;top:0}
+.skeleton-review .rail .rl{font-size:.7rem;font-weight:400;letter-spacing:.16em;color:var(--acc2);margin-bottom:14px}
+.skeleton-review .rail .cat-desc{font-size:.7rem;line-height:1.55;color:var(--ink2);margin:-6px 0 14px}
+.skeleton-review .rail .cat-desc small{display:block;margin-top:3px;font-size:.6rem;font-style:italic;color:var(--acc)}
+.skeleton-review .rail .chip{display:block;width:100%;text-align:left;margin-bottom:8px;border-radius:10px}
+.skeleton-review .rail .meta{margin-top:22px;padding-top:16px;border-top:1px solid var(--hair)}
+.skeleton-review .rail .meta .k{font-size:.7rem;letter-spacing:.08em;color:var(--ink2)}
+.skeleton-review .rail .meta .v{font-size:1.5rem;color:var(--acc);font-weight:300;font-variant-numeric:tabular-nums;margin-top:4px}
+.skeleton-review .eyebrow,.skeleton-review .line{text-align:left}
+.skeleton-review .q,.skeleton-review .good,.skeleton-review .why,.skeleton-review .rx{text-align:left}
+.skeleton-review .answer-row,.skeleton-review .choices{justify-content:flex-start}
+.skeleton-review .sub{text-align:left}
 
-.rx{background:var(--panel);border:1px solid var(--line);border-radius:12px;
-  padding:0;margin-bottom:14px;overflow:hidden}
-.rx-h{display:flex;align-items:center;gap:12px;padding:16px 20px;cursor:pointer;
-  border-bottom:1px solid transparent}
-.rx.open .rx-h{border-bottom-color:var(--line)}
-.rx-h .name{font-size:17px;flex:1}
-.rx-h .risk{font-family:var(--mono);font-size:14px;color:var(--bad)}
-.rx-b{padding:0 20px 20px;display:none}
-.rx.open .rx-b{display:block}
-.rx-step{font-size:14px;color:var(--dim);margin:12px 0 6px}
-.rx-task{background:var(--panel2);border-radius:8px;padding:14px 16px;font-size:15px;
-  line-height:1.7}
-.reveal{margin-top:12px}
-.reveal-btn{font-size:13px;color:var(--gold2);cursor:pointer;user-select:none}
-.reveal-body{display:none;margin-top:10px;background:#0f1620;border:1px solid var(--line);
-  border-radius:8px;padding:14px 16px;font-size:14px;line-height:1.8}
-.reveal.open .reveal-body{display:block}
-.grade{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.grade button{flex:1;min-width:78px;padding:9px 6px;border:1px solid var(--line);
-  border-radius:8px;background:var(--panel2);color:var(--ink);font:14px var(--kai);cursor:pointer}
-.grade button:hover{border-color:var(--gold)}
-.grade button .sub{display:block;font-size:11px;color:var(--dim);margin-top:2px}
-.grade-done{font-size:13.5px;color:var(--good);margin-top:12px;display:none}
-.grade-done.on{display:block}
+/* 数据：顶部 KPI 行 + 左主图 + 右辅图（非对称 2fr/1fr） */
+.skeleton-data .layout{width:100%;max-width:920px;margin:auto;padding:6px 0}
+.skeleton-data .eyebrow,.skeleton-data .line{text-align:left}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--hair);
+  border:1px solid var(--hair);border-radius:12px;overflow:hidden;margin:0 0 26px}
+.kpi{background:var(--paper);padding:16px 14px}
+.kpi .k{font-size:.68rem;font-weight:400;letter-spacing:.09em;color:var(--ink2)}
+.kpi .v{font-size:clamp(22px,3.4vw,32px);font-weight:300;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:6px;line-height:1}
+.kpi .v em{font-style:normal;color:var(--acc)}
+.data-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:30px;align-items:start}
+.data-grid .sec-t{font-size:.7rem;font-weight:400;letter-spacing:.14em;color:var(--acc2);margin-bottom:14px}
+.skeleton-data .bars{margin-top:0}
+.skeleton-data .curve{margin-top:30px}
+.skeleton-data .check{margin-top:26px;padding-top:20px;border-top:1px solid var(--hair)}
+.skeleton-data .streak,.skeleton-data .days,.skeleton-data .choices{text-align:left}
+.skeleton-data .days{justify-content:flex-start}
 
-table.data{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
-table.data th,table.data td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
-table.data th{color:var(--dim);font-weight:500;font-size:12.5px}
-table.data td.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
-table.data tr.hi td{background:rgba(201,162,39,.08)}
-.neg{color:var(--bad)} .pos{color:var(--good)}
+/* 我的：单栏账户主区（F 型，重要信息左上） */
+.skeleton-me .layout{width:100%;max-width:560px;margin:auto;padding:6px 0}
+.skeleton-me .eyebrow,.skeleton-me .line{text-align:left}
+.skeleton-me .acct{margin-top:6px}
+.skeleton-me .acct-note{text-align:left}
 
-svg{display:block;width:100%;height:auto;overflow:visible}
-.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--dim);margin-top:10px}
-.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;
-  vertical-align:middle}
+@media(max-width:720px){
+  .skeleton-review .layout{grid-template-columns:1fr;gap:20px}
+  .skeleton-review .rail{border-left:0;border-top:1px solid var(--hair);padding-left:0;padding-top:14px;position:static}
+  .skeleton-review .rail .chip{display:inline-block;width:auto;margin:0 8px 8px 0}
+  .skeleton-review .rail .meta{margin-top:14px}
+  .data-grid{grid-template-columns:1fr;gap:24px}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .skeleton-me .layout{gap:28px}
+}
 
-details{border:1px solid var(--line);border-radius:10px;padding:0;margin:12px 0;
-  background:var(--panel)}
-details summary{padding:14px 18px;cursor:pointer;font-size:15px;color:var(--ink);list-style:none}
-details summary::-webkit-details-marker{display:none}
-details summary::before{content:'▸ ';color:var(--gold)}
-details[open] summary::before{content:'▾ '}
-details .dbody{padding:0 18px 18px;font-size:14px;color:var(--dim);line-height:1.85}
-details .dbody b{color:var(--ink)}
+/* 半透明横栏 */
+.bar{background:var(--glass);border:1px solid var(--hair);backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);border-radius:14px;padding:11px 16px;
+  display:flex;align-items:center;gap:12px;text-align:left;transition:background .5s,border-color .5s}
+.bar input,.bar textarea{flex:1;background:transparent;border:0;outline:none;color:var(--ink);
+  font-family:var(--font);font-size:.92rem;font-weight:300;resize:none;line-height:1.6}
+.bar input::placeholder,.bar textarea::placeholder{color:var(--ink2);font-weight:300}
+.bar .go{background:none;border:0;color:var(--acc);font-family:var(--font);font-size:.86rem;
+  cursor:pointer;white-space:nowrap;padding:4px 8px}
+.bar .go:hover{opacity:.7}
+.bar .stat{flex:1;font-size:.84rem;color:var(--ink2);font-weight:300}
 
-.foot{padding-top:34px;font-size:13px;color:var(--dim);line-height:1.9}
-.mono{font-family:var(--mono)}
-.pill{display:inline-block;font-size:11.5px;padding:2px 9px;border-radius:20px;
-  background:var(--panel2);border:1px solid var(--line);color:var(--dim);margin-right:6px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* 小动作 */
+.choices{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.chip{background:var(--glass);border:1px solid var(--hair);border-radius:20px;padding:5px 15px;
+  font-size:.74rem;color:var(--ink2);cursor:pointer;transition:.3s;font-family:var(--font)}
+.chip:hover,.chip.on{border-color:var(--acc);color:var(--acc)}
+.sub{font-size:.78rem;color:var(--ink2);text-align:center;line-height:1.8;margin-top:14px}
+
+/* 搜索结果 */
+.results{margin-top:16px}
+.res{padding:12px 4px;border-bottom:1px solid var(--hair);cursor:pointer;text-align:left}
+.res .b{font-size:.84rem;color:var(--ink);line-height:1.6}
+.res .g{font-size:.78rem;color:var(--acc);line-height:1.6;margin-top:3px}
+.res .t{font-size:.72rem;color:var(--ink2);letter-spacing:.04em;margin-top:4px}
+
+/* 翻卡 */
+.q{font-size:1.05rem;line-height:1.7;margin:22px 0;color:var(--ink);font-weight:300;text-align:center}
+.q.prompt{font-size:1.35rem;color:var(--ink);font-family:var(--font);letter-spacing:.01em;
+  max-width:640px;margin:26px auto;padding:6px 4px}
+#fillBar{margin-top:16px}
+#fillBar textarea{width:100%;min-height:76px;resize:vertical}
+.answer-row{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.mini{background:none;border:1px solid var(--hair);border-radius:16px;padding:5px 15px;
+  font-size:.72rem;color:var(--ink2);cursor:pointer;font-family:var(--font)}
+.mini:hover{border-color:var(--acc);color:var(--acc)}
+.reveal{margin-top:18px;opacity:0;max-height:0;overflow:hidden;transition:opacity .5s,max-height .5s}
+.reveal.show{opacity:1;max-height:620px}
+.compare{margin-bottom:16px}
+.compare .lbl{font-size:.68rem;font-weight:400;letter-spacing:.12em;color:var(--acc2);margin-bottom:5px;text-align:left}
+.mine{font-size:.92rem;color:var(--ink2);line-height:1.7;text-align:left;padding:8px 12px;
+  border-left:2px solid var(--hair);margin-bottom:14px;word-break:break-word}
+.mine em{font-style:normal;color:var(--acc);border-bottom:1px solid var(--acc)}
+.mine del{color:#b9786a;text-decoration:line-through;text-decoration-color:#b9786a}
+.good{font-size:1.02rem;color:var(--acc);line-height:1.7;margin-bottom:8px;text-align:left}
+.why{font-size:.8rem;color:var(--ink2);line-height:1.8;margin-bottom:14px;text-align:center}
+.rx{font-size:.78rem;color:var(--ink);line-height:1.7;text-align:center;border-top:1px solid var(--hair);
+  padding-top:12px;margin-bottom:16px}
+.rx b{color:var(--acc);font-weight:400}
+.rate{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.rate button{background:var(--glass);border:1px solid var(--hair);border-radius:12px;
+  padding:7px 14px;color:var(--ink);font-family:var(--font);font-size:.78rem;cursor:pointer;transition:.3s}
+.rate button:hover{border-color:var(--acc);color:var(--acc)}
+.rate button small{display:block;color:var(--ink2);font-size:.62rem;margin-top:2px}
+.note{font-size:.7rem;color:var(--acc);margin-top:14px;min-height:1em;text-align:center}
+/* 专注计时 */
+.focus{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:20px;font-size:.78rem;color:var(--ink2)}
+.focus .clock{font-variant-numeric:tabular-nums;color:var(--ink);font-size:.9rem}
+
+/* 体检条 */
+.bars{width:100%;display:flex;flex-direction:column;gap:13px;margin-top:8px}
+.brow{display:grid;grid-template-columns:78px 1fr 44px;align-items:center;gap:12px;text-align:left}
+.brow .lb{font-size:.76rem;color:var(--ink2);text-align:right}
+.track{height:3px;background:var(--glass-b);border-radius:2px;overflow:hidden}
+.fill{height:100%;background:var(--acc);width:0;transition:width .6s ease}
+.brow .vl{font-size:.74rem;color:var(--ink);font-variant-numeric:tabular-nums}
+/* 成长曲线 */
+.curve{margin-top:26px}
+.curve svg{width:100%;height:96px;display:block}
+.curve .lb{font-size:.72rem;color:var(--ink2);letter-spacing:.12em;text-align:center;margin-bottom:8px}
+/* 打卡 */
+.check{margin-top:26px;text-align:center}
+.check .streak{font-size:.9rem;color:var(--ink)}
+.check .streak b{color:var(--acc);font-weight:400;font-size:1.3rem}
+.check .days{display:flex;gap:8px;justify-content:center;margin:14px 0}
+.check .day{width:22px;height:22px;border:1px solid var(--hair);border-radius:50%;display:flex;
+  align-items:center;justify-content:center;font-size:.6rem;color:var(--ink2)}
+.check .day.got{border-color:var(--acc);color:var(--acc)}
+
+/* 我的 / 账号 */
+.acct{display:flex;flex-direction:column;gap:2px}
+.acct .row{display:flex;justify-content:space-between;align-items:center;padding:14px 2px;border-bottom:1px solid var(--hair)}
+.acct .row .k{font-size:.84rem;color:var(--ink2)}
+.acct .row .v{font-size:.86rem;color:var(--acc)}
+.acct .facts{margin-top:22px}
+.acct .fact{padding:12px 0;border-bottom:1px solid var(--hair);font-size:.84rem;color:var(--ink);line-height:1.7}
+.acct .fact small{display:block;color:var(--ink2);font-size:.74rem;margin-top:2px}
+
+/* 底部导航 */
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:5;height:62px;display:flex;justify-content:space-around;
+  align-items:center;border-top:1px solid var(--hair);background:var(--paper);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.nav button{background:none;border:0;font-family:var(--font);font-size:.72rem;color:var(--ink2);
+  cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:56px;letter-spacing:.05em;font-weight:400}
+.nav button .ic{width:20px;height:20px;display:block;line-height:0}
+.nav button .ic svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:1.5;
+  stroke-linecap:round;stroke-linejoin:round}
+.nav button.on{color:var(--acc2);font-weight:400}
+@media(max-width:560px){.line{font-size:22px}.q{font-size:.98rem}.top{padding:0 20px}.panel{right:18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
+<canvas id="sea"></canvas>
 
-<div class="hero">
-  <div class="eyebrow">遗忘体检 · Forgetting Checkup</div>
-  <h1>哪类错误快忘了，什么时候该救</h1>
-  <p class="lede">上传你的复习日志，或者直接看这 12,329 条样例。所有指标在浏览器里现算，
-  不是预置的结论。</p>
-
-  <div class="metrics" id="metrics"></div>
-
-  <div class="row" style="margin-top:22px">
-    <button class="btn primary" id="useSample">用样例数据（12,329 条）</button>
-    <button class="btn" id="pickFile">上传自己的日志</button>
-    <a class="btn" href="assets/sample_revlog.csv" download>下载样例 CSV</a>
-  </div>
-  <div class="status" id="status"></div>
+<div class="top">
+  <button class="menu" id="menuBtn" onclick="toggleMenu()"><!--pnid:2oSDBhDFaCr8nXZc7ZTc5s-->设置 ☰</button>
+</div>
+<div class="panel" id="panel">
+  <button onclick="toggleTheme()"><!--pnid:CRqkLHzpMxZ6oTSKPt24tH-->day / night</button>
+  <hr>
+  <button onclick="clearData()"><!--pnid:fvQs6gQU4XgPYRsADaBkzY-->clear records</button>
+  <button onclick="closeMenu()"><!--pnid:o8L3pE7Xxbb9xhf8HZpzEl-->close</button>
 </div>
 
-<section id="checkup">
-  <div class="sec-h"><span class="idx">01</span><h2>体检：哪一类在拖后腿</h2></div>
-  <p class="sec-sub" id="heatSub">按「练到 20 次以上、历史正确率还在 80% 以上时仍会忘的比例」排序。
-  颜色只是辅助，每一格都写了数字和文字判定。上传日志后这里换成你的数据。</p>
-  <div id="heat"></div>
+<main>
+  <!--pnid:dH6NAG2hmr2YKfxm47Fh4n--><!-- 今日：中央单列 + 巨型数字 -->
+  <div class="view on skeleton-today" id="v0">
+    <div class="center">
+      <div class="eyebrow"><!--pnid:yraNIHGqTsbV8PXE6EbTUu-->TODAY</div>
+      <div class="line"><!--pnid:QJwXlKe7I9QLj35J8rTs8b-->今天，从<em><!--pnid:21HGkF1jAcPTOis95QVlrm-->这几句</em><!--pnid:5YpBZl2vQ5wKL0qK2824CS-->开始。</div>
+      <div class="today-num" id="todayNum"><!--pnid:nPN9L80DTZ5aieBs2BnSgh-->—<small><!--pnid:RoUPlKmm03A559MNL0exqF-->LINES TO SAVE TODAY</small></div>
+      <div class="today-rule"></div>
+      <div class="bar">
+        <span class="stat" id="todayStat"><!--pnid:2wxEgDmkpaFXj6DHDbvcwl-->picking today's lines…</span>
+        <button class="go" onclick="go(1)"><!--pnid:piQQuqwRGsSwvsxvfzTCer-->开始 →</button>
+      </div>
+      <div class="bar" style="margin-top:14px">
+        <input autocomplete="off" id="search" oninput="doSearch()" placeholder="Search Phrase">
+      </div>
+      <div class="results" id="results"></div>
+      <div class="sub" id="rxHint"></div>
+      <div class="choices"><span class="chip" onclick="go(2)"><!--pnid:ycZA42RC3sGvohB7Diz5Wn-->看体检</span></div>
+    </div>
+  </div>
+
+  <!--pnid:G9MiPN8WVbHQT60WlExFXt--><!-- 复习：左主区 + 右侧类别栏（不对称分栏） -->
+  <div class="view skeleton-review" id="v1">
+    <div class="layout">
+      <div class="stage">
+        <div class="eyebrow" id="idx"><!--pnid:Ct8zV5dcHSdSK0qz6PKzEe-->01 / 12</div>
+        <div class="line" id="phaseLine"><!--pnid:fx9prQ2vQvRvpdsouiBAKW-->这句，<em><!--pnid:U9w3FhrCO0CJeNRfE3Fn2V-->用英文怎么说</em><!--pnid:cm5Vho7Si8cVC5mYrh4L2B-->？</div>
+        <div class="q prompt" id="q"></div>
+        <div class="bar" id="fillBar"><textarea id="my" placeholder="write the whole line in English…" rows="3"></textarea></div>
+        <div class="answer-row">
+          <span class="mini" id="mainBtn" onclick="phaseAction()"><!--pnid:HGyCuIwEZvXGHMkzIqQ4r0-->写好了，对照 →</span>
+          <span class="mini" onclick="next()"><!--pnid:SZNQECLOOSBKDCnwOaUSd3-->换一句</span>
+          <span class="mini" id="focusBtn" onclick="focusToggle()"><!--pnid:pYFLuHsOEhW5uCnsXGhyCQ-->focus 25:00</span>
+        </div>
+        <div class="focus" id="focusBox" style="display:none"><span class="clock" id="clock"><!--pnid:xHxCsvtSAnVRFtYwA4Z0uw-->25:00</span><span id="focusState"><!--pnid:k7qaG5LLOc57B5LJXOAsQX-->take your time</span></div>
+        <div class="reveal" id="reveal">
+          <div class="compare">
+            <div class="lbl"><!--pnid:EVOf5Ohprus7uxRre2l1bf-->YOU WROTE</div>
+            <div class="mine" id="mine"></div>
+            <div class="lbl"><!--pnid:OlMAteENHRRd1Rxl2bHJbd-->NATURAL VERSION</div>
+            <div class="good" id="good"></div>
+          </div>
+          <div class="why" id="why"></div>
+          <div class="rx" id="rx"></div>
+          <div class="rate">
+            <button onclick="rate(0)"><!--pnid:MP3nveH9Fyk4mnyrrdHaqV-->再次<small><!--pnid:lkllG8pBSxbIZwBcfSZA4s-->10 分钟</small></button>
+            <button onclick="rate(1)"><!--pnid:0JA2KM8MJd43S39AvAapl7-->困难<small><!--pnid:noDXb8bWyz4ftipsFEXoHT-->1 天</small></button>
+            <button onclick="rate(2)"><!--pnid:wDE2CJkCqBYkkvKYjMDEuh-->良好<small><!--pnid:UasUxauMXwgBCPMPB7HX27-->3 天</small></button>
+            <button onclick="rate(3)"><!--pnid:anDb9IYLaCPg6RZsx2xjY6-->简单<small><!--pnid:KznqiAQYieLiLjD2Z55bRd-->7 天</small></button>
+          </div>
+          <div class="note" id="note"></div>
+        </div>
+      </div>
+      <div class="rail">
+        <div class="rl"><!--pnid:RV0ZHv59AnlSDpCV4amgwi-->CATEGORY</div>
+        <div class="cat-desc"><!--pnid:PtVeO6CHifHrAkQ6j5t2ei-->你常错的地方，归成了这几类。挑一类，今天就练它。<small><!--pnid:bXQRp4BNuEVe6C2kHjLbR9-->pick one, drill one</small></div>
+        <div id="cats"></div>
+        <div class="meta">
+          <div class="k"><!--pnid:fbPeHfhqF4ecSQ3AtHlPQa-->THIS WEEK</div>
+          <div class="v" id="railCount"><!--pnid:4UQbHkDm74OWKTEVPyygxG-->0</div>
+          <div class="k" style="margin-top:8px"><!--pnid:OF1j8MzDUzzNMZWz9g11Lm-->reviews logged</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!--pnid:tf8ja2RQCqtXbnT0p9yvQ0--><!-- 数据：顶部 KPI 行 + 左主图 + 右辅图 -->
+  <div class="view skeleton-data" id="v2">
+    <div class="layout">
+      <div class="eyebrow"><!--pnid:oDyaIYEftIcRDIDbX3DQR6-->RESULT</div>
+      <div class="line"><!--pnid:aaQiBNSalCVcFz0cCZ8sm3-->最薄弱的是这<em><!--pnid:u3jqPAWPrjuVocBHpxL0sX-->一类</em><!--pnid:We7CyCRT7bowZwLKbJess3-->。</div>
+      <div class="kpis">
+        <div class="kpi"><div class="k"><!--pnid:Mh0TKBPUJm5IJM3iraRB8l-->REVIEWS</div><div class="v" id="kpiReviews"><!--pnid:B2yg4rFgm7BGKUbFI4WBPl-->0</div></div>
+        <div class="kpi"><div class="k"><!--pnid:7nH9FJXVn8MwNA1BPuuhEC-->DUE TODAY</div><div class="v" id="kpiDue"><!--pnid:L3sSLXWZxZZqkuDW98g2tJ-->0</div></div>
+        <div class="kpi"><div class="k"><!--pnid:1vc0WFqNTH0ttko78eL889-->MASTERY</div><div class="v"><em id="kpiMastery"><!--pnid:zX6cOVFP8KWQuaUFJiRAoU-->—</em></div></div>
+        <div class="kpi"><div class="k"><!--pnid:xr0SaIe13OVXDkkEmSdrum-->STREAK</div><div class="v" id="kpiStreak"><!--pnid:hx5xWm1Zm4spi7nEWhTMSH-->0<small style="font-size:.4em; color:var(--ink2)"><!--pnid:1uo6HmIc0D5LU0gTjCPiOF--> d</small></div></div>
+      </div>
+      <div class="data-grid">
+        <div>
+          <div class="sec-t"><!--pnid:Pu8Tt7uQb4wheqx80AAlAl-->RECOVERY RISK BY TYPE</div>
+          <div class="bars" id="bars"></div>
+          <div class="curve">
+            <div class="lb" id="curveLb"><!--pnid:7P6rjYAeVsuM4tdRqqugBJ-->mastery · last 7 days</div>
+            <svg id="curveSvg" preserveAspectRatio="none" viewBox="0 0 320 110">
+              <line stroke="var(--hair)" stroke-width="1" x1="0" x2="320" y1="16" y2="16"/>
+              <line stroke="var(--hair)" stroke-width="1" x1="0" x2="320" y1="88" y2="88"/>
+              <line stroke="var(--hair)" stroke-width="1" x1="0" x2="0" y1="88" y2="84"/>
+              <line stroke="var(--hair)" stroke-width="1" x1="160" x2="160" y1="88" y2="84"/>
+              <line stroke="var(--hair)" stroke-width="1" x1="320" x2="320" y1="88" y2="84"/>
+              <text fill="var(--ink2)" font-family="serif" font-size="11" x="0" y="104"><!--pnid:yewmbNAQbdVUX8QyItNvxp-->6d ago</text>
+              <text fill="var(--ink2)" font-family="serif" font-size="11" text-anchor="middle" x="160" y="104"><!--pnid:CrYrcf0oajnbXW2Wdbb6lI-->3d ago</text>
+              <text fill="var(--ink2)" font-family="serif" font-size="11" text-anchor="end" x="320" y="104"><!--pnid:gWUyLh6hQMZpHz3jmf1rDr-->today</text>
+              <polyline fill="none" id="cline" points stroke="var(--acc2)" stroke-width="2"/>
+            </svg>
+          </div>
+        </div>
+        <div>
+          <div class="sec-t"><!--pnid:xM23G5GVZj6kVSv0PJYPiB-->CONSISTENCY</div>
+          <div class="check">
+            <div class="streak"><b id="streakN"><!--pnid:MqfzhzhFwNHxUDXTZbTKQJ-->0</b><!--pnid:cTbXJlTp402hFYvIG24tLS--> day streak</div>
+            <div class="days" id="checkDays"></div>
+            <div class="choices"><span class="chip" id="checkBtn" onclick="checkIn()"><!--pnid:JwAxrXD9oYwa5mboH1waEg-->check in</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  
+<section class="ev">
+  <h2>这些数字从哪来</h2>
+  <p class="evsub">下面全部是自己在 12,854,226 条真实复习日志上跑出来的，不是引用论文。
+  标「论文值」的那一列才是文献数字，两者不混。</p>
+
+  <div class="evcard">
+    <h3>一句话结论</h3>
+    <p>用四种衰减函数拟合「间隔 → 保留率」，<b>最优解是一条水平线</b>（加权 RMSE 0.0104，
+    艾宾浩斯曲线 0.7673，差 20 倍）。聚合层面看到的间隔效应主要来自混杂——
+    系统把没记牢的排得更密。同一张卡片内部配对 169 万对，间隔拉长 50 倍只掉
+    <b>1.28 个百分点</b>；按熟练度分层后，层与层之间差 <b>10.2 个百分点</b>。</p>
+    <p class="evnote">所以这个 App 的复习排序不是「隔了多久」，而是「这一条练到什么程度了」。</p>
+  </div>
+
+  <div class="evcard">
+    <h3>五层模型，逐层对照</h3>
+    <table class="evtable">
+      <thead><tr><th>层级</th><th class="num">全局 AUC</th><th class="num">用户内 AUC</th></tr></thead>
+      <tbody><tr><td>层 0 · 永远预测不会忘</td><td class="num">0.5</td><td class="num">0.5</td></tr><tr><td>层 1 · 逻辑回归（间隔+次数+历史正确率）</td><td class="num">0.5446</td><td class="num">0.5103</td></tr><tr><td>层 2 · 题目身份 + 近期性</td><td class="num">0.6264</td><td class="num">0.5996</td></tr><tr><td>层 3 · 加时间窗 24h/7d/30d</td><td class="num">0.6263</td><td class="num">0.5996</td></tr><tr><td>层 4 · AKT 单调注意力</td><td class="num">0.7027</td><td class="num">0.6062</td></tr></tbody>
+    </table>
+    <p class="evnote">层 1 只给「间隔 + 次数 + 历史正确率」时 AUC 0.5446，几乎分辨不出谁会忘。
+    层 3 的时间窗（24h/7d/30d）增量是 −0.0001，等于零。</p>
+  </div>
+
+  <div class="evcard">
+    <h3>半衰期回归（HLR）连平凡基线都打不过</h3>
+    <table class="evtable">
+      <thead><tr><th>模型</th><th class="num">MAE</th><th class="num">相对常数</th>
+      <th class="num">论文值</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="evnote">HLR 比「永远输出均值 0.8966」还差 0.0004。这不是实现错误：
+    这份日志里回忆率几乎不随任何变量变化，任何曲线都学不到东西。
+    <br>踩坑记录：<code>session_seen / session_correct</code> 与 <code>p_recall</code>
+    的相关系数是 1.0（定义恒等），当特征用会把 MAE 压到 0.045——那是泄漏，已剔除。</p>
+  </div>
+
+  <div class="evcard">
+    <h3>注意力：精度与可解释性的四档取舍</h3>
+    <table class="evtable">
+      <thead><tr><th>档位</th><th class="num">decay</th><th class="num">全局 AUC</th>
+      <th class="num">用户内 AUC</th><th class="num">同知识点倍数</th></tr></thead>
+      <tbody><tr><td>解释优先</td><td class="num">0.0</td><td class="num">0.7411</td><td class="num">0.6256</td><td class="num good">4.827×</td></tr><tr><td>平衡</td><td class="num">0.3</td><td class="num">0.7509</td><td class="num">0.641</td><td class="num good">2.763×</td></tr><tr><td>偏精度</td><td class="num">0.6</td><td class="num">0.759</td><td class="num">0.6718</td><td class="num good">1.38×</td></tr><tr><td>精度优先</td><td class="num">1.0</td><td class="num">0.7607</td><td class="num">0.6821</td><td class="num bad">0.519×</td></tr></tbody>
+    </table>
+    <p class="evnote">「同知识点倍数」= 注意力落在「这条内容自己的历史」上的份额 ÷ 完全均匀时应得份额。
+    1.0 是不偏不倚。想让它更能说清为什么，就调小 decay；想让它更准，就调大。</p>
+  </div>
+
+  <div class="evcard">
+    <h3>三张失败分析表</h3>
+    <table class="evtable">
+      <thead><tr><th>① 用户活跃度</th><th class="num">样本</th><th class="num">AUC</th>
+      <th class="num">相对整体</th></tr></thead>
+      <tbody><tr><td>低频（测试集内 <30 次）</td><td class="num">52,818</td><td class="num">0.7509</td><td class="num good">+0.0476</td></tr><tr><td>中频（30–100 次）</td><td class="num">183,077</td><td class="num">0.7207</td><td class="num good">+0.0173</td></tr><tr><td>高频（100–300 次）</td><td class="num">323,145</td><td class="num">0.7</td><td class="num bad">-0.0033</td></tr><tr><td>超高频（>300 次）</td><td class="num">418,371</td><td class="num">0.6913</td><td class="num bad">-0.0120</td></tr></tbody>
+    </table>
+    <p class="evnote">低频用户反而更好预测（0.7509 对 0.6913）。<br>
+    <b>② 答错召回</b>：真实遗忘占 8.3%，
+    给模型同样多的预算，recall 只有 <b>23.6%</b>
+    （随机 8.3%）——比瞎猜好 2.8 倍，但四分之三抓不到。<br>
+    <b>③ 顺序扰动</b>：打乱序列顺序后 AUC 从 0.7033 掉到
+    0.6927，说明模型确实在用时间顺序。</p>
+  </div>
+
+  <div class="evcard">
+    <h3>数据口径</h3>
+    <p class="evsub2">Duolingo <code>learning_traces.13m</code>（Settles &amp; Meeder 2016，MIT 开源），
+    12,854,226 行 / 115,222 用户。清洗后 8,446,006 行。按 <code>user_id</code> 切分，
+    训练 82,182 用户 / 测试 20,533 用户，不是随机切行。
+    一次复习 <code>p_recall=1</code> 记为记住、<code>=0</code> 记为遗忘，中间态约 7% 剔除。
+    所有保留率都是「被安排复习时答对的比例」，不是「不复习会忘多少」——
+    这份数据没有不复习的对照组。</p>
+  </div>
 </section>
 
-<section id="rx">
-  <div class="sec-h"><span class="idx">02</span><h2>处方：今天练什么，怎么练</h2></div>
-  <p class="sec-sub">每张卡先遮住答案，自己改一遍再看对照。自评分会算出下次该隔几天。</p>
-  <div id="rxs"></div>
-</section>
+<style>
+.ev h2{font-size:20px;margin:26px 0 6px}
+.evsub,.evsub2{font-size:13px;opacity:.72;line-height:1.8;margin:0 0 14px}
+.evcard{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);
+  border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.evcard h3{font-size:15.5px;margin:0 0 8px}
+.evcard p{margin:0 0 8px;font-size:14px;line-height:1.85}
+.evnote{font-size:12.5px;opacity:.7;line-height:1.85;margin:10px 0 0!important}
+.evtable{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 0}
+.evtable th,.evtable td{padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.08);
+  text-align:left}
+.evtable th{font-weight:500;font-size:12px;opacity:.65}
+.evtable td.num,.evtable th.num{text-align:right;font-variant-numeric:tabular-nums}
+.evtable .good{color:#4a9d5f}.evtable .bad{color:#c4483c}.evtable .dim{opacity:.55}
+.evtable code{font-size:12px}
+</style>
+</div>
 
-<section id="evidence">
-  <div class="sec-h"><span class="idx">03</span><h2>凭什么信它</h2></div>
-  <p class="sec-sub">五层模型逐层对照、半衰期回归、三张失败分析表、注意力权重的实际效用。
-  这一节的目的不是证明模型好，而是把它的边界摊开。</p>
-  <div id="ev"></div>
-</section>
+  <!--pnid:oO6QcTRWuYFBbfncRYohqK--><!-- 我的：左账户主区 + 右侧特性卡 -->
+  <div class="view skeleton-me" id="v3">
+    <div class="layout">
+      <div>
+        <div class="eyebrow"><!--pnid:Aqsgvjbfsa49wdX9jd3UAU-->ME</div>
+        <div class="line"><!--pnid:WsjaWYhhVam5VExB6zJGAN-->存下来的，<em><!--pnid:AexBwmvAmNyFtmE4vpjByG-->都在这里</em><!--pnid:9jjOIcJ01hm5dOz6PlGR0z-->。</div>
+        <div class="acct">
+          <div class="row"><span class="k"><!--pnid:7Iem6iYSceiI0IKcJOQgyk-->on this device</span><span class="v" id="recCount"><!--pnid:Y9pEvctTnqKauOiLsb1BYz-->0 条</span></div>
+          <div class="row"><span class="k"><!--pnid:xxkAaCzsGlsawzyFCAhWyd-->account</span><span class="v" id="acctState"><!--pnid:ASwLgMdUehvAnI16LxkPTU-->未登录</span></div>
+        </div>
+        <div class="bar" id="loginBar" style="margin-top:18px">
+          <input id="loginName" placeholder="a name to start">
+          <button class="go" onclick="login()"><!--pnid:sUsavdUhxMVUGdus6FtUit-->sign in →</button>
+        </div>
+        <div class="sub acct-note" id="acctNote"><!--pnid:UQujw5Mnfq0K3yZo5YvKbx-->kept on this device for now.</div>
+      </div>
+    </div>
+  </div>
+</main>
 
-<section id="about">
-  <div class="sec-h"><span class="idx">04</span><h2>数据与口径</h2></div>
-  <div id="aboutBody"></div>
-</section>
-
+<div class="nav">
+  <button class="on" onclick="go(0)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></span><!--pnid:Uk5F3WKVF3eP4jPGV0j1k0-->今日</button>
+  <button onclick="go(1)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 16l9-9 3 3-9 9H6v-3z"/></svg></span><!--pnid:FTL5OGs8pxw04C7MC3MYzE-->复习</button>
+  <button onclick="go(2)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-5"/><path d="M13 16V7"/><path d="M18 16v-8"/></svg></span><!--pnid:oSmAXVqMHg5qdbXGpf88vg-->数据</button>
+  <button onclick="go(3)"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/></svg></span><!--pnid:JTKF8WwST5vXVlv0xFbf1v-->我的</button>
 </div>
 
 <script>
-var F = {"meta": {"rows": 12329, "users": 3682, "items": 1774, "groups": 4127, "overall_correct_rate": 0.9146, "note": "从 Duolingo 8,446,006 条复习记录中按「整张卡片」按自然比例抽样，稀有熟练度层补到 60 组下限，id 已重新编号。必须整组抽：按记录抽会让每组只剩 1 条，算不出留一法熟练度。因为补了稀有层，样例里低熟练度的比例比真实数据高，所以样例的绝对降幅会大于全量。"}, "riskRows": [{"cat": "adverb", "zh": "副词", "tag": "程度表达", "forget": 0.1096, "n": 593, "drill": "10 个 very + adj，替换成 crucial / essential / significant / considerable，并说明差别", "success": "10 个替换后语义不夸大也不减弱", "action": "把 very + 形容词升级为精确词", "rationale": "very 是口语标记。升级词汇的同时要理解强度差异，否则会过度夸张。"}, {"cat": "preposition", "zh": "介词与搭配", "tag": "搭配错误", "forget": 0.0974, "n": 1037, "drill": "给中文或错误句，先默写地道搭配，再对照 good 句。错一次就当场跟读一遍正确形式", "success": "连续两轮不看答案写对", "action": "主动回忆搭配，不许看答案先想 3 秒", "rationale": "搭配是任意约定，没有规律可推，只能靠多次成功提取来固化。这类错误忘得最快，所以间隔最短、频次最高。"}, {"cat": "verb_form", "zh": "非谓语", "tag": "语法错误", "forget": 0.088, "n": 409, "drill": "给 10 个句子（时态/情态/非谓语），标出错处并改正，只需改一处", "success": "10 题至少 9 题定位准确", "action": "找出句中的语法错并改正", "rationale": "时态、情态动词、非谓语属于硬规则，短期集中练就能固化。间隔给长，避免把时间浪费在已经掌握的内容上。"}, {"cat": "pronoun", "zh": "代词", "tag": "观点表达", "forget": 0.0846, "n": 1927, "drill": "8 个开头（According to my opinion / In my point of view）逐一替换为 In my view / I would argue that", "success": "8 个全换对，且同段不重复同一引导语", "action": "把非标准观点引导语替换成标准表达", "rationale": "这类错误高度模式化，替换清单很短。练到能条件反射即可。"}, {"cat": "conjunction", "zh": "连接词", "tag": "连接词", "forget": 0.0719, "n": 1224, "drill": "给 8 组句子对（因果/转折/递进/让步），只填连接词，不写整句", "success": "8 组全对，且不出现 Although…but、Because…so 双连接", "action": "判断两句之间的逻辑关系，再选连接词", "rationale": "规则型错误一旦理解就能自动化，练太多是浪费。重点是识别「中文成对连接词」这个陷阱。"}, {"cat": "determiner", "zh": "冠词/限定词", "tag": "冠词", "forget": 0.0708, "n": 3392, "drill": "15 个填空（含 by bike、at school、the 1990s 这类固定用法）", "success": "15 题至少 14 题正确", "action": "a / an / the / 零冠词 四选一", "rationale": "冠词规则少但触发频率极高，性价比最高的一类。规则型 → 长间隔，一次练透即可。"}, {"cat": "adjective", "zh": "形容词", "tag": "程度表达", "forget": 0.0639, "n": 798, "drill": "10 个 very + adj，替换成 crucial / essential / significant / considerable，并说明差别", "success": "10 个替换后语义不夸大也不减弱", "action": "把 very + 形容词升级为精确词", "rationale": "very 是口语标记。升级词汇的同时要理解强度差异，否则会过度夸张。"}, {"cat": "modal_aux", "zh": "情态助动词", "tag": "语法错误", "forget": 0.0569, "n": 1546, "drill": "给 10 个句子（时态/情态/非谓语），标出错处并改正，只需改一处", "success": "10 题至少 9 题定位准确", "action": "找出句中的语法错并改正", "rationale": "时态、情态动词、非谓语属于硬规则，短期集中练就能固化。间隔给长，避免把时间浪费在已经掌握的内容上。"}, {"cat": "verb_tense", "zh": "动词时态", "tag": "语法错误", "forget": 0.0444, "n": 834, "drill": "给 10 个句子（时态/情态/非谓语），标出错处并改正，只需改一处", "success": "10 题至少 9 题定位准确", "action": "找出句中的语法错并改正", "rationale": "时态、情态动词、非谓语属于硬规则，短期集中练就能固化。间隔给长，避免把时间浪费在已经掌握的内容上。"}, {"cat": "noun", "zh": "名词化", "tag": "名词化", "forget": 0.0344, "n": 1743, "drill": "6 个句子（The implementation of X requires…）改写成 Implementing X requires…", "success": "改写后句子更短且意思不变", "action": "把 -tion 名词结构改写回动词", "rationale": "名词化不是错，是臃肿。要靠「能不能改成动词」这一判断反复练。"}], "ladder": [{"label": "层 0 · 永远预测会忘", "auc": 0.5, "within": 0.5, "note": "永远预测会忘（p=0）"}, {"label": "层 0 · 永远预测不会忘", "auc": 0.5, "within": 0.5, "note": "永远预测不会忘（p=1），训练集正例率 0.9165"}, {"label": "层 1 · 逻辑回归（间隔+次数+历史正确率）", "auc": 0.5446, "within": 0.5103, "note": ""}, {"label": "层 2 · 题目身份 + 近期性", "auc": 0.6264, "within": 0.5996, "note": ""}, {"label": "层 3 · 加时间窗 24h/7d/30d", "auc": 0.6263, "within": 0.5996, "note": ""}, {"label": "层 4 · AKT 单调注意力", "auc": 0.7027, "within": 0.6062, "note": "序列模型，18,319 个知识点，注入技能历史；详见 20 号脚本"}], "positiveRate": 0.9165, "hlr": [{"name": "常数预测（永远输出训练集均值）", "mae": 0.1765, "vs": null, "paper": null}, {"name": "HLR+（不含会话特征）", "mae": 0.176, "vs": -0.0005, "paper": 0.115}, {"name": "逻辑回归", "mae": 0.1722, "vs": -0.0043, "paper": 0.196}, {"name": "HLR（论文基础版）", "mae": 0.1769, "vs": 0.0004, "paper": 0.146}, {"name": "Leitner 阶梯", "mae": 0.2058, "vs": 0.0293, "paper": 0.214}, {"name": "Pimsleur 曲线", "mae": 0.4787, "vs": 0.3022, "paper": 0.396}], "fails": {"cold": [{"tier": "低频（测试集内 <30 次）", "n": 52818, "auc": 0.7509, "delta_vs_overall": 0.0476, "within_user": 0.5193, "positive_rate": 0.9324}, {"tier": "中频（30–100 次）", "n": 183077, "auc": 0.7207, "delta_vs_overall": 0.0173, "within_user": 0.5635, "positive_rate": 0.9262}, {"tier": "高频（100–300 次）", "n": 323145, "auc": 0.7, "delta_vs_overall": -0.0033, "within_user": 0.591, "positive_rate": 0.9191}, {"tier": "超高频（>300 次）", "n": 418371, "auc": 0.6913, "delta_vs_overall": -0.012, "within_user": 0.6123, "positive_rate": 0.9093}], "recall": {"n_remember": 896220, "n_forget": 81191, "forget_rate": 0.0831, "threshold": 0.8216, "recall_on_forget": 0.2363, "precision_on_forget": 0.2363, "random_baseline_recall": 0.0831, "note": "阈值取预测最低的 n_neg 个，即与真实遗忘数量等量的预算。这个口径下 recall 上限为 1.0，随机挑选的期望 recall 等于遗忘率本身。"}, "order": {"auc_original": 0.7033, "auc_shuffled": 0.6927, "auc_drop": 0.0106, "mean_abs_prediction_shift": 0.047, "note": "把每条序列内部的历史顺序随机打乱后重新预测。AUC 掉得越多，说明模型越依赖时间顺序；预测值平均绝对变化衡量它对输入顺序的敏感程度。"}}, "attn": {"model": "models/akt_duolingo_mono06.pt", "decay": 0.6, "n": 5000, "overall_auc": 0.73, "same_skill_attention": {"n_samples_with_history": 1493, "share_of_all": 0.2986, "observed_mass": 0.0301, "uniform_baseline": 0.0218, "lift_over_uniform": 1.38, "mean_same_positions": 1.39}, "entropy_as_confidence": {"auc_using_entropy_alone": 0.4018, "interpretation": "若显著高于 0.5，说明注意力集中的样本确实更容易预测对，熵可以作为置信度指标；接近 0.5 则说明不能。"}, "entropy_tiers": [{"tier": "最集中 25%", "n": 1250, "auc": 0.7312, "mean_entropy": 0.8156}, {"tier": "较集中", "n": 1250, "auc": 0.7009, "mean_entropy": 0.8944}, {"tier": "较分散", "n": 1250, "auc": 0.6893, "mean_entropy": 0.9235}, {"tier": "最分散 25%", "n": 1250, "auc": 0.752, "mean_entropy": 0.9462}], "entropy_stats": {"mean": 0.8949, "median": 0.9118, "p10": 0.8178, "p90": 0.9474, "note": "归一化熵，1.0 表示注意力完全均匀地铺在全部历史位置上。实测集中在 0.9 以上，说明注意力几乎没有聚焦。"}}, "pareto": [{"tag": "final", "decay": 0.0, "label": "解释优先", "auc": 0.7411, "within_user_auc": 0.6256, "same_mass": 0.1039, "uniform_baseline": 0.0215, "lift": 4.827, "mean_entropy": 0.9023, "n": 4000}, {"tag": "mono03", "decay": 0.3, "label": "平衡", "auc": 0.7509, "within_user_auc": 0.641, "same_mass": 0.0594, "uniform_baseline": 0.0215, "lift": 2.763, "mean_entropy": 0.9091, "n": 4000}, {"tag": "mono06", "decay": 0.6, "label": "偏精度", "auc": 0.759, "within_user_auc": 0.6718, "same_mass": 0.0297, "uniform_baseline": 0.0215, "lift": 1.38, "mean_entropy": 0.8932, "n": 4000}, {"tag": "mono", "decay": 1.0, "label": "精度优先", "auc": 0.7607, "within_user_auc": 0.6821, "same_mass": 0.0112, "uniform_baseline": 0.0215, "lift": 0.519, "mean_entropy": 0.82, "n": 4000}], "paretoNote": "decay 是注意力里的距离惩罚系数：0 表示普通因果注意力（只看得到未来禁忌，不保证越远越轻），越大越接近 AKT 论文的单调注意力。lift 是「同一知识点的历史位置分到的注意力」相对「完全均匀分布时应得份额」的倍数，1.0 表示不偏不倚，低于 1.0 表示比均匀分布还不在意同知识点。", "paretoRec": "mono03", "cases": [{"label": "漏报：模型认为没问题，实际错了", "p": 0.9767, "actual": 0, "same": 0.0073, "recent": 0.021, "len": 80}, {"label": "误报：模型预判会错，实际答对", "p": 0.3745, "actual": 1, "same": 0.0038, "recent": 0.0285, "len": 80}], "fit": {"best_form": "constant", "params": {"level": 0.916856}, "all_forms": {"power": {"weighted_rmse": 0.03277, "rmse": 0.03105, "params": {"S": 0.03831, "c": 0.01852}}, "exp": {"weighted_rmse": 0.07402, "rmse": 0.11764, "params": {"S": 653.23687, "c": 1e-05}}, "log": {"weighted_rmse": 0.03096, "rmse": 0.02827, "params": {"S": 0.02724, "c": 0.01852}}, "constant": {"weighted_rmse": 0.01039, "rmse": 0.01851, "params": {"level": 0.91686}}}, "S": 0.0, "c": 0.0, "rmse": 0.01851, "mae": 0.01423, "weighted_rmse": 0.01039, "converged": true}, "layers": {"≤50%": 0.0292, "50-80%": 0.0249, "80-95%": 0.0281, "95-100%": 0.047}, "aggRange": 0.0461, "aktFinal": {"auc": 0.7027, "epoch": 5, "within_user_auc": 0.6062, "n_users_eval": 6205, "n_pairs": 48046035}, "aktMono": {"auc": 0.7157, "epoch": 5, "within_user_auc": 0.635, "n_users_eval": 6205, "n_pairs": 48046035}, "nWithHistory": 1823, "nTotal": 6000};
+var BANK=[{"t": "固定句式", "b": "With the development of society, people's living standards have improved.", "g": "As society has developed, living standards have improved.", "w": "“with the development of X”是万能开头，考官一眼看出是模板。开篇换成 As … has developed，直接把时间状语从句改成主句。", "cn": "社会在进步，人们的生活水平也提高了。"}, {"t": "固定句式", "b": "With the improvement of people's living standards, consumption has grown.", "g": "As living standards have improved, consumption has grown.", "w": "同一个错误句式的变体。As + 完成时 才是地道的时间状语。", "cn": "生活水平提高后，消费也跟着增长了。"}, {"t": "固定句式", "b": "With the advent of the Internet, communication has become easier.", "g": "The Internet has made communication far easier.", "w": "with the advent of 本身没问题，但接在句首当万能开头就会显得模板化。把它放到第二句做补充更自然。", "cn": "互联网让沟通变得容易多了。"}, {"t": "固定句式", "b": "With the increase of online shopping, traditional stores have declined.", "g": "As online shopping has grown, traditional stores have declined.", "w": "数量变化用 As … has grown / has risen 更直接。", "cn": "网购兴起的同时，传统店铺衰落了。"}, {"t": "观点表达", "b": "According to my opinion, the government should act.", "g": "In my view, the government should act.", "w": "According to 只接他人或资料（according to Smith），不接自己的观点。这是典型的语法直译错误。", "cn": "在我看来，政府应该采取行动。"}, {"t": "观点表达", "b": "In my point of view, this policy is unfair.", "g": "From my perspective, this policy is unfair.", "w": "正确搭配是 in my view / from my perspective，没有 in my point of view。", "cn": "依我看，这项政策并不公平。"}, {"t": "观点表达", "b": "According to my own opinion, the plan is too costly.", "g": "For my part, the plan is too costly.", "w": "own opinion 同样是中文直译。For my part 是正式写作里表达立场的标准说法。", "cn": "就我而言，这个计划成本太高。"}, {"t": "观点表达", "b": "I think that the plan is too costly.", "g": "The plan is too costly.", "w": "学术写作里第一人称+think 可以用，但不要每段都 I think that。直接陈述观点更像考官范文。", "cn": "这个计划成本太高了。"}, {"t": "观点表达", "b": "I think that A is right, and I think that B is wrong.", "g": "A is right, whereas B is not.", "w": "避免 think 重复。用 whereas / by contrast 表达对比更学术。", "cn": "A 是对的，而 B 不对。"}, {"t": "连接词", "b": "Although the policy is costly, but it may be necessary.", "g": "Although the policy is costly, it may be necessary.", "w": "Although 和 but 不能同时用，这是中文“虽然…但是…”直译出来的典型错误。", "cn": "尽管这项政策成本高，但可能有必要。"}, {"t": "连接词", "b": "Because the funding is limited, so fewer people can benefit.", "g": "Because funding is limited, fewer people can benefit.", "w": "中文“因为…所以…”直译。英语里 because 从句后不能再加 so。", "cn": "因为资金有限，能受益的人就更少了。"}, {"t": "连接词", "b": "Though the idea sounds good, yet it is impractical.", "g": "The idea sounds good, but it is impractical.", "w": "though 和 yet 同样不能连用。", "cn": "这个想法听上去不错，但不切实际。"}, {"t": "连接词", "b": "As well as providing jobs, it is important for the economy.", "g": "It supports the economy by providing jobs.", "w": "英语的 As well as 是介词短语，不能像“既…又…”那样接完整谓语句子。这是中式并列结构的直译。", "cn": "它通过提供就业来支撑经济。"}, {"t": "数量表达", "b": "More and more people are doing this.", "g": "An increasing number of people are doing this.", "w": "more and more 作主语时要用复数动词，且是典型的翻译腔。用 a growing number of 更书面。", "cn": "越来越多的人这么做。"}, {"t": "数量表达", "b": "There are many people who believe that it is not fair.", "g": "Many people believe that it is not fair.", "w": "There are + many people who 绕了一圈。去掉 who 从句直接用 Many people believe 更干净利落。", "cn": "很多人认为这不公平。"}, {"t": "数量表达", "b": "There are a lot of people benefited from this.", "g": "Many people benefited from this.", "w": "a lot of 后面直接跟可数名词复数；benefit 用过去式或 have benefited。", "cn": "很多人从中获益。"}, {"t": "程度表达", "b": "This is very important for society.", "g": "This is crucial for society.", "w": "very + 形容词是口语；雅思 7.5 要用 crucial / vital / essential / significant。", "cn": "这对社会至关重要。"}, {"t": "程度表达", "b": "It is extremely important to protect the environment.", "g": "Protecting the environment is essential.", "w": "同 very。真正地道的强调靠句法（倒装、强调句），不靠程度副词。", "cn": "保护环境是必不可少的。"}, {"t": "程度表达", "b": "It is very important to note that this policy is costly.", "g": "This policy carries a considerable cost.", "w": "“It is important to note that…”是空转句式，删掉不损失任何信息，反而更显自信。", "cn": "这项政策代价不菲。"}, {"t": "程度表达", "b": "As we all know, the environment is deteriorating.", "g": "Environmental degradation is a well-documented trend.", "w": "“大家都知道”是没有信息量的断言，直接给事实或用被动式显得客观。", "cn": "环境恶化是一个有据可查的趋势。"}, {"t": "搭配错误", "b": "Volunteers make great contributions to the community.", "g": "Volunteers contribute significantly to the community.", "w": "contribution 前面不加动词，contribute 后面不加 to。make contributions to 是典型的搭配直译错误。", "cn": "志愿者为社区做出了很大贡献。"}, {"t": "搭配错误", "b": "Education plays an important role in social development.", "g": "Education is central to social development.", "w": "play an important role in 语法没错，但用得太多，考官一看就是背的。换成 is central to / underpins 更地道。", "cn": "教育对社会发展起着核心作用。"}, {"t": "搭配错误", "b": "The government should pay attention to the development of the countryside.", "g": "The government should prioritise rural development.", "w": "pay attention to + 名词是中文“关注…的发展”直译。用 prioritise / address / invest in 表达“重视并投入”。", "cn": "政府应当优先发展农村。"}, {"t": "搭配错误", "b": "The programme aims to improve the level of English teaching.", "g": "The programme aims to raise the standard of English teaching.", "w": "“提高水平”不能直译成 improve the level of。level 用在抽象领域时不搭。", "cn": "该项目旨在提高英语教学水平。"}, {"t": "搭配错误", "b": "Students can learn knowledge from these books.", "g": "Students can acquire knowledge from these books.", "w": "learn 后面不加 knowledge、English 这类学习内容。acquire knowledge / learn English。", "cn": "学生能从这些书里获取知识。"}, {"t": "搭配错误", "b": "Please open the light.", "g": "Please turn on the light.", "w": "open 用于门窗、文件；电器一律用 turn on。", "cn": "请把灯打开。"}, {"t": "搭配错误", "b": "He needs to eat medicine twice a day.", "g": "He needs to take medicine twice a day.", "w": "吃药是 take medicine，不是 eat。", "cn": "他需要一天吃两次药。"}, {"t": "搭配错误", "b": "He saw a book about history last night.", "g": "He read a book about history last night.", "w": "看书的动作是 read，see 只表示“看见”。", "cn": "他昨晚读了一本历史书。"}, {"t": "搭配错误", "b": "There was very big rain yesterday.", "g": "There was heavy rain yesterday.", "w": "rain 不可数，且固定用 heavy / torrential。", "cn": "昨天雨下得很大。"}, {"t": "搭配错误", "b": "I very like this policy.", "g": "I really like this policy. / I am very fond of this policy.", "w": "very 不能直接修饰动词。副词修饰动词用 really；强调喜欢用 be very fond of。", "cn": "我真的很喜欢这项政策。"}, {"t": "搭配错误", "b": "The reason is because the funding stopped.", "g": "The reason is that the funding stopped.", "w": "reason is that 后面接完整从句；because 后面直接接原因，不能接整句。", "cn": "原因是资金中断了。"}, {"t": "句子直译", "b": "People in modern society are increasingly demanding better healthcare.", "g": "Demand for better healthcare is growing steadily.", "w": "“现代社会中的人越来越多地…”是把中文主语长串直译过去。改成以“需求”作主语，句子立刻利落。", "cn": "对更好医疗的需求在稳步增长。"}, {"t": "句子直译", "b": "It is good for us to exercise regularly.", "g": "Regular exercise benefits us in the long run.", "w": "“对我们来说做…是好的”是中文的“主语+是+形容词”直译。改成副词开头更地道。", "cn": "规律运动从长远看对我们有好处。"}, {"t": "句子直译", "b": "I cannot help to agree with this view.", "g": "I cannot help agreeing with this view.", "w": "help 后面接动名词。", "cn": "我不得不同意这个观点。"}, {"t": "句子直译", "b": "In the future, people will more and more stay at home.", "g": "In the future, an increasing number of people will work from home.", "w": "“将来人们会越来越多地…”直译。future 本身已含趋势意，去掉 more and more。", "cn": "将来会有更多人在家工作。"}, {"t": "句子直译", "b": "It is undeniable that air pollution is a serious problem.", "g": "Air pollution poses a serious threat to public health.", "w": "“不可否认的是”是中文套话，删掉后用更强的正面陈述替代。", "cn": "空气污染对公众健康构成严重威胁。"}, {"t": "句子直译", "b": "There is no doubt that education matters.", "g": "Education is fundamental to social mobility.", "w": "同“无庸讳言”类中文套话，直接给判断。", "cn": "教育是社会流动的基础。"}, {"t": "名词化", "b": "The implementation of the policy requires funding.", "g": "Implementing the policy requires funding.", "w": "现代学术英语偏好动词化（the nominalisation trend）。一段里出现多个 -tion 名词会显得臃肿。", "cn": "推行这项政策需要资金。"}, {"t": "名词化", "b": "The government made a decision to expand the scheme.", "g": "The government decided to expand the scheme.", "w": "decision 后面直接跟动词不定式，不需要 make。", "cn": "政府决定扩大该计划。"}, {"t": "名词化", "b": "Researchers carried out a study on remote working.", "g": "Researchers investigated remote working.", "w": "carry out a study 是中式翻译；investigate / examine / conduct 更自然。", "cn": "研究人员调查了远程办公。"}, {"t": "学术语域", "b": "In short, the government should intervene.", "g": "On balance, the government should intervene.", "w": "In a word 是口语；On balance / Overall 才是书面语。", "cn": "总的来说，政府应该介入。"}, {"t": "学术语域", "b": "As far as I am concerned, this is a fair point.", "g": "This is a fair point.", "w": "口语残留，考官会直接扣分（尤其 TR）。", "cn": "这是个合理的观点。"}, {"t": "学术语域", "b": "Firstly, … Secondly, … Thirdly, …", "g": "To begin with, … Moreover, … Consequently, …", "w": "机械的 Firstly/Secondly 在 7 分作文里是减分项。用有逻辑含义的连接词（Moreover / Consequently / By contrast）代替序号。", "cn": "首先……此外……因此……"}, {"t": "学术语域", "b": "We all know that climate change is real.", "g": "Climate change is now a well-documented reality.", "w": "“我们都知道”是没有信息量的断言，还把作者和读者混为一谈。", "cn": "气候变化如今是有据可查的现实。"}, {"t": "学术语域", "b": "I am very happy that more people now study abroad.", "g": "Studying abroad has become far more common.", "w": "主观情绪词在学术写作里几乎没有信息量，删掉后直接陈述事实。", "cn": "出国留学已经普遍得多。"}, {"t": "学术语域", "b": "It is expensive. What is more, it is slow.", "g": "It is expensive, and it is also slow.", "w": "What is more 是中文“而且”的直译，书面英语用 and / moreover / furthermore。", "cn": "它既贵，又慢。"}, {"t": "连接词", "b": "In despite of the rain, the event went ahead.", "g": "Despite the rain, the event went ahead.", "w": "despite / in spite of 后面直接跟名词，不能加 in。", "cn": "尽管下雨，活动还是照常举行。"}, {"t": "连接词", "b": "Due to the reason that costs rose, demand fell.", "g": "Because costs rose, demand fell.", "w": "because 已经包含原因，due to / owing to 后面不能再接 the reason that。", "cn": "因为成本上升，需求下降了。"}, {"t": "连接词", "b": "Exercise is important for the sake of health.", "g": "Exercise is important for good health.", "w": "for the sake of 多用于抽象目的（for the sake of clarity），日常场合直接用 for + 名词。", "cn": "锻炼对健康很重要。"}, {"t": "连接词", "b": "The scheme was launched with the purpose to reduce waste.", "g": "The scheme was launched to reduce waste.", "w": "purpose 后面用 of；表达目的直接用 to / in order to。", "cn": "该计划是为减少浪费而启动的。"}, {"t": "搭配错误", "b": "The report discusses about the impact of policy.", "g": "The report discusses the impact of policy.", "w": "discuss / mention / describe 都是及物动词，后面不加 about。", "cn": "报告讨论了政策的影响。"}, {"t": "搭配错误", "b": "Students should pay attention on the teacher's explanation.", "g": "Students should pay attention to the teacher's explanation.", "w": "pay attention to / focus on 固定接 to。", "cn": "学生应该留意老师的讲解。"}, {"t": "搭配错误", "b": "The government must take a measure to reduce pollution.", "g": "The government must take measures to reduce pollution.", "w": "measure 表示具体措施时用复数 measures。", "cn": "政府必须采取措施减少污染。"}, {"t": "搭配错误", "b": "Economic growth has improved the living standard.", "g": "Economic growth has raised living standards.", "w": "标准搭配是 living standards（复数）。", "cn": "经济增长提高了生活水平。"}, {"t": "搭配错误", "b": "Reading widely can enhance the knowledge.", "g": "Reading widely broadens your knowledge.", "w": "knowledge 不可数，不能 enhance / increase；用 broaden / deepen / expand。", "cn": "广泛阅读能拓宽你的知识面。"}, {"t": "搭配错误", "b": "Chinese firms have advantage on cheap labour.", "g": "Chinese firms have an advantage in low labour costs.", "w": "优势是 have an advantage in / over，不是 on。", "cn": "中国企业在低劳动力成本方面有优势。"}, {"t": "搭配错误", "b": "Being bilingual is a big advantage to apply for jobs.", "g": "Being bilingual is a big advantage when applying for jobs.", "w": "advantage 后面用 in / when doing，不是 to + 动词。", "cn": "会双语在求职时是很大的优势。"}, {"t": "搭配错误", "b": "Please close the light when you leave.", "g": "Please turn off the light when you leave.", "w": "电器一律用 turn on / turn off，open 只用于门窗和文件。", "cn": "离开时请把灯关掉。"}, {"t": "搭配错误", "b": "He touched the phone to ask for a leave.", "g": "He called the office to ask for leave.", "w": "打电话是 call / phone sb，不说 touch the phone。", "cn": "他打电话到办公室请假。"}, {"t": "搭配错误", "b": "He can say three languages.", "g": "He can speak three languages.", "w": "语言用 speak，不用 say。", "cn": "他会说三种语言。"}, {"t": "搭配错误", "b": "Children should learn English language early.", "g": "Children should learn English early.", "w": "learn English 就够了，language 是多余的。", "cn": "孩子应该早点学英语。"}, {"t": "搭配错误", "b": "She made a big progress in speaking.", "g": "She made significant progress in speaking.", "w": "progress 不可数，且 big 太口语；学术写作用 significant / considerable。", "cn": "她在口语上取得了显著进步。"}, {"t": "搭配错误", "b": "The school emphasized the importance of students to read widely.", "g": "The school emphasized the importance of reading widely.", "w": "importance of 后接动名词，不是 to do。", "cn": "学校强调了广泛阅读的重要性。"}, {"t": "搭配错误", "b": "We need a solution of this problem.", "g": "We need a solution to this problem.", "w": "solution to / answer to 是固定搭配。", "cn": "我们需要这个难题的解决办法。"}, {"t": "搭配错误", "b": "They did a research on students' health.", "g": "They conducted research into students' health.", "w": "research 是不可数名词，不能加 a；conduct research into / on。", "cn": "他们研究了学生的健康状况。"}, {"t": "搭配错误", "b": "He gave many informations about the topic.", "g": "He gave a great deal of information about the topic.", "w": "information / advice / equipment / homework 均不可数。", "cn": "他提供了大量关于这个话题的信息。"}, {"t": "数量表达", "b": "A amount of people disagree with this view.", "g": "A large number of people disagree with this view.", "w": "a number of 修饰可数复数，a large number of people 才是「很多人」。", "cn": "很多人不同意这个观点。"}, {"t": "数量表达", "b": "A growing amount of students study abroad.", "g": "A growing number of students study abroad.", "w": "people / students 是可数名词，要用 number of。", "cn": "越来越多的学生出国留学。"}, {"t": "数量表达", "b": "This is the most best solution available.", "g": "This is the best solution available.", "w": "best 本身就是最高级；more better 是中式比较级叠加。", "cn": "这是现有最好的解决方案。"}, {"t": "数量表达", "b": "The policy made life more cheaper.", "g": "The policy made life more affordable.", "w": "双音节以上形容词用 cheaper / easier，不能再加 more。", "cn": "这项政策让生活负担变轻了。"}, {"t": "语法错误", "b": "There have many people who disagree.", "g": "There are many people who disagree.", "w": "there be 句型用 There are / is，不用 have。", "cn": "有很多人不同意。"}, {"t": "语法错误", "b": "We should to take action now.", "g": "We should take action now.", "w": "情态动词后面直接跟动词原形，不加 to。", "cn": "我们现在应该行动。"}, {"t": "语法错误", "b": "The report suggests to reduce waste.", "g": "The report suggests reducing waste.", "w": "suggest / consider / avoid / mind 后接动名词，不接不定式。", "cn": "报告建议减少浪费。"}, {"t": "语法错误", "b": "I am used to work under pressure.", "g": "I am used to working under pressure.", "w": "be used to / look forward to 里的 to 是介词，后面接动名词。", "cn": "我习惯在压力下工作。"}, {"t": "语法错误", "b": "Students can able to access online courses.", "g": "Students are able to access online courses.", "w": "can / will 本身就是能，后面不再加 be able to。", "cn": "学生能够使用在线课程。"}, {"t": "语法错误", "b": "I have wrote three essays.", "g": "I have written three essays.", "w": "have + 过去分词；write 的过去分词是 written。", "cn": "我已经写了三篇文章。"}, {"t": "语法错误", "b": "He did not went to the meeting.", "g": "He did not go to the meeting.", "w": "did not 后面用动词原形。", "cn": "他没去开会。"}, {"t": "语法错误", "b": "Yesterday I go to the library.", "g": "Yesterday I went to the library.", "w": "有 yesterday / last week 等明确过去时间，动词用过去式。", "cn": "昨天我去了图书馆。"}, {"t": "冠词", "b": "Students in the school must wear uniform.", "g": "Students at school must wear uniform.", "w": "at school / at hospital 表示「在上学/在住院」这一状态时不加冠词。", "cn": "学生在校必须穿校服。"}, {"t": "冠词", "b": "He goes to work by a bike.", "g": "He goes to work by bike.", "w": "by + 交通工具（单数）表示方式时不加冠词。", "cn": "他骑自行车上班。"}, {"t": "学术语域", "b": "Today I want to talk about the value of higher education.", "g": "This essay will discuss the value of higher education.", "w": "口语开场「今天我想谈…」不适用于学术写作。", "cn": "本文将讨论高等教育的价值。"}, {"t": "学术语域", "b": "Firstly, I want to introduce the topic.", "g": "To begin with, the question of X merits close examination.", "w": "用带逻辑含义的连接词替代 First/Second 的编号式叙述。", "cn": "首先，X 这个问题值得仔细审视。"}, {"t": "学术语域", "b": "Many kids in cities face air pollution.", "g": "Many young people in cities face air pollution.", "w": "学术写作用 children / young people，不用 kids。", "cn": "城市里的很多年轻人面临空气污染。"}, {"t": "句子直译", "b": "The government should protect the environment for the next generation.", "g": "The government should protect the environment for future generations.", "w": "for the next generation 是中文「为下一代」直译，英语用 for future generations。", "cn": "政府应该为子孙后代保护环境。"}, {"t": "句子直译", "b": "Chinese students study hard for the exam.", "g": "Chinese students devote considerable effort to exam preparation.", "w": "study hard 是中式直译，学术语境用 devote effort to。", "cn": "中国学生在备考上投入了大量精力。"}, {"t": "句子直译", "b": "In nowadays society, people live faster.", "g": "In contemporary society, people live faster.", "w": "nowadays 本身是副词，前面不加 in。", "cn": "在当今社会，人们生活节奏更快。"}, {"t": "句子直译", "b": "With the increase of online shopping, shops closed.", "g": "As online shopping expanded, shops closed.", "w": "As + 过去分词是地道的时间状语从句。", "cn": "随着网购扩张，实体店关门了。"}, {"t": "连接词", "b": "Because of the reason that the policy failed, spending was cut.", "g": "Because the policy failed, spending was cut.", "w": "because of 后面直接接名词；再加 the reason that 是冗余，直接用 Because + 主语 + 动词。", "cn": "因为政策失败，开支被削减了。"}, {"t": "连接词", "b": "In the reason of budget cuts, the library closed.", "g": "Because of budget cuts, the library closed.", "w": "reason 表示理由时前面用 because / due to，不用 in the reason of。", "cn": "由于预算削减，图书馆关闭了。"}, {"t": "连接词", "b": "With the reason why people commute less, the city changed.", "g": "Because people commute less, the city changed.", "w": "表原因用 Because；with the reason why 不是英语说法。", "cn": "因为人们通勤少了，城市发生了变化。"}, {"t": "连接词", "b": "Thus, therefore, the trend will continue.", "g": "Therefore, the trend will continue.", "w": "thus 和 therefore 是同义词，不能并列；中文「因此thus，因此therefore」的直译。", "cn": "因此，这一趋势会延续下去。"}, {"t": "连接词", "b": "First of all, we should know that education matters.", "g": "First, education matters.", "w": "first of all 本身已含 first；we should know that 又是多余的铺垫。", "cn": "首先，教育很重要。"}, {"t": "连接词", "b": "The trend can be explained by the way of technology.", "g": "The trend can be explained by means of technology.", "w": "by means of 才是「通过某种方式」；by the way of 是「顺便说」的意思，意思完全错了。", "cn": "这一趋势可以用技术来解释。"}, {"t": "连接词", "b": "Besides, it also reduces emissions.", "g": "Besides, it reduces emissions.", "w": "Besides 本身表示「此外」，再加 also 就重复了。", "cn": "此外，它还能减少排放。"}, {"t": "搭配错误", "b": "The government made a progress in rural education.", "g": "The government made progress in rural education.", "w": "progress 是不可数名词，不能加 a。", "cn": "政府在农村教育方面取得了进展。"}, {"t": "搭配错误", "b": "The board made a decision to postpone the launch.", "g": "The board decided to postpone the launch.", "w": "make a decision to do 是中文「决定做」的直译；英语说 decide to do。", "cn": "董事会决定推迟发布。"}, {"t": "搭配错误", "b": "The policy will develop the economy growth.", "g": "The policy will drive economic growth.", "w": "develop 是及物动词，不能带 the…growth；固定说法是 drive / boost economic growth。", "cn": "这项政策将推动经济增长。"}, {"t": "搭配错误", "b": "Excess screen time is harmful for teenagers.", "g": "Excess screen time is harmful to teenagers.", "w": "be harmful to 是固定搭配。", "cn": "屏幕时间过长对青少年有害。"}, {"t": "搭配错误", "b": "Public transport is a benefit for the elderly.", "g": "Public transport is beneficial to the elderly.", "w": "be beneficial to 是地道说法；a benefit for 也可，但 benefit 作形容词不成立。", "cn": "公共交通对老年人有益。"}, {"t": "搭配错误", "b": "Overfishing is a danger for marine life.", "g": "Overfishing endangers marine life.", "w": "danger 作形容词不存在；用 dangerous / endanger。", "cn": "过度捕捞危及海洋生物。"}, {"t": "搭配错误", "b": "The law should have effect on rural schools.", "g": "The law should have an effect on rural schools.", "w": "have an effect on 中间需要冠词 an。", "cn": "这项法律应对农村学校产生影响。"}, {"t": "搭配错误", "b": "The ban will take effect for next year.", "g": "The ban will take effect next year.", "w": "take effect 后面直接接时间；for 是多余的中文痕迹。", "cn": "禁令将于明年生效。"}, {"t": "搭配错误", "b": "Parents should put more attention on children's habits.", "g": "Parents should pay more attention to children's habits.", "w": "「重视」是 pay attention to；put attention on 搭配不成立。", "cn": "家长应更多关注孩子的习惯。"}, {"t": "搭配错误", "b": "Production increased with the speed of 5% a year.", "g": "Production increased at a rate of 5% a year.", "w": "「以…速度」是 at the rate of；with the speed of 是中文直译。", "cn": "产量以每年 5% 的速度增长。"}, {"t": "搭配错误", "b": "On the contrary of what he said, the data are clear.", "g": "Contrary to what he said, the data are clear.", "w": "固定搭配是 contrary to。", "cn": "与他所说的相反，数据很清楚。"}, {"t": "搭配错误", "b": "She is busy in preparing the report.", "g": "She is busy preparing the report.", "w": "be busy doing 是固定搭配，不用 in。", "cn": "她正忙着准备报告。"}, {"t": "搭配错误", "b": "Economic growth can raise the people's living level.", "g": "Economic growth can raise living standards.", "w": "living standard 才是「生活水平」，且通常用复数 standards。", "cn": "经济增长能提高生活水平。"}, {"t": "句子直译", "b": "In my opinion, I think the policy should change.", "g": "In my opinion, the policy should change.", "w": "两个观点引导词叠用，选一个就够。", "cn": "在我看来，这项政策该改了。"}, {"t": "句子直译", "b": "Nowadays, more and more people work from home.", "g": "An increasing number of people now work from home.", "w": "这是中文「如今越来越多的人」的直译；地道说法是 An increasing number of / A growing number of。", "cn": "现在有越来越多的人在家办公。"}, {"t": "句子直译", "b": "Day by day, more and more people use apps.", "g": "Increasingly, people use apps.", "w": "中文「随着日子推移，越来越多」直译；用 Increasingly / Over time。", "cn": "人们越来越多地使用应用。"}, {"t": "语法错误", "b": "Despite of the rain, the event went ahead.", "g": "Despite the rain, the event went ahead.", "w": "despite 后面直接接名词，不加 of。", "cn": "尽管下雨，活动仍如期进行。"}, {"t": "语法错误", "b": "He is used to work in the evening.", "g": "He is used to working in the evening.", "w": "be used to doing 表示「习惯于」；be used to do 表示「过去常常」。", "cn": "他习惯晚上工作。"}, {"t": "语法错误", "b": "The report discusses about the causes.", "g": "The report discusses the causes.", "w": "discuss 是及物动词，后面不加 about。", "cn": "报告讨论了原因。"}, {"t": "语法错误", "b": "The number of students in the class are twenty.", "g": "The number of students in the class is twenty.", "w": "the number of 作主语时谓语用单数；a number of 才用复数。", "cn": "这个班的学生人数是二十。"}, {"t": "语法错误", "b": "Students can be able to access the database.", "g": "Students can access the database.", "w": "can 与 be able to 语义重复，删掉一个。", "cn": "学生可以使用这个数据库。"}, {"t": "语法错误", "b": "The reform will enable to more people to learn.", "g": "The reform will enable more people to learn.", "w": "enable sb to do 中间必须有人物，不能直接接 to。", "cn": "这项改革能让更多人学习。"}, {"t": "语法错误", "b": "The policy aims to make to improve rural schools.", "g": "The policy aims to improve rural schools.", "w": "make + 宾语 + 动词原形，中间不能再加 to。", "cn": "该政策旨在改善农村学校。"}, {"t": "数量表达", "b": "The number of users doubled to two times in a year.", "g": "The number of users doubled in a year.", "w": "「两倍」是 twice / double；two times 是「两次」。", "cn": "用户数一年内翻了一番。"}, {"t": "数量表达", "b": "Output is three times more than before.", "g": "Output is three times as high as before.", "w": "「三倍」用 three times as high as；three times more 会被理解成多出三倍（=四倍）。", "cn": "产量是以前的三倍。"}, {"t": "数量表达", "b": "Costs rose by twice more last year.", "g": "Costs doubled last year.", "w": "twice 本身已是两倍，twice more 意思混乱。", "cn": "成本去年翻了一番。"}, {"t": "数量表达", "b": "The people who live here peoples are friendly.", "g": "The people who live here are friendly.", "w": "people 本身已表复数，不加 peoples；peoples 指「民族」。", "cn": "住在这里的人很友好。"}, {"t": "学术语域", "b": "I think this policy failed because of funding.", "g": "This policy failed for lack of funding.", "w": "口语的 I think 直接进大作文会拉低语域分。", "cn": "这项政策因缺乏资金而失败。"}, {"t": "学术语域", "b": "I want to say that this is a serious problem.", "g": "This is a serious problem.", "w": "want to say 是口语，直接说即可。", "cn": "这是个严重的问题。"}, {"t": "学术语域", "b": "I am very interested in this topic.", "g": "This topic is of considerable interest.", "w": "个人兴趣与论证无关，写成客观判断。", "cn": "这个话题很有意思。"}, {"t": "学术语域", "b": "I am sure that the policy will work.", "g": "The policy is likely to work.", "w": "口语强调词；用 likely / it is clear that。", "cn": "这项政策可能会奏效。"}, {"t": "学术语域", "b": "You know, the city is growing fast.", "g": "The city is growing rapidly.", "w": "口语填充词，作文里直接删。", "cn": "这座城市正快速发展。"}, {"t": "学术语域", "b": "Air pollution is a big problem in cities.", "g": "Air pollution is a serious problem in cities.", "w": "口语的 big 在学术语域换 serious / significant。", "cn": "空气污染在城市里是个严重问题。"}, {"t": "学术语域", "b": "Cycling is good for health and the environment.", "g": "Cycling benefits both health and the environment.", "w": "口语 good 换成 beneficial / beneficial to 更贴学术语域。", "cn": "骑车对健康和环境都有好处。"}, {"t": "学术语域", "b": "Lots of people now work remotely.", "g": "A great number of people now work remotely.", "w": "口语 lots of 换 a great number of / many。", "cn": "现在很多人远程办公。"}, {"t": "冠词", "b": "A apple a day keeps the doctor away.", "g": "An apple a day keeps the doctor away.", "w": "a/an 看的是读音不是字母：apple、umbrella 以元音音素开头，要用 an。", "cn": "一天一个苹果，医生远离我。"}, {"t": "冠词", "b": "It took an university four years to build.", "g": "It took a university four years to build.", "w": "university 读音以辅音 /j/ 开头，用 a；one、user 同理。", "cn": "建一所大学花了四年。"}, {"t": "冠词", "b": "The China has a fast-growing economy.", "g": "China has a fast-growing economy.", "w": "国家名不加 the：说 China，不说 the China。", "cn": "中国经济增长迅速。"}, {"t": "冠词", "b": "Most the students in the class passed.", "g": "Most students in the class passed.", "w": "most 后面直接接名词，不再加 the。", "cn": "班里大多数学生都通过了。"}, {"t": "冠词", "b": "Life was much easier in the 1990s.", "g": "Life was much easier in the 1990s.", "w": "说 in the 1990s；单数年份用 in 1990，不加 the。", "cn": "上世纪九十年代生活轻松得多。"}, {"t": "冠词", "b": "The both of the options were rejected.", "g": "Both options were rejected.", "w": "both of 后面接复数名词时不再加 the。", "cn": "两个选项都被否决了。"}, {"t": "冠词", "b": "A number of the students disagreed with the plan.", "g": "A number of students disagreed with the plan.", "w": "a number of 后面直接跟复数名词，不加 the。", "cn": "一些学生不同意这个计划。"}, {"t": "名词化", "b": "The utilization of energy should be improved.", "g": "The use of energy should be improved.", "w": "名词化的 utilization 太生硬，学术里直接用 use。", "cn": "能源的使用方式应当改进。"}, {"t": "名词化", "b": "The policy gives attention to improving housing.", "g": "The policy considers improving housing.", "w": "名词化 give attention to 不地道；用 pay attention to / consider doing。", "cn": "该政策考虑改善住房。"}, {"t": "名词化", "b": "The proliferation of electric cars has changed cities.", "g": "The spread of electric cars has changed cities.", "w": "proliferation 太书面；spread 更常见也更自然。", "cn": "电动车的普及改变了城市。"}, {"t": "名词化", "b": "It is difficult for students to be able to access the library.", "g": "It is difficult for students to access the library.", "w": "difficult/easy 和 be able to 语义重复，删掉一个。", "cn": "学生很难使用这个图书馆。"}, {"t": "名词化", "b": "The policy has succeeded in the aspect of education.", "g": "The policy has succeeded in terms of education.", "w": "固定说法是 in terms of；in the aspect of 是中文「在……方面」直译。", "cn": "这项政策在教育方面成功了。"}, {"t": "名词化", "b": "Reading supports the cultivation of the ability to think.", "g": "Reading develops the ability to think.", "w": "名词化的 cultivation of ability 不地道；用 develop / build up。", "cn": "阅读培养思考能力。"}, {"t": "程度表达", "b": "It is very hard for graduates to find jobs.", "g": "It is difficult for graduates to find jobs.", "w": "very hard / very easy 是口语；学术写作用 difficult / easy。", "cn": "毕业生找工作很难。"}, {"t": "程度表达", "b": "Clean water is absolutely essential to life.", "g": "Clean water is essential to life.", "w": "absolutely essential 属于双重强调，删掉一个就更有力。", "cn": "清洁的水对生命必不可少。"}, {"t": "程度表达", "b": "The proposal is completely useless.", "g": "The proposal is of little value.", "w": "口语式的完全否定换成更书面的表达。", "cn": "这个提议没什么价值。"}, {"t": "程度表达", "b": "The results are more or less the same.", "g": "The results are broadly similar.", "w": "口语的 more or less 在学术里用 broadly / approximately。", "cn": "结果大致相似。"}, {"t": "程度表达", "b": "Sleep is especially important for teenagers.", "g": "Sleep is particularly important for teenagers.", "w": "esp. 后接形容词时 particularly 更正式；especially 更口语。", "cn": "睡眠对青少年尤其重要。"}, {"t": "数量表达", "b": "A few people disagree with the plan.", "g": "Few people disagree with the plan.", "w": "a few 是「有几个」（肯定），few 才是「几乎没有」；a few people 容易被误读。", "cn": "几乎没人反对这个计划。"}, {"t": "数量表达", "b": "Many information was collected in the survey.", "g": "Much information was collected in the survey.", "w": "information、advice、equipment、furniture 都是不可数名词，用 much / a great deal of。", "cn": "调查收集了大量信息。"}, {"t": "数量表达", "b": "The cost rose dozens of times in a decade.", "g": "The cost rose dozens of times in a decade.", "w": "dozens of 后接可数复数；说「多次」用 many times / repeatedly。", "cn": "成本在十年间涨了几十倍。"}, {"t": "数量表达", "b": "A thousand of students were surveyed.", "g": "A thousand students were surveyed.", "w": "a thousand of 是错的：数词后直接接名词。", "cn": "一千名学生接受了调查。"}, {"t": "数量表达", "b": "Two third of the students agreed with the plan.", "g": "Two thirds of the students agreed with the plan.", "w": "分数大于一时用复数 thirds。", "cn": "三分之二的学生同意该计划。"}, {"t": "观点表达", "b": "To my mind, the change is long overdue.", "g": "In my view, the change is long overdue.", "w": "口语的 to my mind 换成 in my view / from my perspective。", "cn": "在我看来，这一改变早该发生了。"}, {"t": "观点表达", "b": "It is my opinion that the policy should change.", "g": "I would argue that the policy should change.", "w": "口语的 it is my opinion that 换成 I would argue that。", "cn": "我认为这项政策应该改变。"}, {"t": "观点表达", "b": "What I want to say is that this policy is unfair.", "g": "I would argue that this policy is unfair.", "w": "口语开场白直接换成书面论证句式。", "cn": "我认为这项政策不公平。"}, {"t": "观点表达", "b": "I hold the view that the reform is necessary.", "g": "I would argue that the reform is necessary.", "w": "学术里常用 I would argue that，比 I hold the view that 更自然。", "cn": "我认为这项改革有必要。"}, {"t": "观点表达", "b": "Personally, I think the plan will fail.", "g": "In my view, the plan is likely to fail.", "w": "Personally 偏口语；正式作文直接给判断。", "cn": "在我看来，这个计划很可能失败。"}, {"t": "搭配错误", "b": "She was afraid of to speak in public.", "g": "She was afraid of speaking in public.", "w": "be afraid of 后接动名词。", "cn": "她害怕当众讲话。"}, {"t": "搭配错误", "b": "I am glad to see you here.", "g": "It is a pleasure to see you here.", "w": "glad/pleased 是人的情绪；指客观情况用 It is a pleasure to…", "cn": "很高兴在这里见到你。"}, {"t": "搭配错误", "b": "Thanks for your help and your suggestion.", "g": "Thank you for your help and suggestions.", "w": "advice/suggestion 不可数，用复数 suggestions；正式作文用 Thank you for。", "cn": "谢谢你的帮助和建议。"}, {"t": "搭配错误", "b": "He is good at to solve maths problems.", "g": "He is good at solving maths problems.", "w": "be good at 后接动名词。", "cn": "他擅长解数学题。"}, {"t": "搭配错误", "b": "The outcome depends on that the policy is implemented.", "g": "The outcome depends on whether the policy is implemented.", "w": "「取决于是否」用 depends on whether；从句用 that 时不能接 whether。", "cn": "结果取决于这项政策是否落实。"}, {"t": "搭配错误", "b": "She insisted on to pay the bill herself.", "g": "She insisted on paying the bill herself.", "w": "insist on 后接动名词。", "cn": "她坚持自己付账。"}, {"t": "搭配错误", "b": "He succeeded in to finish the project on time.", "g": "He succeeded in finishing the project on time.", "w": "succeed in 后接动名词。", "cn": "他按时完成了项目。"}, {"t": "搭配错误", "b": "She put off her homework for a whole week.", "g": "She put off doing her homework for a whole week.", "w": "put off doing 是固定搭配；put off homework 会被读成「推迟工作」。", "cn": "她把作业拖了整整一周。"}, {"t": "搭配错误", "b": "You should take a rest after working all day.", "g": "You should have a rest after working all day.", "w": "休息用 have / take a break；take rest 不成立。", "cn": "工作一整天后你该休息一下。"}, {"t": "搭配错误", "b": "Let me have one rest before the exam starts.", "g": "Let me have a rest before the exam starts.", "w": "have a rest 中用 a，不用 one。", "cn": "考试前让我休息一下。"}, {"t": "搭配错误", "b": "The city failed to reach the goal of five million.", "g": "The city failed to reach five million.", "w": "reach 后直接接数量，不加 the goal of。", "cn": "这座城市人口没能达到五百万。"}, {"t": "搭配错误", "b": "Education plays a important role in development.", "g": "Education plays an important role in development.", "w": "play an important role 固定用 an（important 以元音音素开头）。", "cn": "教育在发展中起重要作用。"}, {"t": "搭配错误", "b": "The policy caused a serious effect on public health.", "g": "The policy had a serious effect on public health.", "w": "「造成影响」用 have an effect on；cause an effect 不地道。", "cn": "这项政策对公共卫生产生了严重影响。"}];
 
-function el(tag, cls, html){var e=document.createElement(tag); if(cls)e.className=cls;
-  if(html!=null)e.innerHTML=html; return e;}
-function pct(v,d){ return (v*100).toFixed(d==null?1:d)+'%'; }
-function tone(v){ return v>=0.10?'bad':(v>=0.07?'warn':'good'); }
-function toneZh(v){ return v>=0.10?'高危':(v>=0.07?'临界':'稳'); }
+/* 错误归并成五类：掌握度与复习处方都按这五类走 */
+var CATS=[
+  {k:'搭配',names:['搭配错误'],rx:'用它自己<em>造一个句</em>，别只背中文意思。'},
+  {k:'冠词数量',names:['冠词','数量表达'],rx:'做一组<em>冠词 / 数量</em>专项填空。'},
+  {k:'句式连接',names:['固定句式','连接词','句子直译','语法错误'],rx:'照着好句<em>仿写一遍</em>，把结构抄进自己句子里。'},
+  {k:'学术语域',names:['学术语域','名词化'],rx:'把口语词<em>换成学术词</em>，重写一遍。'},
+  {k:'观点程度',names:['观点表达','程度表达'],rx:'直接陈述，<em>去掉 I think</em> 和万能程度词。'}
+];
+function catOf(t){for(var i=0;i<CATS.length;i++)if(CATS[i].names.indexOf(t)>=0)return i;return 0}
 
-var CAT_ZH={preposition:'介词与搭配',determiner:'冠词/限定词',verb_tense:'动词时态',
-  verb_form:'非谓语',modal_aux:'情态助动词',conjunction:'连接词',adverb:'副词',
-  adjective:'形容词',pronoun:'代词',noun:'名词化',numeral:'数量表达',other:'其他'};
+var KEY='kt_v2', CK='kt_checkin', PK='kt_profile', rec=[], checkins=[], profile=null;
+try{rec=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+try{checkins=JSON.parse(localStorage.getItem(CK)||'[]')}catch(e){}
+try{profile=JSON.parse(localStorage.getItem(PK)||'null')}catch(e){}
+function save(){localStorage.setItem(KEY,JSON.stringify(rec))}
 
-function parseCsv(text){
-  var lines=text.split(/\r?\n/).filter(function(l){return l.trim();});
-  if(!lines.length) return null;
-  var head=lines[0].toLowerCase().split(',').map(function(s){return s.trim();});
-  var iU=head.indexOf('user_id'), iI=head.indexOf('item_id'),
-      iG=head.indexOf('gap_days'), iO=head.indexOf('outcome'), iC=head.indexOf('category');
-  if(iU<0||iI<0||iG<0||iO<0) return {err:'缺少列：需要 user_id, item_id, gap_days, outcome'};
-  var rows=[];
-  for(var k=1;k<lines.length;k++){
-    var c=lines[k].split(',');
-    if(c.length<4) continue;
-    var g=parseFloat(c[iG]), o=parseFloat(c[iO]);
-    if(isNaN(g)||isNaN(o)||g<=0) continue;
-    rows.push({u:c[iU].trim(), i:c[iI].trim(), g:g, o:(o>0.5?1:0),
-               cat:(iC>=0&&c[iC]?c[iC].trim():null)});
+var V=[document.getElementById('v0'),document.getElementById('v1'),document.getElementById('v2'),document.getElementById('v3')];
+var nav=document.querySelectorAll('.nav button');
+var cur=0;
+function go(n){
+  V[cur].classList.remove('on');nav[cur].classList.remove('on');
+  cur=n;V[cur].classList.add('on');nav[cur].classList.add('on');
+  if(n===0)updateToday();
+  if(n===1&&!queue.length)buildQueue();
+  if(n===2){renderBars();renderCurve();renderCheck();renderKpis()}
+  if(n===3)renderAcct();
+}
+function toggleMenu(){document.getElementById('panel').classList.toggle('show')}
+function closeMenu(){document.getElementById('panel').classList.remove('show')}
+function toggleTheme(){
+  var b=document.body;
+  if(b.getAttribute('data-theme')==='night')b.removeAttribute('data-theme');
+  else b.setAttribute('data-theme','night');
+  closeMenu();renderCurve()
+}
+function clearData(){
+  if(!confirm('clear all local records? this can not be undone.'))return;
+  localStorage.removeItem(KEY);localStorage.removeItem(CK);
+  rec=[];checkins=[];queue=[];save();closeMenu();
+  document.getElementById('todayStat').textContent='cleared. start again.';
+  document.getElementById('rxHint').textContent='';
+}
+
+/* 字符之海：真正的线型鱼（流线鱼身 + 摆尾），身缀字符；稀疏微粒 */
+var cv=document.getElementById('sea'),cx=cv.getContext('2d'),W,H,fish=[],dust=[],ticks=0;
+var FGLYPH="01+-/\\|=·○△◇─│之一而不".split('');
+function makeFish(){
+  var dir=Math.random()<.7?1:-1, len=46+Math.random()*34;
+  return {x:Math.random()*W,y:Math.random()*H,len:len,h:len*.34,
+    vx:(.16+Math.random()*.18)*dir,dir:dir,
+    phase:Math.random()*6.28,spd:.9+Math.random()*.7,
+    alpha:.30+Math.random()*.16,
+    glyphs:[0,1,2,3].map(function(){return FGLYPH[Math.floor(Math.random()*FGLYPH.length)]})};
+}
+function size(){W=cv.width=innerWidth;H=cv.height=innerHeight;
+  var nf=Math.max(2,Math.min(4,Math.floor(W/430)));fish=[];
+  for(var i=0;i<nf;i++)fish.push(makeFish());
+  dust=[];var n=Math.floor(W*H/30000);
+  for(var j=0;j<n;j++)dust.push({x:Math.random()*W,y:Math.random()*H,s:Math.random()*.7+.3,v:Math.random()*.1+.02})}
+function drawFish(f,col,acc){
+  cx.save();cx.translate(f.x,f.y);cx.scale(f.dir,1);
+  var L=f.len,H=f.h,sway=Math.sin(ticks*f.spd+f.phase)*H*.16;
+  cx.globalAlpha=f.alpha;
+  /* 鱼身：尖头圆腹的流线轮廓 */
+  cx.beginPath();
+  cx.moveTo(L*.5,0);
+  cx.bezierCurveTo(L*.2,-H*.62,-L*.18,-H*.58,-L*.34,-H*.14);
+  cx.lineTo(-L*.62,-H*.6+sway);           /* 尾鳍上叶：外张 */
+  cx.quadraticCurveTo(-L*.5,sway,-L*.62,H*.6+sway); /* 尾鳍内凹成叉 */
+  cx.lineTo(-L*.34,H*.14);
+  cx.bezierCurveTo(-L*.18,H*.58,L*.2,H*.62,L*.5,0);
+  cx.closePath();
+  cx.strokeStyle=acc;cx.lineWidth=1.15;cx.lineJoin='round';cx.stroke();
+  /* 眼睛 */
+  cx.beginPath();cx.arc(L*.3,-H*.08,1.15,0,7);cx.fillStyle=acc;cx.fill();
+  /* 身缀字符：呼应 character-ocean，但稀疏不糊 */
+  cx.globalAlpha=f.alpha*.9;cx.fillStyle=col;
+  cx.textAlign='center';cx.textBaseline='middle';cx.font=(H*.24)+'px '+getComputedStyle(document.body).fontFamily;
+  [-.05,-.20,-.33].forEach(function(px,i){cx.fillText(f.glyphs[i],L*px,(i%2?1:-1)*H*.1)});
+  cx.restore();
+}
+function draw(){
+  var st=getComputedStyle(document.body);
+  var col=(st.getPropertyValue('--ink2').trim())||'#5a6675';
+  var acc=(st.getPropertyValue('--acc2').trim())||'#8a5d18';
+  cx.clearRect(0,0,W,H);
+  cx.fillStyle=col;cx.globalAlpha=.20;
+  dust.forEach(function(p){cx.beginPath();cx.arc(p.x,p.y,p.s,0,7);cx.fill();p.x+=p.v;if(p.x>W)p.x=0});
+  fish.forEach(function(f){
+    f.x+=f.vx;
+    if(f.x>W+f.len)f.x=-f.len;if(f.x<-f.len)f.x=W+f.len;
+    drawFish(f,col,acc);
+  });
+  ticks+=.016;cx.globalAlpha=1;requestAnimationFrame(draw)
+}
+size();addEventListener('resize',size);draw();
+
+/* ============================================================
+   FSRS-5 记忆调度器（真实算法，非固定间隔）
+   来源：现有雅思系统 fsrs* / 官方 FSRS-5 19 权重；
+   公式：R(t,S)=(1+F·t/S)^C，间隔 I=(S/F)·(Rd^(1/C)-1)
+   DSR：难度 D、稳定性 S、可提取性 R 三变量
+   ============================================================ */
+var FSRS_W=[0.40255,1.18385,3.173,15.69105,7.1949,0.5345,1.4604,0.0046,1.54575,
+            0.1192,1.01925,1.9395,0.11,0.29605,2.2698,0.2315,2.9898,0.51655,0.6621];
+var FSRS_F=19/81, FSRS_C=-0.5, FSRS_TARGET=0.90, FSRS_S_MIN=0.01;
+function fsClampD(d){return Math.min(10,Math.max(1,d))}
+function fsD0(g){return fsClampD(FSRS_W[4]-Math.exp(FSRS_W[5]*(g-1))+1)}
+function fsS0(g){return Math.min(100,FSRS_W[g-1])}
+function fsR(t,s){if(!s||s<=0)return 0;if(t<0)t=0;var b=1+FSRS_F*(t/s);if(b<=0)return 0;return Math.min(1,Math.pow(b,FSRS_C))}
+function fsInterval(s,rd){return Math.max(1,Math.min(36500,(s/FSRS_F)*(Math.pow(rd,1/FSRS_C)-1)))}
+function fsNextD(d,g){var de=-FSRS_W[6]*(g-3),dp=d+de*((10-d)/9);return fsClampD(FSRS_W[7]*fsD0(4)+(1-FSRS_W[7])*dp)}
+function fsNextS(d,s,r,g){
+  var td=11-d,ts=Math.pow(s,-FSRS_W[9]),tr=Math.exp(FSRS_W[10]*(1-r))-1,
+      h=(g===2?FSRS_W[15]:1),b=(g===4?FSRS_W[16]:1);
+  return Math.max(FSRS_S_MIN,s*(1+td*ts*tr*h*b*Math.exp(FSRS_W[8])))
+}
+function fsForgetS(d,s,r){return Math.max(FSRS_S_MIN,Math.min(s,FSRS_W[11]*Math.pow(d,-FSRS_W[12])*(Math.pow(s+1,FSRS_W[13])-1)*Math.exp(FSRS_W[14]*(1-r))))}
+/* 评分 g:1..4 → 新的 D/S 与下次间隔（天） */
+function fsNext(st,g,t){
+  var s=st.s,d=st.d,r;
+  if(s==null){s=fsS0(g);d=fsD0(g)}
+  else{r=fsR(t,s);if(g===1)s=fsForgetS(d,s,r);else s=fsNextS(d,s,r,g);d=fsNextD(d,g)}
+  return {s:s,d:d,iv:fsInterval(s,FSRS_TARGET),r:(s==null?1:fsR(t||0,s))};
+}
+/* 每条记录的 D/S：从该句历史评分序列重建（复用现有算法逻辑） */
+function memoryState(i){
+  var hs=rec.filter(function(x){return x.i===i}).sort(function(a,b){return a.t-b.t}),s=null,d=null,last=0;
+  hs.forEach(function(h){
+    var g=h.g+1, t=last?Math.max(0,(h.t-last)/DAY):0;   /* 存 g:0..3 → FSRS 1..4 */
+    var n=fsNext({s:s,d:d},g,t);s=n.s;d=n.d;last=h.t;
+  });
+  return {s:s,d:d,last:last,reps:hs.length};
+}
+
+/* 自动排程：按 FSRS 可提取性 R 排——R 越低越该救（合意困难的临界点） */
+var DAY=86400000, queue=[],pos=0,card=null,filterCat=-1;
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function buildQueue(){
+  var now=Date.now(),last={};
+  rec.forEach(function(r){if(!last[r.i]||r.t>last[r.i].t)last[r.i]=r});
+  function risk(i){
+    var r=last[i];if(!r)return .5;                       /* 没学过：新句，中等优先 */
+    var st=memoryState(i),t=(now-st.last)/DAY;
+    var R=fsR(t,st.s);                                   /* 现在还记得多少 */
+    return 1-R;                                          /* 复发风险 = 1 - 可提取性 */
   }
-  if(rows.length<50) return {err:'有效记录太少（至少 50 条，且 gap_days>0）'};
-  return {rows:rows};
+  var idx=BANK.map(function(_,i){return i});
+  if(filterCat>=0)idx=idx.filter(function(i){return catOf(BANK[i].t)===filterCat});
+  idx.sort(function(a,b){return risk(b)-risk(a)});
+  queue=idx.slice(0,Math.min(12,idx.length));pos=0;
+  if(queue.length)load();
+  else document.getElementById('q').textContent='nothing here yet.';
+}
+function updateToday(){
+  var now=Date.now(),last={},dueN=0,risk={},total={};
+  CATS.forEach(function(c){risk[c.k]=0;total[c.k]=0});
+  rec.forEach(function(r){if(!last[r.i]||r.t>last[r.i].t)last[r.i]=r});
+  Object.keys(last).forEach(function(i){
+    var st=memoryState(+i),R=fsR((now-st.last)/DAY,st.s);
+    if(1-R>0.3)dueN++;                                   /* 复发风险>30% = 该回头 */
+    var k=CATS[catOf(BANK[+i].t)].k;risk[k]+=(1-R);total[k]++;
+  });
+  var worst=null,wv=-1;
+  CATS.forEach(function(c){var v=total[c.k]?risk[c.k]/total[c.k]:0;if(v>wv){wv=v;worst=c}});
+  var st=document.getElementById('todayStat');
+  st.textContent=rec.length?(rec.length+' reviews · '+dueN+' due today'):'170 lines · start anywhere';
+  document.getElementById('rxHint').innerHTML=rec.length&&worst&&wv>.3?(worst.k+' is slipping. '+worst.rx):(rec.length?'a few more, then it gets sharper.':'no setup. just begin.');
+  document.getElementById('todayNum').innerHTML=(rec.length?dueN:12)+'<small>LINES TO SAVE TODAY</small>';
+}
+function renderCats(){
+  var box=document.getElementById('cats');
+  box.innerHTML='<span class="chip'+(filterCat<0?' on':'')+'" onclick="setCat(-1)">全部</span>'+
+    CATS.map(function(c,i){return '<span class="chip'+(filterCat===i?' on':'')+'" onclick="setCat('+i+')">'+c.k+'</span>'}).join('');
+}
+function setCat(i){filterCat=i;queue=[];renderCats();buildQueue()}
+/* 产出训练：给中文意思 → 自己写整句英文 → 逐词对照地道句。中式错句全程不出现。 */
+var phase=0;
+function load(){
+  if(!queue.length)return;
+  card=queue[pos];
+  phase=0;
+  document.getElementById('phaseLine').innerHTML='这句，<em>用英文怎么说</em>？';
+  document.getElementById('q').textContent=BANK[card].cn;
+  document.getElementById('my').value='';
+  document.getElementById('my').placeholder='write the whole line in English…';
+  document.getElementById('fillBar').style.display='';
+  document.getElementById('mainBtn').textContent='写好了，对照 →';
+  document.getElementById('idx').textContent=String(pos+1).padStart(2,'0')+' / '+queue.length;
+  document.getElementById('reveal').classList.remove('show');
+  document.getElementById('note').textContent='';
+}
+function norm(w){return String(w).toLowerCase().replace(/[^a-z]/g,'')}
+function compareWords(mine,good){
+  var g=normSet(good);
+  return mine.split(/(\s+)/).map(function(tok){
+    if(/^\s+$/.test(tok))return tok;
+    var w=norm(tok);
+    if(!w)return esc(tok);
+    if(g[w])return '<em>'+esc(tok)+'</em>';
+    return '<del>'+esc(tok)+'</del>';
+  }).join('');
+}
+function normSet(good){var m={};good.split(/\s+/).forEach(function(t){var w=norm(t);if(w)m[w]=1});return m}
+function phaseAction(){
+  if(phase===0){
+    var val=document.getElementById('my').value.trim();
+    if(!val){document.getElementById('my').focus();document.getElementById('note').textContent='先写一句，哪怕写得不对。';return}
+    phase=1;showReveal(val);
+  }else{next()}
+}
+function showReveal(mine){
+  var c=CATS[catOf(BANK[card].t)],good=BANK[card].g;
+  document.getElementById('mine').innerHTML=compareWords(mine,good);
+  document.getElementById('good').textContent=good;
+  document.getElementById('why').textContent=BANK[card].w;
+  document.getElementById('rx').innerHTML='<b>how to:</b> '+c.rx;
+  document.getElementById('reveal').classList.add('show');
+  document.getElementById('mainBtn').textContent='下一句 →';
+}
+function next(){pos++;if(pos>=queue.length){buildQueue();return}load()}
+function rate(g){
+  /* g:0..3 → FSRS 1..4；按该句历史重建 D/S，再算新间隔 */
+  var fg=g+1, st=memoryState(card), t=st.last?Math.max(0,(Date.now()-st.last)/DAY):0;
+  var n=fsNext(st,fg,t);
+  rec.push({i:card,g:g,t:Date.now(),s:n.s,d:n.d,iv:n.iv});save();
+  var days=Math.max(1,Math.round(n.iv));
+  document.getElementById('note').textContent=g===0?'again soon':('~'+days+' d · R '+(n.r*100).toFixed(0)+'%');
+  setTimeout(next,1000)
+}
+/* 专注计时 */
+var fsec=1500,ftimer=null;
+function focusToggle(){
+  var box=document.getElementById('focusBox'),btn=document.getElementById('focusBtn'),st=document.getElementById('focusState');
+  if(ftimer){clearInterval(ftimer);ftimer=null;btn.textContent='专注 25:00';st.textContent='paused. anytime.';return}
+  box.style.display='flex';btn.textContent='停下';
+  ftimer=setInterval(function(){
+    fsec--;var m=Math.floor(fsec/60),s=fsec%60;
+    document.getElementById('clock').textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+    if(fsec<=0){clearInterval(ftimer);ftimer=null;st.textContent='one stretch done';fsec=1500}
+  },1000);
 }
 
-function itemRisk(rows){
-  var byItem={};
-  rows.forEach(function(r){
-    var k=r.u+'\u0001'+r.i;
-    (byItem[k]=byItem[k]||[]).push(r);
-  });
-  var out=[];
-  Object.keys(byItem).forEach(function(k){
-    var h=byItem[k].sort(function(a,b){return a.g-b.g;});
-    var n=h.length, ok=0, sumGap=0;
-    for(var i=0;i<n;i++){ ok+=h[i].o; if(i>0) sumGap+=h[i].g; }
-    var rate=n?ok/n:0;
-    var meanGap=n>1?sumGap/(n-1):h[0].g;
-    var last=h[n-1];
-    var half=Math.max(1, Math.min(120, meanGap*(1+Math.log(1+n))));
-    var risk=1-Math.pow(2, -last.g/half);
-    out.push({key:k, user:last.u, item:last.i, cat:last.cat, n:n, rate:rate,
-              gap:last.g, half:half, risk:risk, lastOk:last.o});
-  });
-  return out;
-}
-
-function analyze(rows){
-  var items=itemRisk(rows);
-  var hasCat=items.some(function(x){return x.cat;});
-  var groups={};
-  items.forEach(function(x){
-    var key=hasCat?(x.cat||'未标注'):x.item;
-    (groups[key]=groups[key]||{n:0,risk:0,rate:0});
-    groups[key].n++; groups[key].risk+=x.risk; groups[key].rate+=x.rate;
-  });
-  var list=Object.keys(groups).map(function(k){
-    var g=groups[k];
-    return {name:(hasCat?(CAT_ZH[k]||k):k), raw:k, items:g.n,
-            risk:g.risk/g.n, rate:g.rate/g.n};
-  }).sort(function(a,b){return b.risk-a.risk;});
-
-  var total=items.length;
-  var urgent=items.filter(function(x){return x.risk>=0.5;});
-  var danger=list[0]||null;
-  var daysTo70=null;
-  if(danger){
-    var hs=items.filter(function(x){return (hasCat?(x.cat||'未标注'):x.item)===danger.raw;});
-    var half=hs.reduce(function(s,x){return s+x.half;},0)/Math.max(hs.length,1);
-    daysTo70=Math.max(0.5, half*Math.log2(1/0.7));
-  }
-  return {list:list, items:items, total:total, urgent:urgent, danger:danger,
-          daysTo70:daysTo70, hasCat:hasCat};
-}
-
-var state={data:null};
-function renderMetrics(st){
-  var box=document.getElementById('metrics'); box.innerHTML='';
-  if(!st){
-    var top=(F.riskRows&&F.riskRows[0])||null;
-    box.appendChild(el('div','metric bad',
-      '<div class="k">最危险的一类</div>'+
-      '<div class="v small">'+(top?top.zh:'—')+'<span class="tag t-bad">高危</span></div>'+
-      '<div class="s">练熟后仍有 '+(top?pct(top.forget):'—')+' 的遗忘率'+
-      (top?'（'+(top.tag||'')+'，n='+top.n+'）':'')+'</div>'));
-    box.appendChild(el('div','metric warn',
-      '<div class="k">预计几天后跌破 70%</div>'+
-      '<div class="v">— <span style="font-size:15px">天</span></div>'+
-      '<div class="s">上传日志后按你的节奏算</div>'));
-    box.appendChild(el('div','metric good',
-      '<div class="k">今日待复习</div>'+
-      '<div class="v">— <span style="font-size:15px">条</span></div>'+
-      '<div class="s">上传日志后按遗忘风险排序</div>'));
-    return;
-  }
-  var d=st.danger;
-  box.appendChild(el('div','metric '+(d?tone(d.risk):'good'),
-    '<div class="k">最危险的一类</div>'+
-    '<div class="v small">'+(d?d.name:'—')+
-    '<span class="tag t-'+(d?tone(d.risk):'good')+'">'+(d?toneZh(d.risk):'稳')+'</span></div>'+
-    '<div class="s">'+(d?(d.items+' 条内容，平均遗忘风险 '+pct(d.risk)):'')+'</div>'));
-  box.appendChild(el('div','metric warn',
-    '<div class="k">预计几天后跌破 70%</div>'+
-    '<div class="v">'+(st.daysTo70!=null?st.daysTo70.toFixed(1):'—')+
-    ' <span style="font-size:15px">天</span></div>'+
-    '<div class="s">按该类平均半衰期反推</div>'));
-  box.appendChild(el('div','metric '+(st.urgent.length?'bad':'good'),
-    '<div class="k">今日待复习</div>'+
-    '<div class="v">'+st.urgent.length+' <span style="font-size:15px">条</span></div>'+
-    '<div class="s">遗忘风险 ≥ 50%，共 '+st.total+' 条在册</div>'));
-}
-
-function renderHeat(st){
-  var box=document.getElementById('heat'); box.innerHTML='';
-  var isUser=!!(st&&st.list&&st.list.length);
-  var rows=isUser?st.list:(F.riskRows||[]).map(function(r){
-    return {name:r.zh, risk:r.forget, items:r.n};
-  });
-  rows=rows.slice(0,11);
-  var max=Math.max.apply(null, rows.map(function(r){return r.risk;}).concat([0.12]));
-
-  var t=el('table','heat');
-  t.innerHTML='<thead><tr><th class="rowh">类型</th><th style="text-align:left">'+
-    (isUser?'你的遗忘风险':'练熟后仍会忘')+'</th><th class="rowh" style="width:64px">判定</th></tr></thead>';
-  var tb=el('tbody');
-  rows.forEach(function(r){
-    var tr=el('tr');
-    var th=el('th','rowh',r.name); tr.appendChild(th);
-    var td=el('td');
-    td.style.cssText='padding:4px 8px;background:transparent;text-align:left';
-    var barW=Math.max(2, Math.round(r.risk/max*100));
-    var col=r.risk>=0.10?'var(--bad)':(r.risk>=0.07?'var(--warn)':'var(--good)');
-    td.innerHTML='<div style="display:flex;align-items:center;gap:8px">'+
-      '<div style="flex:1;height:20px;background:rgba(255,255,255,.04);border-radius:4px;overflow:hidden">'+
-      '<div style="width:'+barW+'%;height:100%;background:'+col+';border-radius:4px"></div></div>'+
-      '<span style="font-family:var(--mono);font-size:12.5px;color:'+col+';min-width:46px;text-align:right">'+
-      (r.risk*100).toFixed(1)+'%</span></div>';
-    tr.appendChild(td);
-    var td2=el('td','rowh','<span class="tag t-'+tone(r.risk)+'">'+toneZh(r.risk)+'</span>');
-    td2.style.cssText='background:transparent;font-family:var(--kai);font-weight:400';
-    tr.appendChild(td2);
-    tb.appendChild(tr);
-  });
-  t.appendChild(tb); box.appendChild(t);
-
-  var note=el('p',null, isUser
-    ? '<span class="pill">读法</span>按你上传的日志现算：每个条目用简化 DSR 估算遗忘风险'+
-      '（1 − 2<sup>−间隔/半衰期</sup>，半衰期随练习次数增长并封顶 120 天），再按类型取平均。'+
-      '它只是排序用的近似，不是实测统计量——真正的实证数字在下一节。'
-    : '<span class="pill">读法</span>实测值：练到 20 次以上、历史正确率 80% 以上时，'+
-      '这类内容下一次复习仍然答错的比例。绿色≤5%、黄色 5–10%、红色>10% 是人为分档，'+
-      '旁边的文字判定才是主信号，颜色只是辅助。');
-  note.style.cssText='font-size:12.5px;color:var(--dim);margin-top:14px;line-height:1.8';
-  box.appendChild(note);
-}
-
-function renderRx(){
-  var box=document.getElementById('rxs'); box.innerHTML='';
-  var src=(F.riskRows||[]).slice(0,6);
-  if(!src.length){ box.appendChild(el('p',null,'处方表缺失')); return; }
-  src.forEach(function(r,i){
-    var card=el('div','rx'+(i===0?' open':''));
-    var h=el('div','rx-h',
-      '<span class="name">'+r.zh+(r.tag&&r.tag!==r.zh?' <span style="font-size:12px;color:var(--dim)">'+r.tag+'</span>':'')+'</span>'+
-      '<span class="risk">'+pct(r.forget)+'</span><span style="color:var(--dim);font-size:13px">▾</span>');
-    h.addEventListener('click',function(){ card.classList.toggle('open'); });
-    var b=el('div','rx-b');
-    b.innerHTML=
-      '<div class="rx-step">为什么排在这里</div>'+
-      '<div style="font-size:13.5px;color:var(--dim)">'+(r.rationale||'——')+'</div>'+
-      '<div class="rx-step">今天怎么练</div>'+
-      '<div class="rx-task">'+(r.drill||r.action||'——')+'</div>'+
-      '<div class="reveal">'+
-        '<span class="reveal-btn">先自己写一遍，再点开对照 →</span>'+
-        '<div class="reveal-body"><b>判定标准：</b>'+(r.success||'——')+'</div>'+
-      '</div>'+
-      '<div class="rx-step">这次回忆得怎么样</div>'+
-      '<div class="grade">'+
-        '<button data-d="1">再次<span class="sub">完全没想起来</span></button>'+
-        '<button data-d="3">困难<span class="sub">想起来了，很吃力</span></button>'+
-        '<button data-d="7">良好<span class="sub">正常想起来了</span></button>'+
-        '<button data-d="14">简单<span class="sub">脱口而出</span></button>'+
-      '</div>'+
-      '<div class="grade-done"></div>';
-    b.querySelector('.reveal-btn').addEventListener('click',function(){
-      var rv=b.querySelector('.reveal');
-      rv.classList.toggle('open');
-      this.textContent=rv.classList.contains('open')?'收起对照 ↑':'先自己写一遍，再点开对照 →';
+/* 体检条：每类的复发风险 = 1 - 该类各句当前可提取性 R（FSRS） */
+function renderBars(){
+  var box=document.getElementById('bars'),now=Date.now(),m={};
+  CATS.forEach(function(c){m[c.k]={s:0,n:0}});
+  CATS.forEach(function(c,i){
+    BANK.forEach(function(b,j){
+      if(catOf(b.t)!==i)return;
+      var last=null;rec.forEach(function(r){if(r.i===j&&(!last||r.t>last.t))last=r});
+      if(!last)return;
+      var st=memoryState(j),R=fsR((now-st.last)/DAY,st.s),k=CATS[i].k;
+      m[k].s+=(1-R);m[k].n++;
     });
-    Array.prototype.forEach.call(b.querySelectorAll('.grade button'),function(btn){
-      btn.addEventListener('click',function(){
-        var d=parseInt(btn.dataset.d,10);
-        var done=b.querySelector('.grade-done');
-        done.classList.add('on');
-        done.textContent='已记录。下次复习定在 '+d+' 天后（按你的自评分推算）。';
-      });
-    });
-    card.appendChild(h); card.appendChild(b);
-    box.appendChild(card);
   });
+  var a=CATS.map(function(c){return{t:c.k,v:m[c.k].n?m[c.k].s/m[c.k].n:0}})
+          .sort(function(x,y){return y.v-x.v}).slice(0,5);
+  if(!rec.length){box.innerHTML='<div class="sub" style="margin:0">warming up…</div>';return}
+  box.innerHTML=a.map(function(x){var p=Math.round(x.v*100);
+    return '<div class="brow"><span class="lb">'+x.t+'</span><div class="track"><div class="fill" data-w="'+p+'"></div></div><span class="vl">'+p+'%</span></div>'
+  }).join('');
+  setTimeout(function(){box.querySelectorAll('.fill').forEach(function(e){e.style.width=e.dataset.w+'%'})},40)
+}
+/* 成长曲线：按 FSRS 复原每天此刻的可提取性 R（t = 当天 - 上次复习） */
+function renderCurve(){
+  if(!rec.length){document.getElementById('cline').setAttribute('points','');document.getElementById('curveLb').textContent='start a review to see the curve';return}
+  document.getElementById('curveLb').textContent='mastery · last 7 days';
+  var now=Date.now(),pts=[];
+  for(var d=6;d>=0;d--){
+    var day=new Date(now-d*DAY).setHours(0,0,0,0);
+    var seen={},sum=0,n=0;
+    rec.forEach(function(r){
+      if(r.t>day||seen[r.i])return;seen[r.i]=1;
+      var st=memoryStateAt(r.i,day);if(!st.s||!st.last)return;
+      sum+=fsR((day-st.last)/DAY,st.s);n++;
+    });
+    pts.push(n?sum/n:0)
+  }
+  var coords=pts.map(function(v,i){return (i*320/6).toFixed(1)+','+(88-Math.max(0,Math.min(1,v))*72).toFixed(1)}).join(' ');
+  document.getElementById('cline').setAttribute('points',coords)
+}
+/* 复原某一天为止的记忆状态（曲线用），带最后复习时间 */
+function memoryStateAt(i,upto){
+  var hs=rec.filter(function(x){return x.i===i&&x.t<=upto}).sort(function(a,b){return a.t-b.t}),s=null,d=null,last=0;
+  hs.forEach(function(h){var n=fsNext({s:s,d:d},h.g+1,last?Math.max(0,(h.t-last)/DAY):0);s=n.s;d=n.d;last=h.t});
+  return {s:s,d:d,last:last};
+}
+/* 打卡 */
+function todayStr(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function checkIn(){
+  var t=todayStr();if(checkins.indexOf(t)>=0)return;
+  checkins.push(t);localStorage.setItem(CK,JSON.stringify(checkins));renderCheck()
+}
+function renderCheck(){
+  var days=[],base=new Date();
+  for(var i=6;i>=0;i--){var d=new Date(base);d.setDate(base.getDate()-i);days.push(todayStr(d))}
+  document.getElementById('checkDays').innerHTML=days.map(function(d){
+    return '<span class="day'+(checkins.indexOf(d)>=0?' got':'')+'">'+(checkins.indexOf(d)>=0?'✓':'·')+'</span>'
+  }).join('');
+  var s=0;for(var j=checkins.length-1;j>=0;j--){var d=new Date(checkins[j]+'T00:00:00');d.setDate(d.getDate()+1);if(todayStr(d)===checkins[j+1])s++;else break}
+  document.getElementById('streakN').textContent=checkins.length?(s+1):0;
+  document.getElementById('checkBtn').textContent=checkins.indexOf(todayStr())>=0?'checked in':'check in'
+}
+/* 数据屏 KPI：四个数字都来自真实记录，不是占位 */
+function renderKpis(){
+  var now=Date.now(),last={};
+  rec.forEach(function(r){if(!last[r.i]||r.t>last[r.i].t)last[r.i]=r});
+  var due=0,sumR=0,n=0;
+  Object.keys(last).forEach(function(i){
+    var st=memoryState(+i),R=fsR((now-st.last)/DAY,st.s);
+    if(1-R>.3)due++;sumR+=R;n++;
+  });
+  document.getElementById('kpiReviews').textContent=rec.length;
+  document.getElementById('kpiDue').textContent=due;
+  document.getElementById('kpiMastery').textContent=n?Math.round(sumR/n*100)+'%':'—';
+  document.getElementById('kpiStreak').innerHTML=(checkins.length?document.getElementById('streakN').textContent:0)+'<small style="font-size:.4em;color:var(--ink2)"> d</small>';
+  document.getElementById('railCount').textContent=rec.filter(function(r){return now-r.t<7*DAY}).length;
+}
+/* 我的 */
+function login(){
+  var n=document.getElementById('loginName').value.trim();if(!n)return;
+  profile={name:n};localStorage.setItem(PK,JSON.stringify(profile));renderAcct()
+}
+function renderAcct(){
+  document.getElementById('recCount').textContent=rec.length+' saved';
+  document.getElementById('acctState').textContent=profile?profile.name:'not in';
+  document.getElementById('loginBar').style.display=profile?'none':'flex';
+  document.getElementById('acctNote').textContent=profile?'ready to sync when the service is live.':'kept on this device for now.'
 }
 
-function renderEvidence(){
-  var box=document.getElementById('ev'); box.innerHTML='';
-
-  var h3=el('h3',null,'五层模型，逐层对照');
-  h3.style.cssText='font-size:17px;margin:6px 0 4px';
-  box.appendChild(h3);
-  var p0=el('p',null,'每一层都要回答「比上一层多出什么」。如果简单基线已经追平主模型，复杂模型就不值那个代价。');
-  p0.style.cssText='font-size:13.5px;color:var(--dim);margin:0 0 12px';
-  box.appendChild(p0);
-  var t=el('table','data');
-  t.innerHTML='<thead><tr><th>层级</th><th class="n">全局 AUC</th><th class="n">用户内 AUC</th></tr></thead>';
-  var tb=el('tbody');
-  (F.ladder||[]).forEach(function(r){
-    var tr=el('tr', r.label.indexOf('AKT')>=0?'hi':'');
-    tr.innerHTML='<td>'+r.label+'</td><td class="n">'+(r.auc!=null?r.auc.toFixed(4):'—')+
-      '</td><td class="n">'+(r.within!=null?r.within.toFixed(4):'—')+'</td>';
-    tb.appendChild(tr);
-  });
-  t.appendChild(tb); box.appendChild(t);
-  var n1=el('p',null,
-    '<span class="pill">注意</span>层 1 只到 0.5446——只给「间隔 + 次数 + 历史正确率」这三个变量，'+
-    '模型几乎分辨不出谁会忘。层 3 的时间窗（24h/7d/30d）增量是 <b class="neg">−0.0001</b>，'+
-    '等于零。真正有用的是层 2 的「题目身份」和层 4 的序列建模。');
-  n1.style.cssText='font-size:13px;color:var(--dim);margin-top:12px;line-height:1.8';
-  box.appendChild(n1);
-
-  var h3b=el('h3',null,'半衰期回归（HLR）与平凡基线');
-  h3b.style.cssText='font-size:17px;margin:30px 0 4px';
-  box.appendChild(h3b);
-  var p1=el('p',null,'HLR 拟合的是「记忆还剩多久」而不是「下次会不会对」。理论上它该赢过朴素基线——实测没有。');
-  p1.style.cssText='font-size:13.5px;color:var(--dim);margin:0 0 12px';
-  box.appendChild(p1);
-  var t2=el('table','data');
-  t2.innerHTML='<thead><tr><th>模型</th><th class="n">MAE</th><th class="n">相对常数预测</th><th class="n">论文报告值</th></tr></thead>';
-  var tb2=el('tbody');
-  (F.hlr||[]).forEach(function(r){
-    var vs=r.vs==null?null:r.vs;
-    var cls=vs==null?'':(vs<0?'pos':'neg');
-    var tr=el('tr', r.name.indexOf('常数')>=0?'hi':'');
-    tr.innerHTML='<td>'+r.name+'</td><td class="n">'+(r.mae!=null?r.mae.toFixed(4):'—')+
-      '</td><td class="n '+cls+'">'+(vs==null?'基线':(vs>0?'+':'')+vs.toFixed(4))+
-      '</td><td class="n" style="color:var(--dim)">'+(r.paper!=null?r.paper.toFixed(3):'—')+'</td>';
-    tb2.appendChild(tr);
-  });
-  t2.appendChild(tb2); box.appendChild(t2);
-  var n2=el('p',null,
-    '<span class="pill">结论</span>所有模型都没能显著超过「永远输出训练集均值 0.8966」这条线，'+
-    'HLR 甚至比常数预测还差 0.0004。这不是实现错误：这份日志里回忆率几乎不随任何变量变化'+
-    '（聚合间隔极差 4.6 个百分点），所以任何曲线都学不到东西。'+
-    '论文报告的 0.146 是另一套清洗口径下的数字，不能直接搬过来。');
-  n2.style.cssText='font-size:13px;color:var(--dim);margin-top:12px;line-height:1.8';
-  box.appendChild(n2);
-
-  var h3c=el('h3',null,'注意力权重到底有没有用');
-  h3c.style.cssText='font-size:17px;margin:30px 0 4px';
-  box.appendChild(h3c);
-  var p2=el('p',null,
-    '这里有一个真实的取舍，而且它是连续的、可以选的。<b>不加距离惩罚</b>的注意力聚焦在'+
-    '「同一知识点的历史」上，是均匀分布的 4.8 倍，但精度一般；<b>加上单调衰减</b>'+
-    '（AKT 论文的原设计）精度上去了，可这个聚焦会消失——因为同一知识点的历史往往隔得远，'+
-    '被距离惩罚压掉了。四档实测如下，项目推荐中间那档。');
-  p2.style.cssText='font-size:13.5px;color:var(--dim);margin:0 0 12px;line-height:1.85';
-  box.appendChild(p2);
-
-  var rowsP=(F.pareto||[]);
-  if(rowsP.length){
-    var t3=el('table','data');
-    t3.innerHTML='<thead><tr><th>档位</th><th class="n">decay</th><th class="n">全局 AUC</th>'+
-      '<th class="n">用户内 AUC</th><th class="n">同知识点注意力</th><th class="n">相对均匀</th></tr></thead>';
-    var tb3=el('tbody');
-    rowsP.forEach(function(r){
-      var rec=(r.tag===F.paretoRec);
-      var tr=el('tr', rec?'hi':'');
-      var liftCls=r.lift>=1?'pos':'neg';
-      tr.innerHTML='<td>'+r.label+(rec?' <span class="tag t-good">推荐</span>':'')+'</td>'+
-        '<td class="n">'+r.decay.toFixed(1)+'</td>'+
-        '<td class="n">'+r.auc.toFixed(4)+'</td>'+
-        '<td class="n">'+r.within_user_auc.toFixed(4)+'</td>'+
-        '<td class="n">'+(r.same_mass*100).toFixed(2)+'%</td>'+
-        '<td class="n '+liftCls+'">'+r.lift.toFixed(2)+'×</td>';
-      tb3.appendChild(tr);
-    });
-    t3.appendChild(tb3); box.appendChild(t3);
-    var noteP=el('p',null,
-      '<span class="pill">读法</span>「相对均匀」= 同一知识点的历史位置实际分到的注意力 ÷ '+
-      '完全均匀分布时应得的份额。1.0 是不偏不倚，低于 1.0 说明比均匀分布还不在意同知识点。'+
-      '这张表的口径是 80 长度序列 / 4,000 条样本，与上面五层表（150 长度）不同，两组数字不互相比较。');
-    noteP.style.cssText='font-size:12.5px;color:var(--dim);margin-top:12px;line-height:1.85';
-    box.appendChild(noteP);
-  }
-
-  if(F.cases&&F.cases.length){
-    var h3d=el('h3',null,'三个真实预测案例');
-    h3d.style.cssText='font-size:17px;margin:26px 0 4px';
-    box.appendChild(h3d);
-    var t4=el('table','data');
-    t4.innerHTML='<thead><tr><th>案例</th><th class="n">答对概率</th><th class="n">实际</th>'+
-      '<th class="n">同知识点注意力</th><th class="n">序列长度</th></tr></thead>';
-    var tb4=el('tbody');
-    F.cases.forEach(function(c){
-      tb4.innerHTML+='<tr><td>'+c.label+'</td><td class="n">'+(c.p!=null?c.p.toFixed(3):'—')+
-        '</td><td class="n">'+(c.actual?'答对':'答错')+'</td><td class="n">'+
-        (c.same!=null?(c.same*100).toFixed(2)+'%':'—')+'</td><td class="n">'+c.len+'</td></tr>';
-    });
-    t4.appendChild(tb4); box.appendChild(t4);
-    var nh=F.nWithHistory||0, nt=F.nTotal||1;
-    var n4=el('p',null,
-      '<span class="pill">必须说明</span>这批测试序列里，只有 <b>'+(nh/nt*100).toFixed(1)+
-      '%</b> 的预测位置此前练过目标知识点（'+nh.toLocaleString()+' / '+nt.toLocaleString()+
-      '）。剩下七成，模型面对的是「这条你从没练过」，它只能按你的整体水平和这条的难度去猜。'+
-      '所以注意力图在很多情况下本来就没有同知识点可看，这不是图画坏了。');
-    n4.style.cssText='font-size:13px;color:var(--dim);margin-top:12px;line-height:1.8';
-    box.appendChild(n4);
-  }
-
-  var h3e=el('h3',null,'三张失败分析表');
-  h3e.style.cssText='font-size:17px;margin:30px 0 4px';
-  box.appendChild(h3e);
-  var p3=el('p',null,'全局 AUC 好看不代表模型可用。这三张表专门挑它的失灵处。');
-  p3.style.cssText='font-size:13.5px;color:var(--dim);margin:0 0 12px';
-  box.appendChild(p3);
-
-  var fa=F.fails||{};
-  if(fa.cold&&fa.cold.length){
-    var t5=el('table','data');
-    t5.innerHTML='<thead><tr><th>① 用户活跃度（测试集内交互次数）</th><th class="n">样本</th>'+
-      '<th class="n">AUC</th><th class="n">相对整体</th></tr></thead>';
-    var tb5=el('tbody');
-    fa.cold.forEach(function(r){
-      tb5.innerHTML+='<tr><td>'+r.tier+'</td><td class="n">'+r.n.toLocaleString()+
-        '</td><td class="n">'+r.auc.toFixed(4)+'</td><td class="n '+
-        (r.delta_vs_overall<0?'neg':'pos')+'">'+(r.delta_vs_overall>0?'+':'')+
-        r.delta_vs_overall.toFixed(4)+'</td></tr>';
-    });
-    t5.appendChild(tb5); box.appendChild(t5);
-  }
-  if(fa.recall&&fa.recall.recall_on_forget!=null){
-    var rr=fa.recall;
-    var p6=el('p',null,
-      '<b>② 答错样本召回</b>　真实遗忘占 '+(rr.forget_rate*100).toFixed(1)+'%。'+
-      '给模型同样多的预算（挑出它认为最可能忘的 '+rr.n_forget.toLocaleString()+
-      ' 条），recall 只有 <b>'+(rr.recall_on_forget*100).toFixed(1)+'%</b>，'+
-      '随机挑选是 '+(rr.random_baseline_recall*100).toFixed(1)+'%。'+
-      '比瞎猜好 2.8 倍，但四分之三的遗忘它抓不到。');
-    p6.style.cssText='font-size:13.5px;color:var(--dim);margin:18px 0;line-height:1.85';
-    box.appendChild(p6);
-  }
-  if(fa.order&&fa.order.auc_drop!=null){
-    var o=fa.order;
-    var p7=el('p',null,
-      '<b>③ 顺序扰动</b>　把每条序列的历史顺序随机打乱后重算：AUC 从 '+
-      o.auc_original.toFixed(4)+' 掉到 '+o.auc_shuffled.toFixed(4)+
-      '（−'+o.auc_drop.toFixed(4)+'），预测值平均变化 '+
-      (o.mean_abs_prediction_shift*100).toFixed(1)+' 个百分点。'+
-      '说明模型确实在用时间顺序，没有把序列当成一袋无关记录。');
-    p7.style.cssText='font-size:13.5px;color:var(--dim);margin:0 0 8px;line-height:1.85';
-    box.appendChild(p7);
-  }
-
-  var h3f=el('h3',null,'回到最初那个问题');
-  h3f.style.cssText='font-size:17px;margin:30px 0 10px';
-  box.appendChild(h3f);
-  var p8=el('div','card');
-  p8.innerHTML=
-    '<p style="margin:0 0 12px;font-size:14.5px">用四种衰减函数拟合「间隔 → 保留率」，'+
-    '<b>最优解是一条水平线</b>——没有任何曲线打得过「一直保持 91.7%」。</p>'+
-    '<p style="margin:0 0 12px;font-size:14.5px">原因不是遗忘不存在，而是这份日志里'+
-    '「间隔长度」和「卡片难度」绑定了：系统把没记牢的排得更密。'+
-    '同一张卡片内部配对（169 万对），间隔拉长 50 倍只掉 <b>1.28 个百分点</b>；'+
-    '按熟练度分层后，层与层之间差 <b>10.2 个百分点</b>，是间隔效应的 2.2 倍。</p>'+
-    '<p style="margin:0;font-size:14.5px">所以这个工具的排序逻辑不是「隔了多久」，'+
-    '而是「这一条你练到什么程度了」。上面那些处方卡就是按这个逻辑排的。</p>';
-  box.appendChild(p8);
+/* 全局搜索：搜错句 / 地道写法 / 类别 */
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function doSearch(){
+  var q=document.getElementById('search').value.trim().toLowerCase(),box=document.getElementById('results');
+  if(!q){box.innerHTML='';return}
+  var hit=BANK.map(function(b,i){return {b:b,i:i}}).filter(function(o){
+    return (o.b.b+' '+o.b.g+' '+o.b.t+' '+o.b.w).toLowerCase().indexOf(q)>=0
+  }).slice(0,8);
+  if(!hit.length){box.innerHTML='<div class="sub">nothing found. try another word.</div>';return}
+  box.innerHTML=hit.map(function(o){
+    return '<div class="res" onclick="openCard('+o.i+')"><div class="g">'+esc(o.b.g)+'</div>'+
+      '<div class="t">'+esc(o.b.t)+'</div></div>'
+  }).join('')
 }
-
-function renderAbout(){
-  document.getElementById('aboutBody').innerHTML=
-    '<div class="card">'+
-    '<p style="margin:0 0 10px;font-size:14px"><b>主数据</b>　Duolingo learning_traces.13m'+
-    '（Settles &amp; Meeder 2016，MIT 开源）12,854,226 行 / 115,222 用户。'+
-    '清洗后 8,446,006 行用于二值建模；半衰期回归那部分回到原始 p_recall 连续值，'+
-    '两份口径不同，结果分列不混用。</p>'+
-    '<p style="margin:0 0 10px;font-size:14px"><b>切分</b>　按 user_id 切，'+
-    '训练 82,182 用户 / 测试 20,533 用户，不是随机切行——随机切会让同一个人的数据'+
-    '同时出现在训练和测试里。</p>'+
-    '<p style="margin:0 0 10px;font-size:14px"><b>「遗忘」的判定</b>　一次复习的 p_recall '+
-    '等于 1 记为记住、等于 0 记为遗忘，介于之间（约 7%）剔除。所有保留率都是'+
-    '「被安排复习时答对的比例」，不是「不复习会忘掉多少」——这份数据没有不复习的对照组。</p>'+
-    '<p style="margin:0 0 10px;font-size:14px"><b>错误类型</b>　170 条中式英语语料，11 类标签，'+
-    '归并为 5 类接到处方表上。这 11 类标签存在重叠（同一句式有 4 种标法），'+
-    '所以只用它做类型体系，不用它训分类器——实测 leave-one-out 只有 43.5%，那条路已停。</p>'+
-    '<p style="margin:0;font-size:14px"><b>样例 CSV</b>　从上述数据分层抽样、重新编号，'+
-    '四列：user_id, item_id, gap_days, outcome。上传自己的日志格式相同即可，'+
-    '若有 category 列会按类别聚合。</p>'+
-    '</div>';
+function openCard(i){
+  filterCat=-1;renderCats();queue=[i];pos=0;load();
+  document.getElementById('results').innerHTML='';
+  document.getElementById('search').value='';go(1)
 }
-
-function readFile(f){
-  var st=document.getElementById('status');
-  st.textContent='读文件中…';
-  var fr=new FileReader();
-  fr.onload=function(){
-    var r=parseCsv(fr.result);
-    if(r.err){ st.textContent=r.err; return; }
-    var stt=analyze(r.rows);
-    state.data=stt;
-    renderMetrics(stt); renderHeat(stt);
-    st.textContent='已按你的日志重算：'+r.rows.length.toLocaleString()+' 条记录，'+
-      stt.total.toLocaleString()+' 条内容在册。';
-  };
-  fr.readAsText(f);
-}
-
-var fi=document.createElement('input'); fi.type='file'; fi.accept='.csv,text/csv';
-fi.addEventListener('change',function(){ if(this.files&&this.files[0]) readFile(this.files[0]); });
-document.getElementById('pickFile').addEventListener('click',function(){ fi.click(); });
-
-document.getElementById('useSample').addEventListener('click',function(){
-  var st=document.getElementById('status');
-  st.textContent='加载样例…';
-  fetch('assets/sample_revlog.csv?v='+Date.now()).then(function(r){return r.text();}).then(function(t){
-    var r=parseCsv(t);
-    if(r.err){ st.textContent=r.err; return; }
-    var stt=analyze(r.rows);
-    state.data=stt;
-    renderMetrics(stt); renderHeat(stt);
-    st.textContent='样例已加载：'+r.rows.length.toLocaleString()+' 条记录，'+
-      stt.total.toLocaleString()+' 条内容在册。';
-  }).catch(function(){
-    st.textContent='样例加载失败（本地用 file:// 打开会被浏览器拦）。'+
-      '先点「下载样例 CSV」，再点「上传自己的日志」。';
-  });
-});
-
-renderMetrics(null);
-renderHeat(null);
-renderRx();
-renderEvidence();
-renderAbout();
+renderCats();updateToday();renderCheck();renderAcct();renderKpis();
 </script>
 </body>
 </html>

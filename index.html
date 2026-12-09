@@ -11,10 +11,13 @@
   --paper:#f5f3ed; --ink:#16263a; --ink2:#5a6675; --acc:#a9741f; --acc2:#8a5d18;
   --hair:rgba(22,38,58,.16); --glass:rgba(255,255,255,.72); --glass-b:rgba(22,38,58,.07);
   --font:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+  /* 热力图绿格子阶梯（GitHub 风格） */
+  --hm0:rgba(22,38,58,.07); --hm1:#cfe6d2; --hm2:#93c99c; --hm3:#54a765; --hm4:#1f7a3d;
 }
 [data-theme="night"]{
   --paper:#0e1a28; --ink:#e6eef7; --ink2:#93a6bb; --acc:#d0a24e; --acc2:#e0b566;
   --hair:rgba(230,238,247,.20); --glass:rgba(230,238,247,.09); --glass-b:rgba(230,238,247,.08);
+  --hm0:rgba(230,238,247,.08); --hm1:#1c4a2e; --hm2:#2e7d45; --hm3:#48a85f; --hm4:#79d08a;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -89,11 +92,20 @@ main{height:100vh;padding:74px 0 78px}
 .skeleton-data .streak,.skeleton-data .days,.skeleton-data .choices{text-align:left}
 .skeleton-data .days{justify-content:flex-start}
 
-/* 我的：单栏账户主区（F 型，重要信息左上） */
-.skeleton-me .layout{width:100%;max-width:560px;margin:auto;padding:6px 0}
-.skeleton-me .eyebrow,.skeleton-me .line{text-align:left}
-.skeleton-me .acct{margin-top:6px}
-.skeleton-me .acct-note{text-align:left}
+/* 复习热力图：GitHub 风格，绿格子（用主题金色的深浅阶梯，融入整体配色） */
+.hm-wrap{margin-top:30px;padding-top:22px;border-top:1px solid var(--hair)}
+.hm{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);
+  grid-auto-columns:1fr;gap:3px;width:100%;max-width:720px}
+.hm .cell{aspect-ratio:1;border-radius:2px;background:var(--hm0);transition:background .3s}
+.hm .cell.l1{background:var(--hm1)}.hm .cell.l2{background:var(--hm2)}
+.hm .cell.l3{background:var(--hm3)}.hm .cell.l4{background:var(--hm4)}
+.hm-foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;
+  margin-top:10px;font-size:.68rem;letter-spacing:.08em;color:var(--ink2)}
+.hm-legend{display:inline-flex;gap:3px;align-items:center}
+.hm-legend i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.hm-legend i.hm-l0{background:var(--hm0)}.hm-legend i.hm-l1{background:var(--hm1)}
+.hm-legend i.hm-l2{background:var(--hm2)}.hm-legend i.hm-l3{background:var(--hm3)}
+.hm-legend i.hm-l4{background:var(--hm4)}
 
 @media(max-width:720px){
   .skeleton-review .layout{grid-template-columns:1fr;gap:20px}
@@ -102,7 +114,6 @@ main{height:100vh;padding:74px 0 78px}
   .skeleton-review .rail .meta{margin-top:14px}
   .data-grid{grid-template-columns:1fr;gap:24px}
   .kpis{grid-template-columns:repeat(2,1fr)}
-  .skeleton-me .layout{gap:28px}
 }
 
 /* 半透明横栏 */
@@ -173,7 +184,7 @@ main{height:100vh;padding:74px 0 78px}
 .brow .vl{font-size:.74rem;color:var(--ink);font-variant-numeric:tabular-nums}
 .brow{cursor:pointer}
 .brow:hover .lb,.brow.on .lb{color:var(--acc)}
-/* 注意力展开：模型主要参考了哪几次 */
+/* 注意力展开：模型主要参考了你哪几次 */
 .attn-panel{display:none;margin:-4px 0 6px;padding:14px 15px 13px;background:var(--glass);border:1px solid var(--hair);border-radius:10px}
 .attn-panel.show{display:block}
 .attn-h{font-size:.72rem;letter-spacing:.1em;color:var(--acc2);margin-bottom:3px}
@@ -286,164 +297,144 @@ main{height:100vh;padding:74px 0 78px}
 <canvas id="sea"></canvas>
 
 <div class="top">
-  <button class="menu" id="menuBtn" onclick="toggleMenu()"><!--pnid:ZwwVRlPDFOGVjhTEv5Cnd3-->设置 ☰</button>
+  <button class="menu" id="menuBtn" onclick="toggleMenu()"><!--pnid:UooAp5BPQk0ylMKDqzlOvN-->设置 ☰</button>
 </div>
 <div class="panel" id="panel">
-  <button onclick="toggleTheme()"><!--pnid:FizAy7BXWgqfuuHt5NDgU1-->day / night</button>
+  <button onclick="toggleTheme()"><!--pnid:7cthRhmlk2iSLsaf6JPHag-->day / night</button>
   <hr>
-  <button onclick="clearData()"><!--pnid:kB3yC8AyvfvkBfatYFoRzj-->clear records</button>
-  <button onclick="closeMenu()"><!--pnid:3x6zNSKe2NhYUuFADztdTl-->close</button>
+  <button onclick="clearData()"><!--pnid:ZYY8Y1jUKxzRde1pYQSqQ0-->clear records</button>
+  <button onclick="closeMenu()"><!--pnid:5CF27aMrqBaFSHowF4N7Qo-->close</button>
 </div>
 
 <main>
-  <!--pnid:t0ytsXTivcoe22HOQ54B2k--><!-- 今日：中央单列 + 巨型数字 -->
+  <!--pnid:RQWjJq2dFeTXuhMorkJpc9--><!-- 今日：中央单列 + 巨型数字 -->
   <div class="view on skeleton-today" id="v0">
     <div class="center">
-      <div class="eyebrow"><!--pnid:p9uMNCWWqJrmYvgloEGj4X-->TODAY</div>
-      <div class="line"><!--pnid:Z0SmpvkWPYT5sTn82vuI4l-->今天，从<em><!--pnid:tl0Rzu55ZQOtmE1Wel5Ppc-->这几句</em><!--pnid:Ww5ze6PxlkBAAu9uV5bhxf-->开始。</div>
-      <div class="today-num" id="todayNum"><!--pnid:CByDaeLIKvyHW5RJ4h8dsX-->—<small><!--pnid:1INlNzkpJaam0pGJ6k7taX-->LINES TO SAVE TODAY</small></div>
+      <div class="eyebrow"><!--pnid:y3TsComDOK9R9GZpzBCc8N-->TODAY</div>
+      <div class="line"><!--pnid:b7RDwAtLprbjAqYQI8OgA4-->今天，从<em><!--pnid:T991SYcYagOlLOtou7kWKb-->这几句</em><!--pnid:yyIU5EJDHNANpN6LuDlBZT-->开始。</div>
+      <div class="today-num" id="todayNum"><!--pnid:U7dKoPAUFfVycpq7AFpL4v-->—<small><!--pnid:eDAoFi7REYpDkQS3ddn5VU-->LINES TO SAVE TODAY</small></div>
       <div class="today-rule"></div>
       <div class="bar">
-        <span class="stat" id="todayStat"><!--pnid:k02XeB53MsHzC1LTaTWTOZ-->picking today's lines…</span>
-        <button class="go" onclick="go(1)"><!--pnid:AiW3q9xeHrHCSZ3Y13Uk3M-->开始 →</button>
+        <span class="stat" id="todayStat"><!--pnid:xakV5B6CymTNEcfHY7T6Om-->picking today's lines…</span>
+        <button class="go" onclick="go(1)"><!--pnid:rKTHzyHbOEhXQPHoSCZbiF-->开始 →</button>
       </div>
       <div class="bar" style="margin-top:14px">
         <input autocomplete="off" id="search" oninput="doSearch()" placeholder="Search Phrase">
       </div>
       <div class="results" id="results"></div>
       <div class="sub" id="rxHint"></div>
-      <div class="choices"><span class="chip" onclick="go(2)"><!--pnid:cuPUYuHZnP6IURmCq8cMmR-->看体检</span><span class="chip" onclick="openPhoto()"><!--pnid:Xmi11DcQ572DoQHN5Te3z7-->拍照导入 · 识别中式表达</span></div>
+      <div class="choices"><span class="chip" onclick="go(2)"><!--pnid:HQDPcdq7UeuaDYChIMXyk1-->看体检</span><span class="chip" onclick="openPhoto()"><!--pnid:LS1j4K2jLQz7sWUVJMsbfV-->拍照导入 · 识别中式表达</span></div>
     </div>
   </div>
 
-  <!--pnid:5gPh3KYgKHcnuvVX0JNGL3--><!-- 复习：左主区 + 右侧类别栏（不对称分栏） -->
+  <!--pnid:yjjxRDmIFjv0cwRaboFi8V--><!-- 复习：左主区 + 右侧类别栏（不对称分栏） -->
   <div class="view skeleton-review" id="v1">
     <div class="layout">
       <div class="stage">
-        <div class="eyebrow" id="idx"><!--pnid:PSUZfl2w51pBZyxNjBAXkm-->01 / 12</div>
-        <div class="line" id="phaseLine"><!--pnid:f998HkIityDDyFVm3CtBVB-->这句，<em><!--pnid:qbgXtX8GJxug41ApzZZyrp-->用英文怎么说</em><!--pnid:5ExCxg3EimQP0ZPIXiu4C1-->？</div>
+        <div class="eyebrow" id="idx"><!--pnid:PrE3I1ZgNhDhf9NEkMvPZQ-->01 / 12</div>
+        <div class="line" id="phaseLine"><!--pnid:bYwWMH5fZ9PIyLk8yaVTHn-->这句，<em><!--pnid:NxMmQdZwzSwhX0FeHKZ0gD-->用英文怎么说</em><!--pnid:o0qJMnOzZ2fSnjo4WVp8PQ-->？</div>
         <div class="q prompt" id="q"></div>
         <div class="bar" id="fillBar"><textarea id="my" placeholder="write the whole line in English…" rows="3"></textarea></div>
         <div class="answer-row">
-          <span class="mini" id="mainBtn" onclick="phaseAction()"><!--pnid:VrW1jmixP85CYZ7Nyey57K-->写好了，对照 →</span>
-          <span class="mini" onclick="next()"><!--pnid:OVbwjs7tpgAeFDSAPPb7fW-->换一句</span>
-          <span class="mini" id="focusBtn" onclick="focusToggle()"><!--pnid:wQXs8WM5OExgqgrMxTNqsw-->focus 25:00</span>
+          <span class="mini" id="mainBtn" onclick="phaseAction()"><!--pnid:FR3WQDamXZrBrkkNWJjs7R-->写好了，对照 →</span>
+          <span class="mini" onclick="next()"><!--pnid:2VxgQdcaQ82aGhG88WupJA-->换一句</span>
+          <span class="mini" id="focusBtn" onclick="focusToggle()"><!--pnid:9keadSyj8lVJksyCZSeSD4-->focus 25:00</span>
         </div>
-        <div class="focus" id="focusBox" style="display:none"><span class="clock" id="clock"><!--pnid:K737geNch1HjozlFnfSwSr-->25:00</span><span id="focusState"><!--pnid:bj3T9tCsbfQdJUBDJLm1sb-->take your time</span></div>
+        <div class="focus" id="focusBox" style="display:none"><span class="clock" id="clock"><!--pnid:Amw15rstGKUXVUSbVkAazi-->25:00</span><span id="focusState"><!--pnid:gu1NJm6EoNXtsLQSj3dBwL-->take your time</span></div>
         <div class="reveal" id="reveal">
           <div class="compare">
-            <div class="lbl"><!--pnid:7eGYipBf1HISFolH3sVem1-->YOU WROTE</div>
+            <div class="lbl"><!--pnid:EJ9DkhaBi2GHy5LDMh9i4B-->YOU WROTE</div>
             <div class="mine" id="mine"></div>
-            <div class="lbl"><!--pnid:fz4w97mNPBfTAbYguJ71b1-->NATURAL VERSION</div>
+            <div class="lbl"><!--pnid:TYRZZAFuIFuDSsROx6zrZG-->NATURAL VERSION</div>
             <div class="good" id="good"></div>
           </div>
           <div class="why" id="why"></div>
           <div class="rx" id="rx"></div>
           <div class="rate">
-            <button onclick="rate(0)"><!--pnid:LRj6R3fogcB71DKdzoxgao-->再次<small><!--pnid:j8Au5aypKCtprgp2wzupUR-->10 分钟</small></button>
-            <button onclick="rate(1)"><!--pnid:OUCtio1E2HasCB5foGLNaO-->困难<small><!--pnid:5oHFJ86nlCHYAYn4Kg8EnO-->1 天</small></button>
-            <button onclick="rate(2)"><!--pnid:XXkOpClb6MHRTHKs8kMBbE-->良好<small><!--pnid:F9tOoHFe8dvyE0YQaBfoCQ-->3 天</small></button>
-            <button onclick="rate(3)"><!--pnid:IZ1TyszbbZlacCzbloJIBS-->简单<small><!--pnid:ed1H43bzQACEHZmJoCnl1Y-->7 天</small></button>
+            <button onclick="rate(0)"><!--pnid:A4lti2NbcmMDooIGeTzEoL-->再次<small><!--pnid:6iBYkZFJXSImht0RXAM2gN-->10 分钟</small></button>
+            <button onclick="rate(1)"><!--pnid:S6hBKo2IydYPd9B7TvXVnx-->困难<small><!--pnid:Drv4IAUv9tsxxUwIiU86sW-->1 天</small></button>
+            <button onclick="rate(2)"><!--pnid:rssX6HS1Im4HLeGVnK4JIk-->良好<small><!--pnid:nYYhKbdOWljnz2LVZsNeqF-->3 天</small></button>
+            <button onclick="rate(3)"><!--pnid:e0o5aq3YrTfk8RtyTCNdNq-->简单<small><!--pnid:hpF1l5Q9yv5sweBdvoqQXX-->7 天</small></button>
           </div>
           <div class="note" id="note"></div>
         </div>
       </div>
       <div class="rail">
-        <div class="rl"><!--pnid:SlXLPYiukyaEQFd85Dgr8g-->CATEGORY</div>
-        <div class="cat-desc"><!--pnid:I8S9Vta7nbfriil0ucZM0T-->常错的地方归成了这几类。挑一类，今天就练。<small><!--pnid:yGrbqDku8LYSu7Pw8ksaKt-->pick one, drill one</small></div>
+        <div class="rl"><!--pnid:mEmIpkPZFaliEDRS5m0CZQ-->CATEGORY</div>
+        <div class="cat-desc"><!--pnid:FfGhhNQ5U1glo2EUVaEH8D-->你常错的地方，归成了这几类。挑一类，今天就练它。<small><!--pnid:ccIhDGCgAYC0ztX43Yzw5E-->pick one, drill one</small></div>
         <div id="cats"></div>
         <div class="meta">
-          <div class="k"><!--pnid:N1c64lff1hqOYOorV4nie8-->THIS WEEK</div>
-          <div class="v" id="railCount"><!--pnid:VoC5nGqUlVLfRDdEmJkrgU-->0</div>
-          <div class="k" style="margin-top:8px"><!--pnid:bqVHcvLZN98sORrHUJNnEt-->reviews logged</div>
+          <div class="k"><!--pnid:piXddKjj9bYa7BxE9W4Zlw-->THIS WEEK</div>
+          <div class="v" id="railCount"><!--pnid:KVeTgSxf5P8jKMrYx02tkb-->0</div>
+          <div class="k" style="margin-top:8px"><!--pnid:CiEWO1ViD5mi6yYvFaZBBg-->reviews logged</div>
         </div>
       </div>
     </div>
   </div>
 
-  <!--pnid:MkogjCUQeqkwuUSbTxgaSi--><!-- 数据：顶部 KPI 行 + 左主图 + 右辅图 -->
+  <!--pnid:2dH8I0rynEM8X5y7XGhnjx--><!-- 数据：顶部 KPI 行 + 左主图 + 右辅图 -->
   <div class="view skeleton-data" id="v2">
     <div class="layout">
-      <div class="eyebrow"><!--pnid:4lSXotzBZzRlnimC0uFiGS-->RESULT</div>
-      <div class="line"><!--pnid:5bLQ4pEd2gwNiY0pC5sgtC-->最薄弱的是这<em><!--pnid:gkfLZGb2p51obRGGUUidMD-->一类</em><!--pnid:CRHMzz9TDngQeLPj4Sxvmp-->。</div>
+      <div class="eyebrow"><!--pnid:j6jW5l5h3EuEICfbjDdctx-->RESULT</div>
+      <div class="line"><!--pnid:3kKHhiTcpoFo6wocJK8enJ-->最薄弱的是这<em><!--pnid:BRKBZ8OibKlCmc3ZerDCZh-->一类</em><!--pnid:jszjk35OYSxMbXGFq3ri35-->。</div>
       <div class="kpis">
-        <div class="kpi"><div class="k"><!--pnid:fpTRmgxfZnHFwA1WcTBWkn-->REVIEWS</div><div class="v" id="kpiReviews"><!--pnid:RfRR8eUnzvO6UlU4XflHxY-->0</div></div>
-        <div class="kpi"><div class="k"><!--pnid:YM69vOpnutfMi2ek1ua5q5-->DUE TODAY</div><div class="v" id="kpiDue"><!--pnid:8hT45msbL9leGWjIRoanyh-->0</div></div>
-        <div class="kpi"><div class="k"><!--pnid:71WjrxJVNR8ewIbjGYqAJe-->MASTERY</div><div class="v"><em id="kpiMastery"><!--pnid:aX6Woe78E8vQFNdKBvtG6V-->—</em></div></div>
-        <div class="kpi"><div class="k"><!--pnid:hLj8xnMAPvV0H0fUUDTR7Z-->STREAK</div><div class="v" id="kpiStreak"><!--pnid:OJCBT8REp2yLzAaXiVzitI-->0<small style="font-size:.4em; color:var(--ink2)"><!--pnid:bnR9PTn3RtbAXIYILaVHxF--> d</small></div></div>
+        <div class="kpi"><div class="k"><!--pnid:6t0ZuMGZzamHYTa43yZZpY-->REVIEWS</div><div class="v" id="kpiReviews"><!--pnid:VjEvH0FvBERypvYlQw1REV-->0</div></div>
+        <div class="kpi"><div class="k"><!--pnid:1KmU2SaRiQvrt9DAinIdV8-->DUE TODAY</div><div class="v" id="kpiDue"><!--pnid:exO0wwAXRPyLQeCMHH9b8d-->0</div></div>
+        <div class="kpi"><div class="k"><!--pnid:meBCO7nDN5jz5MogJzZPQI-->MASTERY</div><div class="v"><em id="kpiMastery"><!--pnid:mpByEg3paUs881tlVrHzTz-->—</em></div></div>
+        <div class="kpi"><div class="k"><!--pnid:IRO7NyD9bzfoB0Urapa0XV-->STREAK</div><div class="v" id="kpiStreak"><!--pnid:jVV1ZswlRCj2Q7BicIu4Ou-->0<small style="font-size:.4em; color:var(--ink2)"><!--pnid:Kt1Raf86lUtRhvE1SS2DLB--> d</small></div></div>
       </div>
       <div class="data-grid">
         <div>
-          <div class="sec-t"><!--pnid:UaDox61PXRECUFY81O876h-->RECOVERY RISK BY TYPE</div>
+          <div class="sec-t"><!--pnid:fDRU0xWMNIfmGwNy0UZxr9-->RECOVERY RISK BY TYPE</div>
           <div class="bars" id="bars"></div>
           <div class="curve">
-            <div class="lb" id="curveLb"><!--pnid:l1zjoWSdN6y8cGgFIVSMfL-->mastery · last 7 days</div>
+            <div class="lb" id="curveLb"><!--pnid:cQJE9yKM0TijxQIvHTQYT8-->mastery · last 7 days</div>
             <svg id="curveSvg" preserveAspectRatio="none" viewBox="0 0 320 110">
               <line stroke="var(--hair)" stroke-width="1" x1="0" x2="320" y1="16" y2="16"/>
               <line stroke="var(--hair)" stroke-width="1" x1="0" x2="320" y1="88" y2="88"/>
               <line stroke="var(--hair)" stroke-width="1" x1="0" x2="0" y1="88" y2="84"/>
               <line stroke="var(--hair)" stroke-width="1" x1="160" x2="160" y1="88" y2="84"/>
               <line stroke="var(--hair)" stroke-width="1" x1="320" x2="320" y1="88" y2="84"/>
-              <text fill="var(--ink2)" font-family="serif" font-size="11" x="0" y="104"><!--pnid:pdjGM4d02hUxUdqXa8LbUy-->6d ago</text>
-              <text fill="var(--ink2)" font-family="serif" font-size="11" text-anchor="middle" x="160" y="104"><!--pnid:TaYHsa33j8qIKpd051H19z-->3d ago</text>
-              <text fill="var(--ink2)" font-family="serif" font-size="11" text-anchor="end" x="320" y="104"><!--pnid:exD7lnenIiiEUDPy9ckjG8-->today</text>
+              <text fill="var(--ink2)" font-family="serif" font-size="11" x="0" y="104"><!--pnid:D7573ndZc0xKpfgqU5DnMf-->6d ago</text>
+              <text fill="var(--ink2)" font-family="serif" font-size="11" text-anchor="middle" x="160" y="104"><!--pnid:j7B3JXSXZVOYWo0odpQ4wC-->3d ago</text>
+              <text fill="var(--ink2)" font-family="serif" font-size="11" text-anchor="end" x="320" y="104"><!--pnid:XfM19vIndH36ecPLnEIikr-->today</text>
               <polyline fill="none" id="cline" points stroke="var(--acc2)" stroke-width="2"/>
             </svg>
           </div>
         </div>
         <div>
-          <div class="sec-t"><!--pnid:XLPT1voT4jtQcIn1eIUg9V-->CONSISTENCY</div>
+          <div class="sec-t"><!--pnid:7azgdCx2E7EmbuGx2vPP2Y-->CONSISTENCY</div>
           <div class="check">
-            <div class="streak"><b id="streakN"><!--pnid:zibd8UcF9zCGM5fAeS1tun-->0</b><!--pnid:FOHH3r7p5reERmlrfZKo8g--> day streak</div>
+            <div class="streak"><b id="streakN"><!--pnid:ODP6fNia1rM2M0jyOtHNKw-->0</b><!--pnid:mebvyNgG39qXJSU7O4OwdT--> day streak</div>
             <div class="days" id="checkDays"></div>
-            <div class="choices"><span class="chip" id="checkBtn" onclick="checkIn()"><!--pnid:3qTcgPqS4AnwKBrpz88SQB-->check in</span></div>
+            <div class="choices"><span class="chip" id="checkBtn" onclick="checkIn()"><!--pnid:UR1P9512zI2i8w9aR2Khrt-->check in</span></div>
           </div>
         </div>
       </div>
-
-      <div style="margin-top:18px">
-        <div class="sec-t">WHERE THE NUMBERS COME FROM</div>
-        <div class="sub" style="text-align:left">
-          排期用的是 FSRS-6。它的前提在这份数据上检验过：844 万条真实复习日志里，四种遗忘曲线都输给一条水平线（加权 RMSE 0.0104 对 0.0310–0.0740）；同一张卡片内部配对，间隔拉长 50 倍，保留率只降 1.28 个百分点；排期调到最优，也只覆盖可优化空间的 2.3%。<br>
-          间隔本身交给 FSRS 调度；先复习哪条，按熟练程度排序。完整检验、五层模型与失败分析见 <a href="https://github.com/Miluoso/ielts-forgetting-kt#readme" style="color:var(--acc2)">仓库 README</a>。
+      <div class="hm-wrap">
+        <div class="sec-t"><!--pnid:oTerEMcr31f01zWk6eQlCV-->REVIEW ACTIVITY · LAST 18 WEEKS</div>
+        <div class="hm" id="heatmap"></div>
+        <div class="hm-foot">
+          <span id="hmStat"><!--pnid:PB4AznytOunXAUGME7cQO3-->存在这台设备上 · 每一次复习都留下一个格子</span>
+          <span class="hm-legend"><i class="hm-l0"></i><i class="hm-l1"></i><i class="hm-l2"></i><i class="hm-l3"></i><i class="hm-l4"></i></span>
         </div>
       </div>
     </div>
   </div>
 
-  <!--pnid:w6InDI996EcOFL5iERl9MX--><!-- 我的：左账户主区 + 右侧特性卡 -->
-  <div class="view skeleton-me" id="v3">
-    <div class="layout">
-      <div>
-        <div class="eyebrow"><!--pnid:HPY2ssWrfMNo1KMhqimz6t-->ME</div>
-        <div class="line"><!--pnid:Xs8eNv5p6wKfPlntsGF3PE-->存下来的，<em><!--pnid:e5KJZVc9MAvBlwXSGe19OO-->都在这里</em><!--pnid:6avmSwo26XxSo1eHcWsftb-->。</div>
-        <div class="acct">
-          <div class="row"><span class="k"><!--pnid:NPf6COwe4EcSORtSXZoAgt-->on this device</span><span class="v" id="recCount"><!--pnid:ocuG4mqFEj2bXzrMts8Wyy-->0 条</span></div>
-          <div class="row"><span class="k"><!--pnid:Fh7g69NoNfJZLQhsoAdzsY-->account</span><span class="v" id="acctState"><!--pnid:rXyveJ3Qd3RGcuJD3F2aq7-->未登录</span></div>
-        </div>
-        <div class="bar" id="loginBar" style="margin-top:18px">
-          <input id="loginName" placeholder="a name to start">
-          <button class="go" onclick="login()"><!--pnid:Es1pgxxAQY7hkUP8YlX7nl-->sign in →</button>
-        </div>
-        <div class="sub acct-note" id="acctNote"><!--pnid:2KVP9OmpJ2DtWuxZzOkXJb-->kept on this device for now.</div>
-      </div>
-    </div>
-  </div>
-
-<!--pnid:EIwVmjYTvM3cOJXiUgPRYR--><!-- 拍照导入浮层 -->
+<!--pnid:YQkgJZyUICjIWn7sOOmmVG--><!-- 拍照导入浮层 -->
 <div class="pmask" id="pmask" onclick="if(event.target===this)closePhoto()">
   <div class="pbox">
-    <div class="ph"><b><!--pnid:QESDCLRZ3cdNIX5pmcIsd9-->拍照导入 · 中式表达归因</b><span class="px" onclick="closePhoto()"><!--pnid:JreSmpvBj7DFMUrSvkMUtS-->×</span></div>
+    <div class="ph"><b><!--pnid:QjFLDJ7vRfzygkRRh9nReg-->拍照导入 · 中式表达归因</b><span class="px" onclick="closePhoto()"><!--pnid:LZIrCstA99ktOk4nZem9xV-->×</span></div>
     <div id="pbody"></div>
   </div>
 </div>
 </main>
 
 <div class="nav">
-  <button class="on" onclick="go(0)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></span><!--pnid:i5RcXGUGeS9SCz8xp9CDPc-->今日</button>
-  <button onclick="go(1)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 16l9-9 3 3-9 9H6v-3z"/></svg></span><!--pnid:sHFUSivVLIw0prdcRX4wpB-->复习</button>
-  <button onclick="go(2)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-5"/><path d="M13 16V7"/><path d="M18 16v-8"/></svg></span><!--pnid:FYIOfFNAf9dUHPO7HNglHD-->数据</button>
-  <button onclick="go(3)"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/></svg></span><!--pnid:PA42PDrrEVTzQ8ol8lN3Wd-->我的</button>
+  <button class="on" onclick="go(0)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></span><!--pnid:N3GnkvbVnMKUr2yKk7JYED-->今日</button>
+  <button onclick="go(1)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 16l9-9 3 3-9 9H6v-3z"/></svg></span><!--pnid:Rpc4Vygc4nE8VUBF7Ey7d6-->复习</button>
+  <button onclick="go(2)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-5"/><path d="M13 16V7"/><path d="M18 16v-8"/></svg></span><!--pnid:7BJBSQN5LvmIb8nHnIpgr9-->数据</button>
 </div>
 
 <script>
@@ -451,9 +442,9 @@ var BANK=[{"t": "固定句式", "b": "With the development of society, people's 
 
 /* 错误归并成五类：掌握度与复习处方都按这五类走 */
 var CATS=[
-  {k:'搭配',names:['搭配错误'],s0:0.82,rx:'照着这个词<em>造一个句</em>，别只背中文意思。'},
+  {k:'搭配',names:['搭配错误'],s0:0.82,rx:'用它自己<em>造一个句</em>，别只背中文意思。'},
   {k:'冠词数量',names:['冠词','数量表达'],s0:1.00,rx:'做一组<em>冠词 / 数量</em>专项填空。'},
-  {k:'句式连接',names:['固定句式','连接词','句子直译','语法错误'],s0:1.10,rx:'照着好句<em>仿写一遍</em>，把结构抄进句子里。'},
+  {k:'句式连接',names:['固定句式','连接词','句子直译','语法错误'],s0:1.10,rx:'照着好句<em>仿写一遍</em>，把结构抄进自己句子里。'},
   {k:'学术语域',names:['学术语域','名词化'],s0:0.72,rx:'把口语词<em>换成学术词</em>，重写一遍。'},
   {k:'观点程度',names:['观点表达','程度表达'],s0:0.90,rx:'直接陈述，<em>去掉 I think</em> 和万能程度词。'}
 ];
@@ -481,7 +472,7 @@ function attributePhoto(text){
 var KEY_PHOTO='kt_photo',photoState={mode:'idle',items:[]};
 function loadPhoto(){try{return JSON.parse(localStorage.getItem(KEY_PHOTO)||'[]')}catch(e){return []}}
 function savePhoto(a){try{localStorage.setItem(KEY_PHOTO,JSON.stringify(a))}catch(e){}}
-/* 把导入的句子并入 BANK（索引自动续在末尾，rec 存索引，全系统无缝复用） */
+/* 把用户导入的句子并入 BANK（索引自动续在末尾，rec 存索引，全系统无缝复用） */
 function mergePhotoIntoBank(){
  loadPhoto().forEach(function(n){BANK.push({t:n.t,b:n.b,g:n.g,w:n.w,cn:n.cn,photo:1})});
 }
@@ -641,13 +632,12 @@ function catOf(t){for(var i=0;i<CATS.length;i++)if(CATS[i].names.indexOf(t)>=0)r
    系数跨度 0.72~1.10 ≈ 实测 2.5 倍遗忘率差异的方向与量级。 */
 function catS0(ci){return (CATS[ci]&&CATS[ci].s0)||1}
 
-var KEY='kt_v2', CK='kt_checkin', PK='kt_profile', rec=[], checkins=[], profile=null;
+var KEY='kt_v2', CK='kt_checkin', rec=[], checkins=[];
 try{rec=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
 try{checkins=JSON.parse(localStorage.getItem(CK)||'[]')}catch(e){}
-try{profile=JSON.parse(localStorage.getItem(PK)||'null')}catch(e){}
 function save(){localStorage.setItem(KEY,JSON.stringify(rec))}
 
-var V=[document.getElementById('v0'),document.getElementById('v1'),document.getElementById('v2'),document.getElementById('v3')];
+var V=[document.getElementById('v0'),document.getElementById('v1'),document.getElementById('v2')];
 var nav=document.querySelectorAll('.nav button');
 var cur=0;
 function go(n){
@@ -655,8 +645,7 @@ function go(n){
   cur=n;V[cur].classList.add('on');nav[cur].classList.add('on');
   if(n===0)updateToday();
   if(n===1&&!queue.length)buildQueue();
-  if(n===2){renderBars();renderCurve();renderCheck();renderKpis()}
-  if(n===3)renderAcct();
+  if(n===2){renderBars();renderCurve();renderCheck();renderKpis();renderHeatmap()}
 }
 function toggleMenu(){document.getElementById('panel').classList.toggle('show')}
 function closeMenu(){document.getElementById('panel').classList.remove('show')}
@@ -808,7 +797,7 @@ function renderCats(){
     CATS.map(function(c,i){return '<span class="chip'+(filterCat===i?' on':'')+'" onclick="setCat('+i+')">'+c.k+'</span>'}).join('');
 }
 function setCat(i){filterCat=i;queue=[];renderCats();buildQueue()}
-/* 产出训练：给中文意思 → 写整句英文 → 逐词对照地道句。中式错句全程不出现。 */
+/* 产出训练：给中文意思 → 自己写整句英文 → 逐词对照地道句。中式错句全程不出现。 */
 var phase=0;
 function load(){
   if(!queue.length)return;
@@ -898,7 +887,7 @@ function renderBars(){
   setTimeout(function(){box.querySelectorAll('.fill').forEach(function(e){e.style.width=e.dataset.w+'%'})},40)
 }
 
-/* 单调注意力：点某类风险 → 展开「模型主要参考了哪几次」。
+/* 单调注意力：点某类风险 → 展开「模型主要参考了你哪几次」。
    monotonic decay 权重 w_j ∝ exp(-(t_now - t_j)/τ)，越近的历史权重越高；
    decay=0 时退化为均匀分布，对比即可看出注意力「聚焦」了多少倍。 */
 var ATTN_TAU=7*DAY, attnOpen=-1;
@@ -1000,16 +989,38 @@ function renderKpis(){
   document.getElementById('kpiStreak').innerHTML=(checkins.length?document.getElementById('streakN').textContent:0)+'<small style="font-size:.4em;color:var(--ink2)"> d</small>';
   document.getElementById('railCount').textContent=rec.filter(function(r){return now-r.t<7*DAY}).length;
 }
-/* 我的 */
-function login(){
-  var n=document.getElementById('loginName').value.trim();if(!n)return;
-  profile={name:n};localStorage.setItem(PK,JSON.stringify(profile));renderAcct()
-}
-function renderAcct(){
-  document.getElementById('recCount').textContent=rec.length+' saved';
-  document.getElementById('acctState').textContent=profile?profile.name:'not in';
-  document.getElementById('loginBar').style.display=profile?'none':'flex';
-  document.getElementById('acctNote').textContent=profile?'ready to sync when the service is live.':'kept on this device for now.'
+/* 复习热力图：最近 18 周（126 天），按周排列，每格 = 一天复习次数
+   数据直接来自本地复习记录 rec，与「数据」页其它数字同源 */
+function renderHeatmap(){
+  var box=document.getElementById('heatmap');if(!box)return;
+  var DAYMS=86400000, weeks=18, total=weeks*7;
+  // 统计每天复习次数
+  var byDay={};
+  rec.forEach(function(r){
+    if(!r.t)return;
+    var d=new Date(r.t);d.setHours(0,0,0,0);
+    var k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+    byDay[k]=(byDay[k]||0)+1;
+  });
+  // 起点：以今天为最后一格的周日倒推，对齐到周日起
+  var end=new Date();end.setHours(0,0,0,0);
+  var endDow=end.getDay(); // 0=周日
+  var last=new Date(end);last.setDate(end.getDate()+(6-endDow)); // 本周末
+  var start=new Date(last);start.setDate(last.getDate()-(total-1)); // 倒推 126 天
+  function lvl(n){return n<=0?0:n<=2?1:n<=5?2:n<=9?3:4}
+  var html='';
+  for(var i=0;i<total;i++){
+    var d=new Date(start);d.setDate(start.getDate()+i);
+    var k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+    var n=byDay[k]||0, lv=lvl(n);
+    var future=d>end;
+    var label=(d.getMonth()+1)+'/'+d.getDate()+' · '+n+' 次复习';
+    html+='<span class="cell'+(lv?' l'+lv:'')+'" title="'+label+'"'+
+      (future?' style="opacity:.35"':'')+'></span>';
+  }
+  box.innerHTML=html;
+  var active=Object.keys(byDay).length;
+  document.getElementById('hmStat').textContent=rec.length+' 次复习 · '+active+' 个有记录的日子 · 都存在这台设备上';
 }
 
 /* 全局搜索：搜错句 / 地道写法 / 类别 */
@@ -1032,7 +1043,7 @@ function openCard(i){
   document.getElementById('search').value='';go(1)
 }
 mergePhotoIntoBank();
-renderCats();updateToday();renderCheck();renderAcct();renderKpis();
+renderCats();updateToday();renderCheck();renderKpis();renderHeatmap();
 </script>
 </body>
 </html>

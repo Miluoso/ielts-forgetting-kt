@@ -173,7 +173,7 @@ main{height:100vh;padding:74px 0 78px}
 .brow .vl{font-size:.74rem;color:var(--ink);font-variant-numeric:tabular-nums}
 .brow{cursor:pointer}
 .brow:hover .lb,.brow.on .lb{color:var(--acc)}
-/* 注意力展开：模型主要参考了你哪几次 */
+/* 注意力展开：模型主要参考了哪几次 */
 .attn-panel{display:none;margin:-4px 0 6px;padding:14px 15px 13px;background:var(--glass);border:1px solid var(--hair);border-radius:10px}
 .attn-panel.show{display:block}
 .attn-h{font-size:.72rem;letter-spacing:.1em;color:var(--acc2);margin-bottom:3px}
@@ -350,7 +350,7 @@ main{height:100vh;padding:74px 0 78px}
       </div>
       <div class="rail">
         <div class="rl"><!--pnid:SlXLPYiukyaEQFd85Dgr8g-->CATEGORY</div>
-        <div class="cat-desc"><!--pnid:I8S9Vta7nbfriil0ucZM0T-->你常错的地方，归成了这几类。挑一类，今天就练它。<small><!--pnid:yGrbqDku8LYSu7Pw8ksaKt-->pick one, drill one</small></div>
+        <div class="cat-desc"><!--pnid:I8S9Vta7nbfriil0ucZM0T-->常错的地方归成了这几类。挑一类，今天就练。<small><!--pnid:yGrbqDku8LYSu7Pw8ksaKt-->pick one, drill one</small></div>
         <div id="cats"></div>
         <div class="meta">
           <div class="k"><!--pnid:N1c64lff1hqOYOorV4nie8-->THIS WEEK</div>
@@ -400,6 +400,14 @@ main{height:100vh;padding:74px 0 78px}
           </div>
         </div>
       </div>
+
+      <div style="margin-top:18px">
+        <div class="sec-t">WHERE THE NUMBERS COME FROM</div>
+        <div class="sub" style="text-align:left">
+          排期用的是 FSRS-6。它的前提在这份数据上检验过：844 万条真实复习日志里，四种遗忘曲线都输给一条水平线（加权 RMSE 0.0104 对 0.0310–0.0740）；同一张卡片内部配对，间隔拉长 50 倍，保留率只降 1.28 个百分点；排期调到最优，也只覆盖可优化空间的 2.3%。<br>
+          间隔本身交给 FSRS 调度；先复习哪条，按熟练程度排序。完整检验、五层模型与失败分析见 <a href="https://github.com/Miluoso/ielts-forgetting-kt#readme" style="color:var(--acc2)">仓库 README</a>。
+        </div>
+      </div>
     </div>
   </div>
 
@@ -443,9 +451,9 @@ var BANK=[{"t": "固定句式", "b": "With the development of society, people's 
 
 /* 错误归并成五类：掌握度与复习处方都按这五类走 */
 var CATS=[
-  {k:'搭配',names:['搭配错误'],s0:0.82,rx:'用它自己<em>造一个句</em>，别只背中文意思。'},
+  {k:'搭配',names:['搭配错误'],s0:0.82,rx:'照着这个词<em>造一个句</em>，别只背中文意思。'},
   {k:'冠词数量',names:['冠词','数量表达'],s0:1.00,rx:'做一组<em>冠词 / 数量</em>专项填空。'},
-  {k:'句式连接',names:['固定句式','连接词','句子直译','语法错误'],s0:1.10,rx:'照着好句<em>仿写一遍</em>，把结构抄进自己句子里。'},
+  {k:'句式连接',names:['固定句式','连接词','句子直译','语法错误'],s0:1.10,rx:'照着好句<em>仿写一遍</em>，把结构抄进句子里。'},
   {k:'学术语域',names:['学术语域','名词化'],s0:0.72,rx:'把口语词<em>换成学术词</em>，重写一遍。'},
   {k:'观点程度',names:['观点表达','程度表达'],s0:0.90,rx:'直接陈述，<em>去掉 I think</em> 和万能程度词。'}
 ];
@@ -473,7 +481,7 @@ function attributePhoto(text){
 var KEY_PHOTO='kt_photo',photoState={mode:'idle',items:[]};
 function loadPhoto(){try{return JSON.parse(localStorage.getItem(KEY_PHOTO)||'[]')}catch(e){return []}}
 function savePhoto(a){try{localStorage.setItem(KEY_PHOTO,JSON.stringify(a))}catch(e){}}
-/* 把用户导入的句子并入 BANK（索引自动续在末尾，rec 存索引，全系统无缝复用） */
+/* 把导入的句子并入 BANK（索引自动续在末尾，rec 存索引，全系统无缝复用） */
 function mergePhotoIntoBank(){
  loadPhoto().forEach(function(n){BANK.push({t:n.t,b:n.b,g:n.g,w:n.w,cn:n.cn,photo:1})});
 }
@@ -800,7 +808,7 @@ function renderCats(){
     CATS.map(function(c,i){return '<span class="chip'+(filterCat===i?' on':'')+'" onclick="setCat('+i+')">'+c.k+'</span>'}).join('');
 }
 function setCat(i){filterCat=i;queue=[];renderCats();buildQueue()}
-/* 产出训练：给中文意思 → 自己写整句英文 → 逐词对照地道句。中式错句全程不出现。 */
+/* 产出训练：给中文意思 → 写整句英文 → 逐词对照地道句。中式错句全程不出现。 */
 var phase=0;
 function load(){
   if(!queue.length)return;
@@ -890,7 +898,7 @@ function renderBars(){
   setTimeout(function(){box.querySelectorAll('.fill').forEach(function(e){e.style.width=e.dataset.w+'%'})},40)
 }
 
-/* 单调注意力：点某类风险 → 展开「模型主要参考了你哪几次」。
+/* 单调注意力：点某类风险 → 展开「模型主要参考了哪几次」。
    monotonic decay 权重 w_j ∝ exp(-(t_now - t_j)/τ)，越近的历史权重越高；
    decay=0 时退化为均匀分布，对比即可看出注意力「聚焦」了多少倍。 */
 var ATTN_TAU=7*DAY, attnOpen=-1;

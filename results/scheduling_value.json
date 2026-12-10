@@ -1,0 +1,217 @@
+{
+  "days": 30,
+  "fsrs_weights": [
+    0.40255,
+    1.18385,
+    3.173,
+    15.69105,
+    7.1949,
+    0.5345,
+    1.4604,
+    0.0046,
+    1.54575,
+    0.1192,
+    1.01925,
+    1.9395,
+    0.11,
+    0.29605,
+    2.2698,
+    0.2315,
+    2.9898,
+    0.51655,
+    0.6621
+  ],
+  "note": "按 R 最低选的策略是理论最优上界（它假设模型完全知道每条的记忆状态），真实产品只能逼近它。random 是下界。两者之差就是「排期这件事」的全部空间。",
+  "grid": [
+    {
+      "n_items": 50,
+      "per_day": 5,
+      "days": 30,
+      "policies": {
+        "random": 0.7944,
+        "new_first": 0.93,
+        "due": 0.8092,
+        "lowest_r": 0.926,
+        "random_vs_random": -0.0,
+        "new_first_vs_random": 0.1356,
+        "due_vs_random": 0.0148,
+        "lowest_r_vs_random": 0.1316
+      }
+    },
+    {
+      "n_items": 50,
+      "per_day": 10,
+      "days": 30,
+      "policies": {
+        "random": 0.9453,
+        "new_first": 0.9862,
+        "due": 0.9847,
+        "lowest_r": 0.9862,
+        "random_vs_random": -0.0,
+        "new_first_vs_random": 0.0409,
+        "due_vs_random": 0.0394,
+        "lowest_r_vs_random": 0.0409
+      }
+    },
+    {
+      "n_items": 50,
+      "per_day": 20,
+      "days": 30,
+      "policies": {
+        "random": 0.9868,
+        "new_first": 0.9945,
+        "due": 0.994,
+        "lowest_r": 0.9946,
+        "random_vs_random": 0.0,
+        "new_first_vs_random": 0.0077,
+        "due_vs_random": 0.0072,
+        "lowest_r_vs_random": 0.0078
+      }
+    },
+    {
+      "n_items": 170,
+      "per_day": 5,
+      "days": 30,
+      "policies": {
+        "random": 0.3768,
+        "new_first": 0.4766,
+        "due": 0.2327,
+        "lowest_r": 0.4766,
+        "random_vs_random": 0.0,
+        "new_first_vs_random": 0.0998,
+        "due_vs_random": -0.1441,
+        "lowest_r_vs_random": 0.0998
+      }
+    },
+    {
+      "n_items": 170,
+      "per_day": 10,
+      "days": 30,
+      "policies": {
+        "random": 0.6249,
+        "new_first": 0.7381,
+        "due": 0.4793,
+        "lowest_r": 0.7394,
+        "random_vs_random": 0.0,
+        "new_first_vs_random": 0.1132,
+        "due_vs_random": -0.1456,
+        "lowest_r_vs_random": 0.1145
+      }
+    },
+    {
+      "n_items": 170,
+      "per_day": 20,
+      "days": 30,
+      "policies": {
+        "random": 0.8444,
+        "new_first": 0.9545,
+        "due": 0.9415,
+        "lowest_r": 0.9537,
+        "random_vs_random": -0.0,
+        "new_first_vs_random": 0.1101,
+        "due_vs_random": 0.0971,
+        "lowest_r_vs_random": 0.1093
+      }
+    },
+    {
+      "n_items": 500,
+      "per_day": 5,
+      "days": 30,
+      "policies": {
+        "random": 0.1503,
+        "new_first": 0.162,
+        "due": 0.0816,
+        "lowest_r": 0.162,
+        "random_vs_random": -0.0,
+        "new_first_vs_random": 0.0117,
+        "due_vs_random": -0.0687,
+        "lowest_r_vs_random": 0.0117
+      }
+    },
+    {
+      "n_items": 500,
+      "per_day": 10,
+      "days": 30,
+      "policies": {
+        "random": 0.2746,
+        "new_first": 0.3241,
+        "due": 0.1554,
+        "lowest_r": 0.3241,
+        "random_vs_random": 0.0,
+        "new_first_vs_random": 0.0495,
+        "due_vs_random": -0.1192,
+        "lowest_r_vs_random": 0.0495
+      }
+    },
+    {
+      "n_items": 500,
+      "per_day": 20,
+      "days": 30,
+      "policies": {
+        "random": 0.4841,
+        "new_first": 0.5844,
+        "due": 0.3274,
+        "lowest_r": 0.5847,
+        "random_vs_random": -0.0,
+        "new_first_vs_random": 0.1003,
+        "due_vs_random": -0.1567,
+        "lowest_r_vs_random": 0.1006
+      }
+    },
+    {
+      "n_items": 1000,
+      "per_day": 5,
+      "days": 30,
+      "policies": {
+        "random": 0.0776,
+        "new_first": 0.081,
+        "due": 0.0405,
+        "lowest_r": 0.081,
+        "random_vs_random": 0.0,
+        "new_first_vs_random": 0.0034,
+        "due_vs_random": -0.0371,
+        "lowest_r_vs_random": 0.0034
+      }
+    },
+    {
+      "n_items": 1000,
+      "per_day": 10,
+      "days": 30,
+      "policies": {
+        "random": 0.1508,
+        "new_first": 0.162,
+        "due": 0.0825,
+        "lowest_r": 0.162,
+        "random_vs_random": 0.0,
+        "new_first_vs_random": 0.0112,
+        "due_vs_random": -0.0683,
+        "lowest_r_vs_random": 0.0112
+      }
+    },
+    {
+      "n_items": 1000,
+      "per_day": 20,
+      "days": 30,
+      "policies": {
+        "random": 0.2779,
+        "new_first": 0.3241,
+        "due": 0.1635,
+        "lowest_r": 0.3241,
+        "random_vs_random": -0.0,
+        "new_first_vs_random": 0.0462,
+        "due_vs_random": -0.1144,
+        "lowest_r_vs_random": 0.0462
+      }
+    }
+  ],
+  "best": {
+    "n_items": 50,
+    "per_day": 5,
+    "gain": 0.1316
+  },
+  "worst": {
+    "n_items": 1000,
+    "per_day": 5,
+    "gain": 0.0034
+  }
+}

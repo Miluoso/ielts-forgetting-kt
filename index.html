@@ -762,8 +762,16 @@ function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()
 function buildQueue(){
   var now=Date.now(),last={};
   rec.forEach(function(r){if(!last[r.i]||r.t>last[r.i].t)last[r.i]=r});
+
+  /* 没学过的句子该排多前，取决于「还剩多少没学」。
+     固定值会导致两个极端：太低则老句子永远占名额、大量内容轮不到；
+     太高则新句子永远优先、老句子拖到快忘光。
+     随覆盖进度调整：全新使用者 0.80（先铺面），学完大半后 0.44（转为复习优先）。 */
+  var total=BANK.length,seenN=Object.keys(last).length;
+  var freshBase=0.40+0.40*Math.max(0,(total-seenN)/Math.max(1,total));
+
   function risk(i){
-    var r=last[i];if(!r)return .5;                       /* 没学过：新句，中等优先 */
+    var r=last[i];if(!r)return freshBase;                /* 没学过：按覆盖率给优先级 */
     var st=memoryState(i),t=(now-st.last)/DAY;
     var R=fsR(t,st.s);                                   /* 现在还记得多少 */
     return 1-R;                                          /* 复发风险 = 1 - 可提取性 */

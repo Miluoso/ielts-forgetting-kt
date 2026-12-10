@@ -1,0 +1,359 @@
+{
+  "days": 30,
+  "rows": [
+    {
+      "n_items": 170,
+      "per_day": 10,
+      "fresh_base": 0.4,
+      "all_r": 0.7452,
+      "seen_r": 0.8321,
+      "coverage": 0.8956
+    },
+    {
+      "n_items": 170,
+      "per_day": 10,
+      "fresh_base": 0.5,
+      "all_r": 0.7367,
+      "seen_r": 0.7827,
+      "coverage": 0.9412
+    },
+    {
+      "n_items": 170,
+      "per_day": 10,
+      "fresh_base": 0.6,
+      "all_r": 0.7515,
+      "seen_r": 0.7515,
+      "coverage": 1.0
+    },
+    {
+      "n_items": 170,
+      "per_day": 10,
+      "fresh_base": 0.7,
+      "all_r": 0.7515,
+      "seen_r": 0.7515,
+      "coverage": 1.0
+    },
+    {
+      "n_items": 170,
+      "per_day": 10,
+      "fresh_base": 0.72,
+      "all_r": 0.7515,
+      "seen_r": 0.7515,
+      "coverage": 1.0
+    },
+    {
+      "n_items": 170,
+      "per_day": 10,
+      "fresh_base": 0.8,
+      "all_r": 0.7515,
+      "seen_r": 0.7515,
+      "coverage": 1.0
+    },
+    {
+      "n_items": 170,
+      "per_day": 10,
+      "fresh_base": 0.9,
+      "all_r": 0.7515,
+      "seen_r": 0.7515,
+      "coverage": 1.0
+    },
+    {
+      "n_items": 170,
+      "per_day": 10,
+      "fresh_base": 1.0,
+      "all_r": 0.7515,
+      "seen_r": 0.7515,
+      "coverage": 1.0
+    },
+    {
+      "n_items": 170,
+      "per_day": 20,
+      "fresh_base": 0.4,
+      "all_r": 0.9598,
+      "seen_r": 0.9598,
+      "coverage": 1.0
+    },
+    {
+      "n_items": 170,
+      "per_day": 20,
+      "fresh_base": 0.5,
+      "all_r": 0.9598,
+      "seen_r": 0.9598,
+      "coverage": 1.0
+    },
+    {
+      "n_items": 170,
+      "per_day": 20,
+      "fresh_base": 0.6,
+      "all_r": 0.9598,
+      "seen_r": 0.9598,
+      "coverage": 1.0
+    },
+    {
+      "n_items": 170,
+      "per_day": 20,
+      "fresh_base": 0.7,
+      "all_r": 0.9598,
+      "seen_r": 0.9598,
+      "coverage": 1.0
+    },
+    {
+      "n_items": 170,
+      "per_day": 20,
+      "fresh_base": 0.72,
+      "all_r": 0.9598,
+      "seen_r": 0.9598,
+      "coverage": 1.0
+    },
+    {
+      "n_items": 170,
+      "per_day": 20,
+      "fresh_base": 0.8,
+      "all_r": 0.9598,
+      "seen_r": 0.9598,
+      "coverage": 1.0
+    },
+    {
+      "n_items": 170,
+      "per_day": 20,
+      "fresh_base": 0.9,
+      "all_r": 0.9598,
+      "seen_r": 0.9598,
+      "coverage": 1.0
+    },
+    {
+      "n_items": 170,
+      "per_day": 20,
+      "fresh_base": 1.0,
+      "all_r": 0.9598,
+      "seen_r": 0.9598,
+      "coverage": 1.0
+    },
+    {
+      "n_items": 500,
+      "per_day": 10,
+      "fresh_base": 0.4,
+      "all_r": 0.2534,
+      "seen_r": 0.8321,
+      "coverage": 0.3045
+    },
+    {
+      "n_items": 500,
+      "per_day": 10,
+      "fresh_base": 0.5,
+      "all_r": 0.2505,
+      "seen_r": 0.7827,
+      "coverage": 0.32
+    },
+    {
+      "n_items": 500,
+      "per_day": 10,
+      "fresh_base": 0.6,
+      "all_r": 0.3053,
+      "seen_r": 0.5653,
+      "coverage": 0.54
+    },
+    {
+      "n_items": 500,
+      "per_day": 10,
+      "fresh_base": 0.7,
+      "all_r": 0.3241,
+      "seen_r": 0.5401,
+      "coverage": 0.6
+    },
+    {
+      "n_items": 500,
+      "per_day": 10,
+      "fresh_base": 0.72,
+      "all_r": 0.3241,
+      "seen_r": 0.5401,
+      "coverage": 0.6
+    },
+    {
+      "n_items": 500,
+      "per_day": 10,
+      "fresh_base": 0.8,
+      "all_r": 0.3241,
+      "seen_r": 0.5401,
+      "coverage": 0.6
+    },
+    {
+      "n_items": 500,
+      "per_day": 10,
+      "fresh_base": 0.9,
+      "all_r": 0.3241,
+      "seen_r": 0.5401,
+      "coverage": 0.6
+    },
+    {
+      "n_items": 500,
+      "per_day": 10,
+      "fresh_base": 1.0,
+      "all_r": 0.3241,
+      "seen_r": 0.5401,
+      "coverage": 0.6
+    },
+    {
+      "n_items": 500,
+      "per_day": 20,
+      "fresh_base": 0.4,
+      "all_r": 0.5033,
+      "seen_r": 0.825,
+      "coverage": 0.61
+    },
+    {
+      "n_items": 500,
+      "per_day": 20,
+      "fresh_base": 0.5,
+      "all_r": 0.4971,
+      "seen_r": 0.7768,
+      "coverage": 0.64
+    },
+    {
+      "n_items": 500,
+      "per_day": 20,
+      "fresh_base": 0.6,
+      "all_r": 0.5878,
+      "seen_r": 0.5878,
+      "coverage": 1.0
+    },
+    {
+      "n_items": 500,
+      "per_day": 20,
+      "fresh_base": 0.7,
+      "all_r": 0.5878,
+      "seen_r": 0.5878,
+      "coverage": 1.0
+    },
+    {
+      "n_items": 500,
+      "per_day": 20,
+      "fresh_base": 0.72,
+      "all_r": 0.5878,
+      "seen_r": 0.5878,
+      "coverage": 1.0
+    },
+    {
+      "n_items": 500,
+      "per_day": 20,
+      "fresh_base": 0.8,
+      "all_r": 0.5878,
+      "seen_r": 0.5878,
+      "coverage": 1.0
+    },
+    {
+      "n_items": 500,
+      "per_day": 20,
+      "fresh_base": 0.9,
+      "all_r": 0.5878,
+      "seen_r": 0.5878,
+      "coverage": 1.0
+    },
+    {
+      "n_items": 500,
+      "per_day": 20,
+      "fresh_base": 1.0,
+      "all_r": 0.5878,
+      "seen_r": 0.5878,
+      "coverage": 1.0
+    },
+    {
+      "n_items": 1000,
+      "per_day": 20,
+      "fresh_base": 0.4,
+      "all_r": 0.2516,
+      "seen_r": 0.825,
+      "coverage": 0.305
+    },
+    {
+      "n_items": 1000,
+      "per_day": 20,
+      "fresh_base": 0.5,
+      "all_r": 0.2486,
+      "seen_r": 0.7768,
+      "coverage": 0.32
+    },
+    {
+      "n_items": 1000,
+      "per_day": 20,
+      "fresh_base": 0.6,
+      "all_r": 0.3052,
+      "seen_r": 0.5652,
+      "coverage": 0.54
+    },
+    {
+      "n_items": 1000,
+      "per_day": 20,
+      "fresh_base": 0.7,
+      "all_r": 0.3241,
+      "seen_r": 0.5401,
+      "coverage": 0.6
+    },
+    {
+      "n_items": 1000,
+      "per_day": 20,
+      "fresh_base": 0.72,
+      "all_r": 0.3241,
+      "seen_r": 0.5401,
+      "coverage": 0.6
+    },
+    {
+      "n_items": 1000,
+      "per_day": 20,
+      "fresh_base": 0.8,
+      "all_r": 0.3241,
+      "seen_r": 0.5401,
+      "coverage": 0.6
+    },
+    {
+      "n_items": 1000,
+      "per_day": 20,
+      "fresh_base": 0.9,
+      "all_r": 0.3241,
+      "seen_r": 0.5401,
+      "coverage": 0.6
+    },
+    {
+      "n_items": 1000,
+      "per_day": 20,
+      "fresh_base": 1.0,
+      "all_r": 0.3241,
+      "seen_r": 0.5401,
+      "coverage": 0.6
+    }
+  ],
+  "best_per_scale": {
+    "170x10": {
+      "fresh_base": 0.4,
+      "all_r": 0.7452,
+      "seen_r": 0.8321,
+      "coverage": 0.8956
+    },
+    "170x20": {
+      "fresh_base": 0.4,
+      "all_r": 0.9598,
+      "seen_r": 0.9598,
+      "coverage": 1.0
+    },
+    "500x10": {
+      "fresh_base": 0.4,
+      "all_r": 0.2534,
+      "seen_r": 0.8321,
+      "coverage": 0.3045
+    },
+    "500x20": {
+      "fresh_base": 0.4,
+      "all_r": 0.5033,
+      "seen_r": 0.825,
+      "coverage": 0.61
+    },
+    "1000x20": {
+      "fresh_base": 0.4,
+      "all_r": 0.2516,
+      "seen_r": 0.825,
+      "coverage": 0.305
+    }
+  },
+  "recommended": 0.4,
+  "note": "基准值是「没练过的句子在队列排序里拿到的风险分」。分数越高，新内容越容易插到前面。0.5 会让练过的旧内容几乎永远优先，1.0 会让旧内容拖到快忘光。中位数作为统一默认值，各规模的最佳值也一并列出，改动规模时可以重取。"
+}

@@ -30,7 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "assets" / "app_v6_source.html"
-OUT = ROOT / "assets" / "app_v7_source.html"
+OUT = ROOT / "assets" / "app_v8_source.html"
 
 OLD_BLOCK = """function buildQueue(){
   var now=Date.now(),last={};

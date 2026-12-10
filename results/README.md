@@ -55,3 +55,26 @@
 `akt_attention_sample.npy`（156KB）是注意力采样的中间产物，不进仓库，重跑
 `41_attention_utility.py` 会重新生成。`error_typology.csv` 和
 `heterogeneity_by_item.csv` 是明细数据，保留是因为文档里引用了具体的类别数字。
+
+## 消融与诊断的中间产物
+
+| 文件 | 用途 |
+|---|---|
+| `akt_duolingo_final.json` | AKT 主结果（含历史、按条目建模） |
+| `akt_duolingo_nogap.json` | 去掉历史间隔特征的对照组 |
+| `akt_duolingo_item_hist.json` | 按条目 + 历史序列 |
+| `akt_duolingo_item_hist_nogap.json` | 按条目 + 历史序列，去间隔 |
+| `akt_duolingo_item_cat.json` | 按条目 + 类别 |
+| `akt_duolingo_cat_hist.json` | 按类别 + 历史序列 |
+| `akt_duolingo_mono.json` | 单调注意力，decay = 1.0 |
+| `akt_duolingo_mono03.json` | 单调注意力，decay = 0.3 |
+| `akt_duolingo_mono06.json` | 单调注意力，decay = 0.6 |
+| `attention_kt.json` | 自实现注意力模型的对照结果 |
+| `akt_assistments.json` | ASSISTments 数据集上的外部校验 |
+| `auc_decomposition.json` | AUC 按层分解 |
+| `auc_decomposition_cv.json` | 上述分解的交叉验证版本 |
+| `case_studies.md` | 学习者个案（`case_studies.json` 的可读版） |
+| `strategy_simulation.csv` | 四种排期策略的逐点结果（`strategy_simulation.json` 的表格版） |
+
+其中 `akt_duolingo_mono*.json` 四档对应注意力 decay 0.0 / 0.3 / 0.6 / 1.0，
+支撑「单调衰减精度最高但可解释性最弱」的权衡结论。

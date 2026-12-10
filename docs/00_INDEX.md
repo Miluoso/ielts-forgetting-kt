@@ -45,7 +45,7 @@
 | 数字 | 含义 | 出处文件 | 字段 |
 |---|---|---|---|
 | 12,854,226 | Duolingo 原始行数 | `data/processed/summary_duolingo.json` | `cleaning` 前推算 |
-| 115,222 | 原始学习者数 | 同上 | 加载日志 |
+| 115,222 | 加载时的学习者数（清洗后 107,709） | 下载日志，文件未存于仓库 | — |
 | 81 | 完全重复行 | `summary_duolingo.json` | `cleaning.dup_removed` |
 | 3,409,952 | 同会话短时重复（delta<600s） | 同上 | `cleaning.short_gap_removed` |
 | 890,478 | 部分正确（0<p_recall<1） | 同上 | `cleaning.partial_removed` |
@@ -147,7 +147,7 @@
 | 数字 | 含义 | 出处 |
 |---|---|---|
 | 14.12pp | P95 − P05 跨度（3,499 个知识点） | `heterogeneity.json: p95_minus_p05` |
-| 0.6262 → 0.7578 | 50 条 / 每天 5 条：随机 → 按 R 最低，**+13.2pp** | `scheduling_value.json: grid` |
+| 0.7944 → 0.9260 | 50 条 / 每天 5 条：随机 → 按 R 最低，**+13.2pp** | `scheduling_value.json: grid` |
 | 0.4841 → 0.5847 | 500 条 / 每天 20 条：**+10.1pp** | 同上 |
 | 0.0776 → 0.0810 | 1000 条 / 每天 5 条：**+0.3pp** | 同上 |
 | 0.3274 vs 0.4841 | 「按到期才复习」比随机差 0.16 | 同上 |

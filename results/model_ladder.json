@@ -32,7 +32,7 @@
       ]
     },
     "L3_time_window": {
-      "auc": 0.6263,
+      "auc": 0.6261,
       "within_user_auc": 0.5996,
       "features": [
         "log_gap",

@@ -92,28 +92,40 @@ def main() -> None:
     out["cold_start"] = cold
 
     # ---------- 表 ② 答错召回 ----------
-    print("[4/5] 表 ② 答错样本召回 ...")
+    # 预算外生给定：按队列容量取前 5% / 10% / 20%，不依赖真实遗忘数。
+    # 原实现取「预测最低的 n_neg 个」（n_neg 为真实遗忘数），
+    # 选出数量恰等于正例总数，导致 recall 与 precision 恒等，属构造结果而非发现。
+    print("[4/5] 表 ② 答错样本召回（固定预算分档）...")
     n_pos, n_neg = int((y == 1).sum()), int((y == 0).sum())
-    # 用验证侧选阈值（这里用整体分位数近似：取预测最低的 n_neg 个作为"会忘"）
-    thr = np.quantile(p, n_neg / len(p))
-    pred_neg = (p <= thr).astype(int)      # 1 = 预测会忘
+    forget_rate = n_neg / len(y)
     neg_true = (y == 0).astype(int)
-    rec = float(recall_score(neg_true, pred_neg, zero_division=0))
-    prec = float(precision_score(neg_true, pred_neg, zero_division=0))
-    # 朴素基线：随机挑同样数量
-    naive_rec = n_neg / len(y)
+    order = np.argsort(p)                      # 预测遗忘概率从高到低
+    budgets = []
+    for frac in (0.05, 0.10, 0.20):
+        k = max(1, int(len(p) * frac))
+        pred_neg = np.zeros(len(p), dtype=int)
+        pred_neg[order[:k]] = 1
+        rec = float(recall_score(neg_true, pred_neg, zero_division=0))
+        prec = float(precision_score(neg_true, pred_neg, zero_division=0))
+        budgets.append({
+            "budget_pct": int(frac * 100),
+            "n_selected": int(k),
+            "recall": round(rec, 4),
+            "precision": round(prec, 4),
+            "random_recall": round(float(frac), 4),
+            "random_precision": round(float(forget_rate), 4),
+            "lift_recall": round(rec / frac, 2) if frac > 0 else None,
+            "lift_precision": round(prec / forget_rate, 2) if forget_rate > 0 else None,
+        })
+        print(f"    预算 {int(frac*100):>2}%  n={k:>7,}  recall {rec:.4f} "
+              f"(随机 {frac:.4f})  precision {prec:.4f} (随机 {forget_rate:.4f})")
     out["wrong_answer_recall"] = {
-        "n_remember": n_pos, "n_forget": n_neg,
-        "forget_rate": round(n_neg / len(y), 4),
-        "threshold": round(float(thr), 4),
-        "recall_on_forget": round(rec, 4),
-        "precision_on_forget": round(prec, 4),
-        "random_baseline_recall": round(naive_rec, 4),
-        "note": ("阈值取预测最低的 n_neg 个，即与真实遗忘数量等量的预算。"
-                 "这个口径下 recall 上限为 1.0，随机挑选的期望 recall 等于遗忘率本身。"),
+        "n_remember": n_pos,
+        "n_forget": n_neg,
+        "forget_rate": round(float(forget_rate), 4),
+        "note": "预算按队列容量外生给定，不依赖真实遗忘数",
+        "budgets": budgets,
     }
-    print(f"    遗忘样本 {n_neg:,}（占 {n_neg/len(y):.1%}）")
-    print(f"    recall {rec:.4f}  precision {prec:.4f}  随机基线 recall {naive_rec:.4f}")
 
     # ---------- 表 ③ 顺序扰动 ----------
     print("[5/5] 表 ③ 顺序扰动 ...")

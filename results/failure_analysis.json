@@ -43,16 +43,44 @@
     "n_remember": 896220,
     "n_forget": 81191,
     "forget_rate": 0.0831,
-    "threshold": 0.8216,
-    "recall_on_forget": 0.2363,
-    "precision_on_forget": 0.2363,
-    "random_baseline_recall": 0.0831,
-    "note": "阈值取预测最低的 n_neg 个，即与真实遗忘数量等量的预算。这个口径下 recall 上限为 1.0，随机挑选的期望 recall 等于遗忘率本身。"
+    "note": "预算按队列容量外生给定，不依赖真实遗忘数",
+    "budgets": [
+      {
+        "budget_pct": 5,
+        "n_selected": 48870,
+        "recall": 0.1629,
+        "precision": 0.2706,
+        "random_recall": 0.05,
+        "random_precision": 0.0831,
+        "lift_recall": 3.26,
+        "lift_precision": 3.26
+      },
+      {
+        "budget_pct": 10,
+        "n_selected": 97741,
+        "recall": 0.269,
+        "precision": 0.2234,
+        "random_recall": 0.1,
+        "random_precision": 0.0831,
+        "lift_recall": 2.69,
+        "lift_precision": 2.69
+      },
+      {
+        "budget_pct": 20,
+        "n_selected": 195482,
+        "recall": 0.4337,
+        "precision": 0.1801,
+        "random_recall": 0.2,
+        "random_precision": 0.0831,
+        "lift_recall": 2.17,
+        "lift_precision": 2.17
+      }
+    ]
   },
   "order_perturbation": {
     "auc_original": 0.7033,
-    "auc_shuffled": 0.6927,
-    "auc_drop": 0.0106,
+    "auc_shuffled": 0.6932,
+    "auc_drop": 0.0102,
     "mean_abs_prediction_shift": 0.047,
     "note": "把每条序列内部的历史顺序随机打乱后重新预测。AUC 掉得越多，说明模型越依赖时间顺序；预测值平均绝对变化衡量它对输入顺序的敏感程度。"
   }

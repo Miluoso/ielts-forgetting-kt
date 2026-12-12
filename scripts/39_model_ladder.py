@@ -54,20 +54,37 @@ def build_base(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def add_window(df: pd.DataFrame) -> pd.DataFrame:
-    """时间窗特征：过去 24h / 7d / 30d 内复习过几次。
+    """时间窗特征：过去 24h / 7d / 30d 内同一 (user, item) 复习过几次。
 
-    用相邻间隔反推：若上一次间隔 < 窗口宽度，则上次复习落在窗口内；
-    再往前累加，直到累计间隔超出窗口。这是近似，不是严格的滚动窗口，
-    理由是全量 844 万行做严格 rolling 代价过高，而相邻间隔已经携带了同样的信息。
+    严格口径：按 t_days 做真实窗口计数，无回溯上限。
+    早期实现只回溯 3 次相邻间隔，reps_30d 上限为 3；实测严格口径下最大 85，
+    12.27% 的行超过该上限，对高频学习者系统性低估，故改用本实现。
+
+    向量化：组内相对时间加组偏移使全局单调，再用一次 searchsorted 定位窗口下界。
     """
+    d = df[["user_id", "item_id", "t_days"]].copy()
+    d["_row"] = np.arange(len(d))
+    d = d.sort_values(["user_id", "item_id", "t_days"], kind="mergesort")
+
+    key = d["user_id"].to_numpy(dtype=object) + "|" + d["item_id"].to_numpy(dtype=object)
+    cid = pd.factorize(key, sort=False)[0]
+    _, first_idx = np.unique(cid, return_index=True)
+    counts = np.diff(np.append(first_idx, len(cid)))
+    grp_start = np.repeat(first_idx, counts)
+
+    t = d["t_days"].to_numpy(dtype=np.float64)
+    t_rel = t - t[grp_start]
+    big = float(t_rel.max()) + 1.0
+    t_glob = t_rel + grp_start * big
+    pos = np.arange(len(cid), dtype=np.int64)
+
     for win, name in ((1.0, "1d"), (7.0, "7d"), (30.0, "30d")):
-        cnt = np.zeros(len(df))
-        acc = np.zeros(len(df))
-        for k in range(1, 4):
-            gap_k = df[f"prev_gap" if k == 1 else f"prev_gap{k}"].to_numpy()
-            acc = acc + np.nan_to_num(gap_k, nan=1e9)
-            cnt = cnt + ((acc < win) & np.isfinite(gap_k)).astype(float)
-        df[f"reps_{name}"] = cnt
+        target = (t_rel - win) + grp_start * big
+        lb = np.searchsorted(t_glob, target, side="left")
+        cnt = (pos - lb).astype(np.float32)
+        col = np.empty(len(cid), dtype=np.float32)
+        col[d["_row"].to_numpy()] = cnt
+        df[f"reps_{name}"] = col
     return df
 
 

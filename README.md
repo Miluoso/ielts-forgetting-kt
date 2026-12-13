@@ -110,13 +110,19 @@ Duolingo `learning_traces.13m`（Settles & Meeder, 2016, ACL；MIT 开源）。�
 | 3 | 加入时间窗 24h / 7d / 30d | 8 | 时间窗增量 | 0.6261 / 0.5996 | `model_ladder.json: L3` |
 | 4 | AKT 单调注意力（18,319 知识点） | 序列 | 序列建模增益 | **0.7157 / 0.6350** | `akt_duolingo_mono.json: best` |
 
-层 4 取 decay=1.0（精度优先档）。`model_ladder.json` 另记有一档 AKT（decay=0，AUC 0.7027 / 学习者内 0.6062），两者相差 1.30pp。「五」节的四档前沿为同一配置在序列长度 80、样本 4,000 条下的结果，与本表（长度 150）口径不同，数值不可直接比较。
+层 4 取 decay=1.0（精度优先档）。`model_ladder.json` 另记有一档 AKT（decay=0，AUC 0.7027 / 学习者内 0.6062），两者相差 1.30pp。
+
+**序列增益的量化**：学习者内 AUC 上，非序列的层 2 为 0.5996，层 4 为 0.6062，增量 **+0.0066**；事件级梯度提升树 0.7212 高于序列模型的 0.7157。保留序列架构是为跨域迁移预留，不是本数据上的收益。
+
+「五」节的四档前沿为同一配置在序列长度 80、样本 4,000 条下的结果，与本表（长度 150）口径不同，数值不可直接比较。
 
 **另一组独立实验**（`baseline_metrics.json`）：逻辑回归 5 特征（多含上次结果与学习者历史正确率，系数 0.176 与 0.576）测试集 AUC **0.6917**；梯度提升树 13 特征（另含交互项与可提取性代理）AUC **0.7212**。后者高于本表 L4 的 0.7157，即不用序列建模、不用注意力，仅靠静态特征与近 30 天计数即可达到同等水平。两组口径不同（事件级 AUC 对序列逐位置 AUC），数值不可直接相减，但方向明确：在本数据上序列模型的增量有限，复杂度是否值得取决于对顺序信息的依赖程度。上表保留较窄特征集是为观察逐层增益，该实验用于与文献基线对齐。
 
 半衰期回归（HLR）单独运行，目标变量为记忆剩余时长（`h = 2^(θ·x)`，`p = 2^(-Δ/h)`），指标 MAE，目标值取 `p_recall` 连续值，故不做二值化。与上表口径不同。
 
 ## 结果
+
+**指标性质声明。** 本节 AUC 经归因实验判定，主要反映学习者之间的水平差异，而非单条内容是否会遗忘。单特征 `user_succ_rate_before` 即可达到全部 13 特征 AUC 的 **94.74%**（0.6833 / 0.7212，`results/auc_decomposition_cv.json`）；学习者内 AUC 中，知识点历史、复习次数、间隔三项分别为 0.5148 / 0.4982 / 0.4976，接近随机。因此产品有效性不能由 AUC 支撑，须以真实复习日志上的 recall@K 重测。以下结论应读作「Duolingo 域内的统计结果」。
 
 ### 一、衰减函数：统一曲线劣于常数，改用逐条状态计算
 
@@ -331,6 +337,8 @@ python tools/ocr_server.py
 
 ```bash
 pip install --target .pydeps -r requirements.txt
+# 主模型与注意力脚本需另装（CPU 版即可）：
+# pip install --target .pydeps -r requirements-torch.txt
 
 python scripts/00_download.py            # 下载 Duolingo 数据
 python scripts/01_preprocess.py          # 清洗至 8,446,006 行
@@ -359,6 +367,9 @@ python scripts/49_queue_threshold.py
 # 应用
 python scripts/34_sample_revlog.py
 python scripts/44_publish_app.py         # → index.html
+
+# 自检：只读 results/，反查本文每个数字的出处
+python scripts/52_verify_readme.py
 ```
 
 脚本位于 `scripts/`，产出写入 `results/`。
@@ -380,6 +391,7 @@ python scripts/44_publish_app.py         # → index.html
 | `47_scheduling_value.py` | `results/scheduling_value.json` | 排期收益随规模变化，上限 +13.2pp |
 | `49_queue_threshold.py` | `results/queue_threshold.json` | 未学条目基准值扫描 |
 | `44_publish_app.py` | `index.html` | 从 v9 生成成品，清理平台注入标识 |
+| `52_verify_readme.py` | 终端报告 | 本文数字与 `results/` 逐一比对，不依赖项目代码 |
 
 仓库仅公开代码、文档、聚合结果与统计图；原始数据、真题、范文不入库，见 [DATA_POLICY.md](DATA_POLICY.md)。
 

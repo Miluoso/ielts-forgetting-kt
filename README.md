@@ -368,7 +368,8 @@ python scripts/49_queue_threshold.py
 python scripts/34_sample_revlog.py
 python scripts/44_publish_app.py         # → index.html
 
-# 自检：只读 results/，反查本文每个数字的出处
+# 自检：环境与公式锚点；只读 results/ 反查本文每个数字的出处
+python scripts/53_smoke.py
 python scripts/52_verify_readme.py
 ```
 
@@ -392,6 +393,7 @@ python scripts/52_verify_readme.py
 | `49_queue_threshold.py` | `results/queue_threshold.json` | 未学条目基准值扫描 |
 | `44_publish_app.py` | `index.html` | 从 v9 生成成品，清理平台注入标识 |
 | `52_verify_readme.py` | 终端报告 | 本文数字与 `results/` 逐一比对，不依赖项目代码 |
+| `53_smoke.py` | 终端报告 | 依赖、产物可解析、FSRS-5 公式锚点，不重算指标 |
 
 仓库仅公开代码、文档、聚合结果与统计图；原始数据、真题、范文不入库，见 [DATA_POLICY.md](DATA_POLICY.md)。
 

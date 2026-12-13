@@ -28,3 +28,7 @@ backup/
 figures/_*.png
 _test_ocr.py
 _diff.py
+
+# 后端运行时产物
+server/*.sqlite3
+server/*.sqlite3-journal

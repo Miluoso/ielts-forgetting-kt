@@ -29,7 +29,9 @@
 
 排期内核为 FSRS-5（19 权重），按每条内容的 D/S/R 三变量计算下次复习时间。
 
-后端为可选组件：`server/` 提供 FastAPI 8 个端点、6 个 Agent 与证据总线（把判题、口语、中式表达的错误统一为一条 Evidence Event 汇入同一掌握度账本）。未启动时前端自动降级为本地计算，功能不受影响。
+后端为可选组件（`server/`，FastAPI 8 端点），未启动时前端自动降级为本地计算，功能不受影响。
+
+本版在三栏版（`assets/app_v8_source.html`）基础上扩展：新增资料栏与三档词库、预测与预报、整句默写与挖空、AI 三路与后端桥接。逐项改动、取舍判据与创新点见 `docs/09_多Agent融合完整说明.md`。
 
 产品词库 1,405 条与研究用的语义层不同。研究部分的 170 条中式英语语料用于统计错误类型分布，不进入产品界面。
 
@@ -362,7 +364,7 @@ python scripts/44_publish_app.py         # → index.html
 
 脚本位于 `scripts/`，产出写入 `results/`。
 
-页面版本：`assets/app_v7_source.html` 为初版设计稿，`50_prescribe_actions.py` 加入处方动作生成 `assets/app_v8_source.html`（三栏版）；`assets/app_v9_source.html` 为 2026-12-13 的四栏版，含 1,405 条词库与整句默写。`44_publish_app.py` 从 v9 生成 `index.html`，v7 与 v8 保留作历史版本。
+页面版本链：`assets/app_v7_source.html` 为初版设计稿，`50_prescribe_actions.py` 加入处方动作生成 `assets/app_v8_source.html`（三栏版）；`assets/app_v9_source.html` 在 v8 上扩展为四栏版，新增资料栏、三档词库、预测与预报、整句默写、AI 三路与后端桥接。`44_publish_app.py` 从 v9 生成 `index.html`。
 
 | 脚本 | 产出 | 对应结论 |
 |---|---|---|

@@ -1210,7 +1210,11 @@ function showReveal(mine){
   document.getElementById('mine').innerHTML=compareWords(mine,good);
   document.getElementById('good').textContent=good;
   document.getElementById('why').textContent=BANK[card].w;
-  document.getElementById('rx').innerHTML='<b>how to:</b> '+c.rx;
+  var _st=memoryState(card),_rk=0.5;
+  if(_st.last){var _el=Math.max(0,(Date.now()-_st.last)/DAY),_r=fsR(_el,_st.s);
+    _rk=Math.max(0,Math.min(1,1-_r));}
+  var _pr=prescribe(catOf(BANK[card].t),_rk);
+  document.getElementById('rx').innerHTML='<b>'+_pr.lv+'</b> '+_pr.act;
   document.getElementById('reveal').classList.add('show');
   document.getElementById('mainBtn').textContent='下一句 →';
 }

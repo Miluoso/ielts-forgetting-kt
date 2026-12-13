@@ -18,13 +18,20 @@
 
 ## 产品
 
-| 模块 | 功能 |
+四栏结构，单文件离线可用。
+
+| 栏位 | 功能 |
 |---|---|
-| 练习 | 170 条中式英语语料，5 类；给中文写英文，对照地道句 |
-| 遗忘体检 | 按类型的复发风险、7 天记忆曲线、最薄弱类型判定 |
-| 复习调度 | FSRS-5 间隔重复算法，按每条的记忆稳定性计算下次复习时间；四档自评分决定间隔 |
-| 拍照导入 | OCR 识别手写笔记，检测中式表达并归因；人工校对后入库 |
-| 辅助 | 番茄钟、连续天数、全文检索 |
+| 今日 | 每日 12 条待学、最可能复发的 5 条、拍照导入入口；番茄钟与连续天数 |
+| 复习 | 整句默写与挖空卡两种形态；四档自评分（10 分钟 / 1 天 / 3 天 / 7 天）决定下次间隔；按 5 类错误筛选专项练习 |
+| 资料 | 四本内置词库共 1,405 条（中式表达 170 / 重点短语 149 / 六级真题核心词组 812 / 雅思真题拓展词组 274），每格可生成导图、挖空、出题；支持导入新笔记并归因 |
+| 数据 | 最薄弱类型判定、按类型的复发风险、7 天记忆曲线、证据账本 |
+
+排期内核为 FSRS-5（19 权重），按每条内容的 D/S/R 三变量计算下次复习时间。
+
+后端为可选组件：`server/` 提供 FastAPI 8 个端点、6 个 Agent 与证据总线（把判题、口语、中式表达的错误统一为一条 Evidence Event 汇入同一掌握度账本）。未启动时前端自动降级为本地计算，功能不受影响。
+
+产品词库 1,405 条与研究用的语义层不同。研究部分的 170 条中式英语语料用于统计错误类型分布，不进入产品界面。
 
 ## 排期的适用条件
 
@@ -355,7 +362,7 @@ python scripts/44_publish_app.py         # → index.html
 
 脚本位于 `scripts/`，产出写入 `results/`。
 
-页面产物为三级：`assets/app_v7_source.html` 是设计稿，`50_prescribe_actions.py` 在其上加入处方动作生成 `assets/app_v8_source.html`，`44_publish_app.py` 再生成 `index.html`。
+页面版本：`assets/app_v7_source.html` 为初版设计稿，`50_prescribe_actions.py` 加入处方动作生成 `assets/app_v8_source.html`（三栏版）；`assets/app_v9_source.html` 为 2026-12-13 的四栏版，含 1,405 条词库与整句默写。`44_publish_app.py` 从 v9 生成 `index.html`，v7 与 v8 保留作历史版本。
 
 | 脚本 | 产出 | 对应结论 |
 |---|---|---|
@@ -372,7 +379,7 @@ python scripts/44_publish_app.py         # → index.html
 | `47_scheduling_value.py` | `results/scheduling_value.json` | 排期收益随规模变化，上限 +13.2pp |
 | `49_queue_threshold.py` | `results/queue_threshold.json` | 未学条目基准值扫描 |
 | `48_fix_queue.py` | `assets/app_v7_source.html` | 队列自适应基准 |
-| `44_publish_app.py` | `index.html` | 产品界面 |
+| `44_publish_app.py` | `index.html` | 从 v9 生成成品，清理平台注入标识 |
 
 仓库仅公开代码、文档、聚合结果与统计图；原始数据、真题、范文不入库，见 [DATA_POLICY.md](DATA_POLICY.md)。
 

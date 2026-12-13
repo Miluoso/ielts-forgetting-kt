@@ -355,7 +355,6 @@ python scripts/37_f1.py
 # 排期
 python scripts/47_scheduling_value.py
 python scripts/49_queue_threshold.py
-python scripts/48_fix_queue.py
 
 # 应用
 python scripts/34_sample_revlog.py
@@ -380,7 +379,6 @@ python scripts/44_publish_app.py         # → index.html
 | `37_f1.py` | `results/akt_f1.json` | F1 与基线相同 |
 | `47_scheduling_value.py` | `results/scheduling_value.json` | 排期收益随规模变化，上限 +13.2pp |
 | `49_queue_threshold.py` | `results/queue_threshold.json` | 未学条目基准值扫描 |
-| `48_fix_queue.py` | `assets/app_v7_source.html` | 队列自适应基准 |
 | `44_publish_app.py` | `index.html` | 从 v9 生成成品，清理平台注入标识 |
 
 仓库仅公开代码、文档、聚合结果与统计图；原始数据、真题、范文不入库，见 [DATA_POLICY.md](DATA_POLICY.md)。

@@ -33,6 +33,19 @@ STRICT_RULES = {
 }
 
 
+# 判断题的真值解析：bool("False") 在 Python 里是 True，不能直接转换字符串
+_TRUE_TOKENS = {"true", "1", "yes", "y", "t", "是", "对", "正确"}
+
+
+def as_bool(value) -> bool:
+    """把判断题的答案解析成布尔。接受 bool、数字与常见中英文肯定词。"""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value != 0
+    return str(value).strip().lower() in _TRUE_TOKENS
+
+
 @dataclass
 class RunResult:
     task: TaskSpec
@@ -72,7 +85,7 @@ class Supervisor:
         if spec.item_type == "cloze":
             report = self.grader.grade_cloze(spec, user_answer, answer)
         elif spec.item_type == "judge":
-            report = self.grader.grade_judge(spec, bool(answer), user_answer.lower() == "true")
+            report = self.grader.grade_judge(spec, as_bool(answer), as_bool(user_answer))
         else:
             report = self.grader.grade_speak(spec, user_answer, answer)
         steps += 1

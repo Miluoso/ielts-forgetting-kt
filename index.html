@@ -216,6 +216,7 @@ main{height:100vh;padding:74px 0 78px}
   padding-top:12px;margin-bottom:16px}
 .rx b{color:var(--acc);font-weight:400}
 .rate{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.rate button:disabled{opacity:.35;cursor:not-allowed}
 .rate button{background:var(--glass);border:1px solid var(--hair);border-radius:12px;
   padding:7px 14px;color:var(--ink);font-family:var(--font);font-size:.78rem;cursor:pointer;transition:.3s}
 .rate button:hover{border-color:var(--acc);color:var(--acc)}
@@ -555,16 +556,16 @@ main{height:100vh;padding:74px 0 78px}
 
 <div class="top">
   <div class="tools">
-    <button class="icobtn" id="searchBtn" onclick="toggleSearch()" title="搜索词句" aria-label="搜索"><!--pnid:SRCHICOBTN--><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.4 15.4 21 21"/></svg></button>
-    <button class="menu" id="menuBtn" onclick="toggleMenu()"><!--pnid:UooAp5BPQk0ylMKDqzlOvN-->设置 ☰</button>
+    <button class="icobtn" id="searchBtn" onclick="toggleSearch()" title="搜索词句" aria-label="搜索"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.4 15.4 21 21"/></svg></button>
+    <button class="menu" id="menuBtn" onclick="toggleMenu()">设置 ☰</button>
   </div>
 </div>
-<div class="search-pop" id="searchPop"><!--pnid:SRCHPOP-->
+<div class="search-pop" id="searchPop">
   <div class="bar"><input autocomplete="off" id="search" oninput="doSearch()" placeholder="Search Phrase"></div>
   <div class="results" id="results"></div>
 </div>
 <div class="panel" id="panel">
-  <button onclick="toggleTheme()"><!--pnid:7cthRhmlk2iSLsaf6JPHag-->day / night</button>
+  <button onclick="toggleTheme()">day / night</button>
   <hr>
   <button onclick="exportData()">export backup</button>
   <button onclick="document.getElementById('importFile').click()">import backup</button>
@@ -572,25 +573,25 @@ main{height:100vh;padding:74px 0 78px}
   <hr>
   <label class="opt" for="aiCloudChk"><div><div class="ot">允许云端 AI</div><div class="od">开启后，笔记英文句子会发往第三方模型（Puter · GPT-4o-mini）；关闭时仅在本地规则生成。</div></div><input type="checkbox" id="aiCloudChk" onchange="setCloudAI(this.checked)"></label>
   <hr>
-  <button onclick="clearData()"><!--pnid:ZYY8Y1jUKxzRde1pYQSqQ0-->clear records</button>
-  <button onclick="closeMenu()"><!--pnid:5CF27aMrqBaFSHowF4N7Qo-->close</button>
+  <button onclick="clearData()">clear records</button>
+  <button onclick="closeMenu()">close</button>
 </div>
 
 <main>
-  <!--pnid:RQWjJq2dFeTXuhMorkJpc9--><!-- 今日：中央单列 + 巨型数字 -->
+  <!-- 今日：中央单列 + 巨型数字 -->
   <div class="view on skeleton-today" id="v0">
     <div class="center">
-      <div class="eyebrow"><!--pnid:y3TsComDOK9R9GZpzBCc8N-->TODAY</div>
-      <div class="line"><!--pnid:b7RDwAtLprbjAqYQI8OgA4-->今天，从<em><!--pnid:T991SYcYagOlLOtou7kWKb-->这几句</em><!--pnid:yyIU5EJDHNANpN6LuDlBZT-->开始。</div>
-      <div class="today-num" id="todayNum"><!--pnid:U7dKoPAUFfVycpq7AFpL4v-->—<small><!--pnid:eDAoFi7REYpDkQS3ddn5VU-->LINES TO SAVE TODAY</small></div>
+      <div class="eyebrow">TODAY</div>
+      <div class="line">今天，从<em>这几句</em>开始。</div>
+      <div class="today-num" id="todayNum">—<small>LINES TO SAVE TODAY</small></div>
       <div class="today-rule"></div>
       <div class="today-actions">
-        <button class="today-main" onclick="goLearn()"><!--pnid:rKTHzyHbOEhXQPHoSCZbiF-->开始学习 →</button>
-        <div class="today-stat"><span id="todayStat"><!--pnid:xakV5B6CymTNEcfHY7T6Om-->picking today's lines…</span></div>
+        <button class="today-main" onclick="goLearn()">开始学习 →</button>
+        <div class="today-stat"><span id="todayStat">picking today's lines…</span></div>
         <div class="today-subs">
           <span class="chip" onclick="go(1)">开始复习</span>
-          <span class="chip" onclick="go(2)"><!--pnid:HQDPcdq7UeuaDYChIMXyk1-->看体检</span>
-          <span class="chip" onclick="openPhoto()"><!--pnid:LS1j4K2jLQz7sWUVJMsbfV-->拍照导入</span>
+          <span class="chip" onclick="go(2)">看体检</span>
+          <span class="chip" onclick="openPhoto()">拍照导入</span>
         </div>
       </div>
       <div class="sub" id="rxHint"></div>
@@ -603,12 +604,12 @@ main{height:100vh;padding:74px 0 78px}
     <div class="learn-wrap" id="learnRoot"></div>
   </div>
 
-  <!--pnid:yjjxRDmIFjv0cwRaboFi8V--><!-- 复习：左主区 + 右侧类别栏（不对称分栏） -->
+  <!-- 复习：左主区 + 右侧类别栏（不对称分栏） -->
   <div class="view skeleton-review" id="v1">
     <div class="layout">
       <div class="stage">
-        <div class="eyebrow" id="idx"><!--pnid:PrE3I1ZgNhDhf9NEkMvPZQ-->01 / 12</div>
-        <div class="line" id="phaseLine"><!--pnid:bYwWMH5fZ9PIyLk8yaVTHn-->这句，<em><!--pnid:NxMmQdZwzSwhX0FeHKZ0gD-->用英文怎么说</em><!--pnid:o0qJMnOzZ2fSnjo4WVp8PQ-->？</div>
+        <div class="eyebrow" id="idx">01 / 12</div>
+        <div class="line" id="phaseLine">这句，<em>用英文怎么说</em>？</div>
         <div class="mode-sw" id="modeSw"><span class="on" onclick="setMode('dictation',this)">默写</span><span onclick="setMode('cloze',this)">挖空</span><span onclick="setMode('choice',this)">单选</span><span onclick="setMode('judge',this)">判断</span><span onclick="setMode('flash',this)">闪卡</span></div>
         <div class="quiz-box" id="quizBox" style="display:none"></div>
         <div class="q prompt" id="q"></div>
@@ -616,78 +617,78 @@ main{height:100vh;padding:74px 0 78px}
         <div class="cloze-tip" id="clozeTip" style="display:none">点被遮住的关键词显形 · 先自己想一遍再点</div>
         <div class="bar" id="fillBar"><textarea id="my" placeholder="write the whole line in English…" rows="3"></textarea></div>
         <div class="answer-row">
-          <span class="mini" id="mainBtn" onclick="phaseAction()"><!--pnid:FR3WQDamXZrBrkkNWJjs7R-->写好了，对照 →</span>
-          <span class="mini" onclick="next()"><!--pnid:2VxgQdcaQ82aGhG88WupJA-->换一句</span>
-          <span class="mini" id="focusBtn" onclick="focusToggle()"><!--pnid:9keadSyj8lVJksyCZSeSD4-->focus 25:00</span>
+          <span class="mini" id="mainBtn" onclick="phaseAction()">写好了，对照 →</span>
+          <span class="mini" onclick="next()">换一句</span>
+          <span class="mini" id="focusBtn" onclick="focusToggle()">focus 25:00</span>
         </div>
-        <div class="focus" id="focusBox" style="display:none"><span class="clock" id="clock"><!--pnid:Amw15rstGKUXVUSbVkAazi-->25:00</span><span id="focusState"><!--pnid:gu1NJm6EoNXtsLQSj3dBwL-->take your time</span></div>
+        <div class="focus" id="focusBox" style="display:none"><span class="clock" id="clock">25:00</span><span id="focusState">take your time</span></div>
         <div class="reveal" id="reveal">
           <div class="compare">
-            <div class="lbl"><!--pnid:EJ9DkhaBi2GHy5LDMh9i4B-->YOU WROTE</div>
+            <div class="lbl">YOU WROTE</div>
             <div class="mine" id="mine"></div>
-            <div class="lbl"><!--pnid:TYRZZAFuIFuDSsROx6zrZG-->NATURAL VERSION</div>
+            <div class="lbl">NATURAL VERSION</div>
             <div class="good" id="good"></div>
           </div>
           <div class="why" id="why"></div>
           <div class="rx" id="rx"></div>
           <div class="rate">
-            <button onclick="rate(0)"><!--pnid:A4lti2NbcmMDooIGeTzEoL-->再次<small><!--pnid:6iBYkZFJXSImht0RXAM2gN-->10 分钟</small></button>
-            <button onclick="rate(1)"><!--pnid:S6hBKo2IydYPd9B7TvXVnx-->困难<small><!--pnid:Drv4IAUv9tsxxUwIiU86sW-->1 天</small></button>
-            <button onclick="rate(2)"><!--pnid:rssX6HS1Im4HLeGVnK4JIk-->良好<small><!--pnid:nYYhKbdOWljnz2LVZsNeqF-->3 天</small></button>
-            <button onclick="rate(3)"><!--pnid:e0o5aq3YrTfk8RtyTCNdNq-->简单<small><!--pnid:hpF1l5Q9yv5sweBdvoqQXX-->7 天</small></button>
+            <button onclick="rate(0)">再次<small>10 分钟</small></button>
+            <button onclick="rate(1)">困难<small>1 天</small></button>
+            <button onclick="rate(2)">良好<small>3 天</small></button>
+            <button onclick="rate(3)">简单<small>7 天</small></button>
           </div>
           <div class="note" id="note"></div>
         </div>
       </div>
       <div class="rail">
-        <div class="rl"><!--pnid:mEmIpkPZFaliEDRS5m0CZQ-->CATEGORY</div>
-        <div class="cat-desc"><!--pnid:FfGhhNQ5U1glo2EUVaEH8D-->你常错的地方，归成了这几类。挑一类，今天就练它。<small><!--pnid:ccIhDGCgAYC0ztX43Yzw5E-->pick one, drill one</small></div>
+        <div class="rl">CATEGORY</div>
+        <div class="cat-desc">你常错的地方，归成了这几类。挑一类，今天就练它。<small>pick one, drill one</small></div>
         <div id="cats"></div>
         <div class="meta">
-          <div class="k"><!--pnid:piXddKjj9bYa7BxE9W4Zlw-->THIS WEEK</div>
-          <div class="v" id="railCount"><!--pnid:KVeTgSxf5P8jKMrYx02tkb-->0</div>
-          <div class="k" style="margin-top:8px"><!--pnid:CiEWO1ViD5mi6yYvFaZBBg-->reviews logged</div>
+          <div class="k">THIS WEEK</div>
+          <div class="v" id="railCount">0</div>
+          <div class="k" style="margin-top:8px">reviews logged</div>
         </div>
       </div>
     </div>
   </div>
 
-  <!--pnid:2dH8I0rynEM8X5y7XGhnjx--><!-- 数据：顶部 KPI 行 + 左主图 + 右辅图 -->
+  <!-- 数据：顶部 KPI 行 + 左主图 + 右辅图 -->
   <div class="view skeleton-data" id="v2">
     <div class="layout">
-      <div class="eyebrow"><!--pnid:j6jW5l5h3EuEICfbjDdctx-->RESULT</div>
-      <div class="line"><!--pnid:3kKHhiTcpoFo6wocJK8enJ-->最薄弱的是这<em><!--pnid:BRKBZ8OibKlCmc3ZerDCZh-->一类</em><!--pnid:jszjk35OYSxMbXGFq3ri35-->。</div>
+      <div class="eyebrow">RESULT</div>
+      <div class="line">最薄弱的是这<em>一类</em>。</div>
       <div class="kpis">
-        <div class="kpi"><div class="k"><!--pnid:6t0ZuMGZzamHYTa43yZZpY-->REVIEWS</div><div class="v" id="kpiReviews"><!--pnid:VjEvH0FvBERypvYlQw1REV-->0</div></div>
-        <div class="kpi"><div class="k"><!--pnid:1KmU2SaRiQvrt9DAinIdV8-->DUE TODAY</div><div class="v" id="kpiDue"><!--pnid:exO0wwAXRPyLQeCMHH9b8d-->0</div></div>
-        <div class="kpi"><div class="k"><!--pnid:meBCO7nDN5jz5MogJzZPQI-->MASTERY</div><div class="v"><em id="kpiMastery"><!--pnid:mpByEg3paUs881tlVrHzTz-->—</em></div></div>
-        <div class="kpi"><div class="k"><!--pnid:IRO7NyD9bzfoB0Urapa0XV-->STREAK</div><div class="v" id="kpiStreak"><!--pnid:jVV1ZswlRCj2Q7BicIu4Ou-->0<small style="font-size:.4em; color:var(--ink2)"><!--pnid:Kt1Raf86lUtRhvE1SS2DLB--> d</small></div></div>
+        <div class="kpi"><div class="k">REVIEWS</div><div class="v" id="kpiReviews">0</div></div>
+        <div class="kpi"><div class="k">DUE TODAY</div><div class="v" id="kpiDue">0</div></div>
+        <div class="kpi"><div class="k">MASTERY</div><div class="v"><em id="kpiMastery">—</em></div></div>
+        <div class="kpi"><div class="k">STREAK</div><div class="v" id="kpiStreak">0<small style="font-size:.4em; color:var(--ink2)"> d</small></div></div>
       </div>
       <div class="data-grid">
         <div>
-          <div class="sec-t"><!--pnid:fDRU0xWMNIfmGwNy0UZxr9-->RECOVERY RISK BY TYPE</div>
+          <div class="sec-t">RECOVERY RISK BY TYPE</div>
           <div class="bars" id="bars"></div>
           <div class="curve">
-            <div class="lb" id="curveLb"><!--pnid:cQJE9yKM0TijxQIvHTQYT8-->mastery · last 7 days</div>
+            <div class="lb" id="curveLb">mastery · last 7 days</div>
             <svg id="curveSvg" preserveAspectRatio="none" viewBox="0 0 320 110">
               <line stroke="var(--hair)" stroke-width="1" x1="0" x2="320" y1="16" y2="16"/>
               <line stroke="var(--hair)" stroke-width="1" x1="0" x2="320" y1="88" y2="88"/>
               <line stroke="var(--hair)" stroke-width="1" x1="0" x2="0" y1="88" y2="84"/>
               <line stroke="var(--hair)" stroke-width="1" x1="160" x2="160" y1="88" y2="84"/>
               <line stroke="var(--hair)" stroke-width="1" x1="320" x2="320" y1="88" y2="84"/>
-              <text fill="var(--ink2)" font-family="serif" font-size="11" x="0" y="104"><!--pnid:D7573ndZc0xKpfgqU5DnMf-->6d ago</text>
-              <text fill="var(--ink2)" font-family="serif" font-size="11" text-anchor="middle" x="160" y="104"><!--pnid:j7B3JXSXZVOYWo0odpQ4wC-->3d ago</text>
-              <text fill="var(--ink2)" font-family="serif" font-size="11" text-anchor="end" x="320" y="104"><!--pnid:XfM19vIndH36ecPLnEIikr-->today</text>
+              <text fill="var(--ink2)" font-family="serif" font-size="11" x="0" y="104">6d ago</text>
+              <text fill="var(--ink2)" font-family="serif" font-size="11" text-anchor="middle" x="160" y="104">3d ago</text>
+              <text fill="var(--ink2)" font-family="serif" font-size="11" text-anchor="end" x="320" y="104">today</text>
               <polyline fill="none" id="cline" points stroke="var(--acc2)" stroke-width="2"/>
             </svg>
           </div>
         </div>
         <div>
-          <div class="sec-t"><!--pnid:7azgdCx2E7EmbuGx2vPP2Y-->CONSISTENCY</div>
+          <div class="sec-t">CONSISTENCY</div>
           <div class="check">
-            <div class="streak"><b id="streakN"><!--pnid:ODP6fNia1rM2M0jyOtHNKw-->0</b><!--pnid:mebvyNgG39qXJSU7O4OwdT--> day streak</div>
+            <div class="streak"><b id="streakN">0</b> day streak</div>
             <div class="days" id="checkDays"></div>
-            <div class="choices"><span class="chip" id="checkBtn" onclick="checkIn()"><!--pnid:UR1P9512zI2i8w9aR2Khrt-->check in</span></div>
+            <div class="choices"><span class="chip" id="checkBtn" onclick="checkIn()">check in</span></div>
           </div>
         </div>
       </div>
@@ -701,10 +702,10 @@ main{height:100vh;padding:74px 0 78px}
         <div class="ledger" id="ledgerBox"></div>
       </div>
       <div class="hm-wrap">
-        <div class="sec-t"><!--pnid:oTerEMcr31f01zWk6eQlCV-->REVIEW ACTIVITY · LAST 18 WEEKS</div>
+        <div class="sec-t">REVIEW ACTIVITY · LAST 18 WEEKS</div>
         <div class="hm" id="heatmap"></div>
         <div class="hm-foot">
-          <span id="hmStat"><!--pnid:PB4AznytOunXAUGME7cQO3-->存在这台设备上 · 每一次复习都留下一个格子</span>
+          <span id="hmStat">存在这台设备上 · 每一次复习都留下一个格子</span>
           <span class="hm-legend"><i class="hm-l0"></i><i class="hm-l1"></i><i class="hm-l2"></i><i class="hm-l3"></i><i class="hm-l4"></i></span>
         </div>
       </div>
@@ -718,20 +719,20 @@ main{height:100vh;padding:74px 0 78px}
     </div>
   </div>
 
-<!--pnid:YQkgJZyUICjIWn7sOOmmVG--><!-- 拍照导入浮层 -->
+<!-- 拍照导入浮层 -->
 <div class="pmask" id="pmask" onclick="if(event.target===this)closePhoto()">
   <div class="pbox">
-    <div class="ph"><b><!--pnid:QjFLDJ7vRfzygkRRh9nReg-->拍照导入 · 中式表达归因</b><span class="px" onclick="closePhoto()"><!--pnid:LZIrCstA99ktOk4nZem9xV-->×</span></div>
+    <div class="ph"><b>拍照导入 · 中式表达归因</b><span class="px" onclick="closePhoto()">×</span></div>
     <div id="pbody"></div>
   </div>
 </div>
 </main>
 
 <div class="nav">
-  <button class="on" onclick="go(0)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></span><!--pnid:N3GnkvbVnMKUr2yKk7JYED-->今日</button>
-  <button onclick="go(1)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 16l9-9 3 3-9 9H6v-3z"/></svg></span><!--pnid:Rpc4Vygc4nE8VUBF7Ey7d6-->复习</button>
+  <button class="on" onclick="go(0)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></span>今日</button>
+  <button onclick="go(1)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 16l9-9 3 3-9 9H6v-3z"/></svg></span>复习</button>
   <button onclick="go(3)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v16H6.5A2.5 2.5 0 004 21.5z"/><path d="M4 5.5V21.5"/></svg></span>资料</button>
-  <button onclick="go(2)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-5"/><path d="M13 16V7"/><path d="M18 16v-8"/></svg></span><!--pnid:7BJBSQN5LvmIb8nHnIpgr9-->数据</button>
+  <button onclick="go(2)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-5"/><path d="M13 16V7"/><path d="M18 16v-8"/></svg></span>数据</button>
 </div>
 
 <script>
@@ -747,7 +748,7 @@ function isPhrase(i){return i>=PHRASE_BASE}
 function itemAt(i){if(i>=IELTS_BASE)return IELTSX[i-IELTS_BASE];if(i>=CET_BASE)return CET6[i-CET_BASE];if(i>=PHRASE_BASE)return PHRASES[i-PHRASE_BASE];return BANK[i]}
 var KEY_PHREC='kt_phrase_rec',phrec=[];
 function phSave(){try{localStorage.setItem(KEY_PHREC,JSON.stringify(phrec))}catch(e){}}
-function phLoad(){try{phrec=JSON.parse(localStorage.getItem(KEY_PHREC)||'[]')}catch(e){phrec=[]}}
+function phLoad(){phrec=jGetArr(KEY_PHREC)}
 function recOf(i){return isPhrase(i)?phrec:rec}
 
 /* 内置第三、四本笔记本：不背单词导出的两组真题词组（纯英文，原 PDF 中文需扫码）。
@@ -816,7 +817,7 @@ function attributePhoto(text){
 var KEY_PHOTO='kt_photo',photoState={mode:'idle',items:[],enhance:true};
 function setEnhance(on){photoState.enhance=!!on;var seg=document.getElementById('pEnhSeg');
   if(seg){var s=seg.querySelectorAll('span');if(s[0])s[0].classList.toggle('on',!!on);if(s[1])s[1].classList.toggle('on',!on)}}
-function loadPhoto(){try{return JSON.parse(localStorage.getItem(KEY_PHOTO)||'[]')}catch(e){return []}}
+function loadPhoto(){return jGetArr(KEY_PHOTO)}
 function savePhoto(a){try{localStorage.setItem(KEY_PHOTO,JSON.stringify(a))}catch(e){}}
 /* 把用户导入的句子并入 BANK（索引自动续在末尾，rec 存索引，全系统无缝复用） */
 function mergePhotoIntoBank(){
@@ -1134,9 +1135,12 @@ function prescribe(ci,risk){
   return {lv:'产出',act:a.make,n:'3-5 句'};
 }
 
+/* 安全读 storage：类型不符或内容损坏时回落到空值，避免 .length / 属性访问崩溃 */
+function jGetArr(k){try{var v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
+function jGetObj(k){try{var v=JSON.parse(localStorage.getItem(k)||'{}');return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}}catch(e){return {}}}
 var KEY='kt_v2', CK='kt_checkin', rec=[], checkins=[];
-try{rec=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
-try{checkins=JSON.parse(localStorage.getItem(CK)||'[]')}catch(e){}
+rec=jGetArr(KEY);
+checkins=jGetArr(CK);
 function save(){localStorage.setItem(KEY,JSON.stringify(rec))}
 
 var V=[document.getElementById('v0'),document.getElementById('v1'),document.getElementById('v2'),document.getElementById('v3'),document.getElementById('v4')];
@@ -1221,9 +1225,9 @@ function importData(ev){
       var j=JSON.parse(r.result);
       if(!j||j.app!=='ielts-forgetting-kt'||!j.data)throw new Error('bad file');
       DATA_KEYS.forEach(function(k){if(j.data[k]!=null)localStorage.setItem(k,j.data[k])});
-      rec=JSON.parse(localStorage.getItem(KEY)||'[]');
-      checkins=JSON.parse(localStorage.getItem(CK)||'[]');
-      phrec=JSON.parse(localStorage.getItem(KEY_PHREC)||'[]');
+      rec=jGetArr(KEY);
+      checkins=jGetArr(CK);
+      phrec=jGetArr(KEY_PHREC);
       queue=[];closeMenu();
       renderCats();updateToday();renderCheck();renderKpis();renderHeatmap();
       document.getElementById('todayStat').textContent='restored · '+rec.length+' records';
@@ -1424,8 +1428,20 @@ function showReveal(mine){
     _rk=Math.max(0,Math.min(1,1-_r));}
   var _pr=prescribe(catOf(BANK[card].t),_rk);
   document.getElementById('rx').innerHTML='<b>'+_pr.lv+'</b> '+_pr.act;
+  applyObjLock();
   document.getElementById('reveal').classList.add('show');
   document.getElementById('mainBtn').textContent='下一句 →';
+}
+/* 客观题错答锁定：答错时后两档不可选，避免把「没记住」自评成「简单」 */
+function applyObjLock(){
+  var box=document.querySelector('#reveal .rate');
+  if(!box)return;
+  var btns=box.querySelectorAll('button'),bad=(window._objOk===false);
+  for(var i=0;i<btns.length;i++){
+    var off=bad&&i>=2;
+    btns[i].disabled=off;
+    btns[i].title=off?'答错时只能记「再次」或「困难」':'';
+  }
 }
 function next(){pos++;if(pos>=queue.length){buildQueue();return}load()}
 function rate(g){
@@ -1687,7 +1703,7 @@ function forecastWhy(i,now,last){
 }
 /* 预测快照：作出时冻结 p / resolve_by，不事后改（对齐台账纪律） */
 var KF='kt_forecast';
-function loadFc(){try{return JSON.parse(localStorage.getItem(KF)||'[]')}catch(e){return []}}
+function loadFc(){return jGetArr(KF)}
 function saveFc(a){try{localStorage.setItem(KF,JSON.stringify(a))}catch(e){}}
 function logForecast(top,now){
   var log=loadFc(),day=todayStr();
@@ -1783,6 +1799,7 @@ function sameThemeOthers(i,n){
 }
 function shufflePick(a){a=a.slice();a.sort(function(){return Math.random()-0.5});return a}
 function renderReviewQuiz(){
+  window._objOk=null;applyObjLock();
   var box=document.getElementById('quizBox'),q=document.getElementById('q'),
       fill=document.getElementById('fillBar'),cl=document.getElementById('clozeLine'),
       tip=document.getElementById('clozeTip'),main=document.getElementById('mainBtn');
@@ -1822,12 +1839,14 @@ function pickChoice(j,correct,el){
   document.querySelectorAll('#quizBox .qz-opt').forEach(function(x){x.classList.remove('pick')});
   el.classList.add('pick');
   var ok=(j===correct);
+  window._objOk=ok;
   el.classList.add(ok?'ok':'no');
   if(!ok){document.querySelectorAll('#quizBox .qz-opt').forEach(function(x){if(+x.dataset.j===correct)x.classList.add('ok')})}
   submitSpecial(ok?'（单选 · 正确）':'（单选 · 选错）');
 }
 function pickJudge(ans,correct,el){
   var ok=(ans===!!window._judgeOk);
+  window._objOk=ok;
   el.style.borderColor=ok?'#5c8a63':'var(--warn)';
   submitSpecial(ok?'（判断 · 正确）':'（判断 · 判断有误）');
 }
@@ -1874,7 +1893,7 @@ function setCloudAI(on){
   var box=document.getElementById('aiCloudChk');if(box)box.checked=AI_ALLOW_CLOUD;
   if(typeof toast==='function')toast(on?'云端 AI 已开启（笔记将发往第三方）':'云端 AI 已关闭，仅本地生成');
 }
-function aiCache(){try{return JSON.parse(localStorage.getItem(AI_CACHE_KEY)||'{}')}catch(e){return {}}}
+function aiCache(){return jGetObj(AI_CACHE_KEY)}
 function aiGet(noteId,tool){var c=aiCache();return c[noteId]&&c[noteId][tool]}
 function aiSet(noteId,tool,obj){var c=aiCache();c[noteId]=c[noteId]||{};c[noteId][tool]=obj;try{localStorage.setItem(AI_CACHE_KEY,JSON.stringify(c))}catch(e){}}
 function aiLabel(){return AI_STATE==='ollama'?'本地模型':(AI_STATE==='puter'?'公共模型':'规则法兜底')}
@@ -1993,7 +2012,7 @@ function renderLedger(){
 
 /* ============ 资料 · 笔记本（只做英语；默认仅「中式表达」一本，导入才按归因多出来） ============ */
 var LIB_PEEK='kt_lib_peek',curNote=null,curTool='map',clozePage=0,quizPage=0,noteMsg='';
-function loadPeek(){try{return JSON.parse(localStorage.getItem(LIB_PEEK)||'{}')}catch(e){return {}}}
+function loadPeek(){return jGetObj(LIB_PEEK)}
 function savePeek(o){try{localStorage.setItem(LIB_PEEK,JSON.stringify(o))}catch(e){}}
 
 /* 全部笔记本：内置中式表达 + 用户导入（按用户导入时的归因分类，不预设任何学科） */
@@ -2109,11 +2128,11 @@ function renderCloze(n){
 function clozeNext(total){var pages=Math.max(1,Math.ceil(total/4));clozePage=(clozePage+1)%pages;renderNote()}
 function peek(nid){var p=loadPeek(),k=nid+'_'+new Date().toDateString(),c=(p[k]||0)+1;p[k]=c;savePeek(p);if(c>2){var e=document.getElementById('peekTip');if(e)e.textContent='今天已回看 '+c+' 次 · 记为偷看'}}
 
-/* 出题：填空 + 判断；做错自动记入遗忘曲线；选择题语义不稳先不做（多邻国式混排嵌在内部） */
+/* 出题：资料页保持填空 + 判断；做错自动记入遗忘曲线。五种题型在复习页（多邻国式混排嵌在内部） */
 function renderQuiz(n){
   var arr=n.idx.slice().sort(function(a,b){return noteRisk(b)-noteRisk(a)}),size=4;
   var page=(quizPage*size)%Math.max(1,arr.length),chunk=arr.slice(page,page+size);
-  var h='<div class="duo-note">填空 + 判断 · 少量多次 · 做错自动记入遗忘曲线 · 每屏 '+size+' 组。选择题意义不稳，暂不做。</div>';
+  var h='<div class="duo-note">填空 + 判断 · 少量多次 · 做错自动记入遗忘曲线 · 每屏 '+size+' 组。选择题与闪卡在复习页。</div>';
   if(!chunk.length)h+='<div class="lib-empty">本屏已空</div>';
   chunk.forEach(function(i,pi){
     var g=itemAt(i).g||itemAt(i).b||'',cn=itemAt(i).cn||'';

@@ -216,6 +216,7 @@ main{height:100vh;padding:74px 0 78px}
   padding-top:12px;margin-bottom:16px}
 .rx b{color:var(--acc);font-weight:400}
 .rate{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.rate button:disabled{opacity:.35;cursor:not-allowed}
 .rate button{background:var(--glass);border:1px solid var(--hair);border-radius:12px;
   padding:7px 14px;color:var(--ink);font-family:var(--font);font-size:.78rem;cursor:pointer;transition:.3s}
 .rate button:hover{border-color:var(--acc);color:var(--acc)}
@@ -747,7 +748,7 @@ function isPhrase(i){return i>=PHRASE_BASE}
 function itemAt(i){if(i>=IELTS_BASE)return IELTSX[i-IELTS_BASE];if(i>=CET_BASE)return CET6[i-CET_BASE];if(i>=PHRASE_BASE)return PHRASES[i-PHRASE_BASE];return BANK[i]}
 var KEY_PHREC='kt_phrase_rec',phrec=[];
 function phSave(){try{localStorage.setItem(KEY_PHREC,JSON.stringify(phrec))}catch(e){}}
-function phLoad(){try{phrec=JSON.parse(localStorage.getItem(KEY_PHREC)||'[]')}catch(e){phrec=[]}}
+function phLoad(){phrec=jGetArr(KEY_PHREC)}
 function recOf(i){return isPhrase(i)?phrec:rec}
 
 /* 内置第三、四本笔记本：不背单词导出的两组真题词组（纯英文，原 PDF 中文需扫码）。
@@ -816,7 +817,7 @@ function attributePhoto(text){
 var KEY_PHOTO='kt_photo',photoState={mode:'idle',items:[],enhance:true};
 function setEnhance(on){photoState.enhance=!!on;var seg=document.getElementById('pEnhSeg');
   if(seg){var s=seg.querySelectorAll('span');if(s[0])s[0].classList.toggle('on',!!on);if(s[1])s[1].classList.toggle('on',!on)}}
-function loadPhoto(){try{return JSON.parse(localStorage.getItem(KEY_PHOTO)||'[]')}catch(e){return []}}
+function loadPhoto(){return jGetArr(KEY_PHOTO)}
 function savePhoto(a){try{localStorage.setItem(KEY_PHOTO,JSON.stringify(a))}catch(e){}}
 /* 把用户导入的句子并入 BANK（索引自动续在末尾，rec 存索引，全系统无缝复用） */
 function mergePhotoIntoBank(){
@@ -1134,9 +1135,12 @@ function prescribe(ci,risk){
   return {lv:'产出',act:a.make,n:'3-5 句'};
 }
 
+/* 安全读 storage：类型不符或内容损坏时回落到空值，避免 .length / 属性访问崩溃 */
+function jGetArr(k){try{var v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
+function jGetObj(k){try{var v=JSON.parse(localStorage.getItem(k)||'{}');return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}}catch(e){return {}}}
 var KEY='kt_v2', CK='kt_checkin', rec=[], checkins=[];
-try{rec=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
-try{checkins=JSON.parse(localStorage.getItem(CK)||'[]')}catch(e){}
+rec=jGetArr(KEY);
+checkins=jGetArr(CK);
 function save(){localStorage.setItem(KEY,JSON.stringify(rec))}
 
 var V=[document.getElementById('v0'),document.getElementById('v1'),document.getElementById('v2'),document.getElementById('v3'),document.getElementById('v4')];
@@ -1221,9 +1225,9 @@ function importData(ev){
       var j=JSON.parse(r.result);
       if(!j||j.app!=='ielts-forgetting-kt'||!j.data)throw new Error('bad file');
       DATA_KEYS.forEach(function(k){if(j.data[k]!=null)localStorage.setItem(k,j.data[k])});
-      rec=JSON.parse(localStorage.getItem(KEY)||'[]');
-      checkins=JSON.parse(localStorage.getItem(CK)||'[]');
-      phrec=JSON.parse(localStorage.getItem(KEY_PHREC)||'[]');
+      rec=jGetArr(KEY);
+      checkins=jGetArr(CK);
+      phrec=jGetArr(KEY_PHREC);
       queue=[];closeMenu();
       renderCats();updateToday();renderCheck();renderKpis();renderHeatmap();
       document.getElementById('todayStat').textContent='restored · '+rec.length+' records';
@@ -1424,8 +1428,20 @@ function showReveal(mine){
     _rk=Math.max(0,Math.min(1,1-_r));}
   var _pr=prescribe(catOf(BANK[card].t),_rk);
   document.getElementById('rx').innerHTML='<b>'+_pr.lv+'</b> '+_pr.act;
+  applyObjLock();
   document.getElementById('reveal').classList.add('show');
   document.getElementById('mainBtn').textContent='下一句 →';
+}
+/* 客观题错答锁定：答错时后两档不可选，避免把「没记住」自评成「简单」 */
+function applyObjLock(){
+  var box=document.querySelector('#reveal .rate');
+  if(!box)return;
+  var btns=box.querySelectorAll('button'),bad=(window._objOk===false);
+  for(var i=0;i<btns.length;i++){
+    var off=bad&&i>=2;
+    btns[i].disabled=off;
+    btns[i].title=off?'答错时只能记「再次」或「困难」':'';
+  }
 }
 function next(){pos++;if(pos>=queue.length){buildQueue();return}load()}
 function rate(g){
@@ -1687,7 +1703,7 @@ function forecastWhy(i,now,last){
 }
 /* 预测快照：作出时冻结 p / resolve_by，不事后改（对齐台账纪律） */
 var KF='kt_forecast';
-function loadFc(){try{return JSON.parse(localStorage.getItem(KF)||'[]')}catch(e){return []}}
+function loadFc(){return jGetArr(KF)}
 function saveFc(a){try{localStorage.setItem(KF,JSON.stringify(a))}catch(e){}}
 function logForecast(top,now){
   var log=loadFc(),day=todayStr();
@@ -1783,6 +1799,7 @@ function sameThemeOthers(i,n){
 }
 function shufflePick(a){a=a.slice();a.sort(function(){return Math.random()-0.5});return a}
 function renderReviewQuiz(){
+  window._objOk=null;applyObjLock();
   var box=document.getElementById('quizBox'),q=document.getElementById('q'),
       fill=document.getElementById('fillBar'),cl=document.getElementById('clozeLine'),
       tip=document.getElementById('clozeTip'),main=document.getElementById('mainBtn');
@@ -1822,12 +1839,14 @@ function pickChoice(j,correct,el){
   document.querySelectorAll('#quizBox .qz-opt').forEach(function(x){x.classList.remove('pick')});
   el.classList.add('pick');
   var ok=(j===correct);
+  window._objOk=ok;
   el.classList.add(ok?'ok':'no');
   if(!ok){document.querySelectorAll('#quizBox .qz-opt').forEach(function(x){if(+x.dataset.j===correct)x.classList.add('ok')})}
   submitSpecial(ok?'（单选 · 正确）':'（单选 · 选错）');
 }
 function pickJudge(ans,correct,el){
   var ok=(ans===!!window._judgeOk);
+  window._objOk=ok;
   el.style.borderColor=ok?'#5c8a63':'var(--warn)';
   submitSpecial(ok?'（判断 · 正确）':'（判断 · 判断有误）');
 }
@@ -1874,7 +1893,7 @@ function setCloudAI(on){
   var box=document.getElementById('aiCloudChk');if(box)box.checked=AI_ALLOW_CLOUD;
   if(typeof toast==='function')toast(on?'云端 AI 已开启（笔记将发往第三方）':'云端 AI 已关闭，仅本地生成');
 }
-function aiCache(){try{return JSON.parse(localStorage.getItem(AI_CACHE_KEY)||'{}')}catch(e){return {}}}
+function aiCache(){return jGetObj(AI_CACHE_KEY)}
 function aiGet(noteId,tool){var c=aiCache();return c[noteId]&&c[noteId][tool]}
 function aiSet(noteId,tool,obj){var c=aiCache();c[noteId]=c[noteId]||{};c[noteId][tool]=obj;try{localStorage.setItem(AI_CACHE_KEY,JSON.stringify(c))}catch(e){}}
 function aiLabel(){return AI_STATE==='ollama'?'本地模型':(AI_STATE==='puter'?'公共模型':'规则法兜底')}
@@ -1993,7 +2012,7 @@ function renderLedger(){
 
 /* ============ 资料 · 笔记本（只做英语；默认仅「中式表达」一本，导入才按归因多出来） ============ */
 var LIB_PEEK='kt_lib_peek',curNote=null,curTool='map',clozePage=0,quizPage=0,noteMsg='';
-function loadPeek(){try{return JSON.parse(localStorage.getItem(LIB_PEEK)||'{}')}catch(e){return {}}}
+function loadPeek(){return jGetObj(LIB_PEEK)}
 function savePeek(o){try{localStorage.setItem(LIB_PEEK,JSON.stringify(o))}catch(e){}}
 
 /* 全部笔记本：内置中式表达 + 用户导入（按用户导入时的归因分类，不预设任何学科） */
@@ -2109,11 +2128,11 @@ function renderCloze(n){
 function clozeNext(total){var pages=Math.max(1,Math.ceil(total/4));clozePage=(clozePage+1)%pages;renderNote()}
 function peek(nid){var p=loadPeek(),k=nid+'_'+new Date().toDateString(),c=(p[k]||0)+1;p[k]=c;savePeek(p);if(c>2){var e=document.getElementById('peekTip');if(e)e.textContent='今天已回看 '+c+' 次 · 记为偷看'}}
 
-/* 出题：填空 + 判断；做错自动记入遗忘曲线；选择题语义不稳先不做（多邻国式混排嵌在内部） */
+/* 出题：资料页保持填空 + 判断；做错自动记入遗忘曲线。五种题型在复习页（多邻国式混排嵌在内部） */
 function renderQuiz(n){
   var arr=n.idx.slice().sort(function(a,b){return noteRisk(b)-noteRisk(a)}),size=4;
   var page=(quizPage*size)%Math.max(1,arr.length),chunk=arr.slice(page,page+size);
-  var h='<div class="duo-note">填空 + 判断 · 少量多次 · 做错自动记入遗忘曲线 · 每屏 '+size+' 组。选择题意义不稳，暂不做。</div>';
+  var h='<div class="duo-note">填空 + 判断 · 少量多次 · 做错自动记入遗忘曲线 · 每屏 '+size+' 组。选择题与闪卡在复习页。</div>';
   if(!chunk.length)h+='<div class="lib-empty">本屏已空</div>';
   chunk.forEach(function(i,pi){
     var g=itemAt(i).g||itemAt(i).b||'',cn=itemAt(i).cn||'';

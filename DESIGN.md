@@ -47,7 +47,7 @@
 
 ## 1. 配色系统（CSS 变量，唯一来源）
 
-配色全部由 CSS 变量驱动，**不要写死色值**。明/暗两套主题都在 `assets/app_v8_source.html` 的 `:root` 与 `[data-theme="night"]`。
+配色全部由 CSS 变量驱动，**不要写死色值**。明/暗两套主题都在 `assets/app_v10_source.html` 的 `:root` 与 `[data-theme="night"]`。
 
 ### 1.1 日间（默认，`--paper` 米白底）
 
@@ -186,7 +186,7 @@
 
 ## 7. 工程约束
 
-- **单文件 HTML**：`assets/app_v8_source.html`（带平台标记）→ `scripts/44_publish_app.py` → `index.html`（成品）。
+- **单文件 HTML**：`assets/app_v10_source.html` → `scripts/44_publish_app.py` → `index.html`（成品，已清理平台注入标识）。
 - 改样式/功能一律改 source，再跑发布脚本重新生成 `index.html`，保持两者同步；不要直接改 `index.html`。
 - 保留 `data-pnid-children` / `data-page-node-id` / `<!--pnid:...-->` 平台标记，别清理掉。
 - FSRS-5 记忆内核（`fsForgetS`、`fsR`、`risk()`）不要轻易动；数据存 `localStorage`。

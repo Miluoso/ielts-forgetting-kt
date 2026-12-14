@@ -17,12 +17,17 @@ from .contracts import Event, TaskSpec
 from .supervisor import Supervisor
 
 app = FastAPI(title="雅思遗忘体检 · 多Agent后端", version="0.1.0")
-# 本地前端 file:// 与 localhost 都要能调；只开本地来源，不给公网写权限
+# 本机自用：只允许带页面的本地来源与 file:// 的空来源，其余一律拒绝。
+# allow_origins 里不放 "*"，本机其他站点无法读写事件库；allow_credentials 关闭以免与通配组合。
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # 本机自用；生产应收紧到具体来源
+    allow_origins=[
+        "http://localhost:8765",
+        "http://127.0.0.1:8765",
+        "null",  # file:// 打开 index.html 时浏览器的 Origin
+    ],
     allow_methods=["GET", "POST"],
-    allow_headers=["*"],
+    allow_headers=["Content-Type"],
 )
 sup = Supervisor()
 

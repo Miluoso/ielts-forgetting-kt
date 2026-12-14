@@ -21,14 +21,15 @@ from .agents.memory import MemoryKeeper
 from .agents.recall import RecallCoach
 from .agents.scheduler import Scheduler, QueueItem
 from .contracts import Event, EvalReport, TaskSpec
+from .redact import fingerprint
 
 # E-36：硬约束一等公民，写成断言
 STRICT_RULES = {
     "max_steps": 8,
     "no_write_in_chat": True,
     "confidence_threshold": 0.9,
-    "no_choice_question": True,   # DESIGN.md §6：选择题不做
-    "fsrs_core_immutable": True,  # DESIGN.md §7：FSRS-5 不动
+    "choice_from_real_corpus": True,  # DESIGN.md §6：选择题干扰项只取同主题真实句子
+    "fsrs_core_immutable": True,      # DESIGN.md §7：FSRS-5 不动
 }
 
 
@@ -97,7 +98,9 @@ class Supervisor:
                        event_type="chinglish" if spec.item_type == "speak" else "grade",
                        severity="minor" if report.score > 0 else "major",
                        source_agent="grader",
-                       payload={"score": report.score, "answer": answer, "user": user_answer})
+                       payload={"score": report.score,
+                                "answer_fp": fingerprint(answer),
+                                "user_fp": fingerprint(user_answer)})
             res.events_written.append(self.memory.record(ev, user_id))
         if undo is not None:
             res.events_written.append(self.memory.record(undo, user_id))

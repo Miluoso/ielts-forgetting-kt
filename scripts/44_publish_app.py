@@ -17,7 +17,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "assets" / "app_v9_source.html"
+SRC = ROOT / "assets" / "app_v10_source.html"
 OUT = ROOT / "index.html"
 
 

@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..contracts import Event, TaskSpec
+from ..redact import fingerprint
 from .base import normalize_en
 
 
@@ -55,5 +56,6 @@ class Explainer:
             event_type="chinglish",
             severity="minor",
             source_agent="explainer",
-            payload={"category": exp.category, "hint": exp.hint, "sentence": exp.sentence},
+            payload={"category": exp.category, "hint": exp.hint,
+                     "sentence_fp": fingerprint(exp.sentence)},
         )

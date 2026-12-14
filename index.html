@@ -56,6 +56,10 @@ canvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5}
   font-size:.82rem;text-align:left;padding:10px 12px;border-radius:9px;cursor:pointer}
 .panel button:hover{background:var(--glass-b);color:var(--acc)}
 .panel hr{border:0;border-top:1px solid var(--hair);margin:4px 8px}
+.panel .opt{display:flex;align-items:flex-start;gap:9px;padding:8px 12px 10px;cursor:pointer}
+.panel .opt input{margin:2px 0 0;accent-color:var(--acc);width:14px;height:14px;flex:none;cursor:pointer}
+.panel .opt .ot{font-size:.74rem;color:var(--ink);line-height:1.5}
+.panel .opt .od{font-size:.7rem;color:var(--ink2);line-height:1.55;margin-top:3px}
 
 /* 视图 */
 main{height:100vh;padding:74px 0 78px}
@@ -140,6 +144,18 @@ main{height:100vh;padding:74px 0 78px}
 .ledger-row{background:var(--paper);padding:12px 14px;display:flex;flex-direction:column;gap:5px}
 .ledger-row .k{font-size:.66rem;letter-spacing:.1em;color:var(--ink2);font-family:var(--serif)}
 .ledger-row .v{font-size:clamp(20px,3vw,28px);font-weight:300;color:var(--ink);font-family:var(--serif);font-variant-numeric:tabular-nums;line-height:1}
+/* 掌握度分档：复用细线框栅格，四档由 FSRS 可提取性 R 判定 */
+.mastery-wrap{margin-top:26px}
+.mastery-wrap .sec-t{font-size:.7rem;font-weight:400;letter-spacing:.14em;color:var(--acc2);margin-bottom:12px;font-family:var(--serif)}
+.mastery-bar{display:flex;height:6px;border:1px solid var(--hair);overflow:hidden}
+.mastery-bar i{display:block;height:100%;transition:width .5s}
+.mastery-bar .m-strong{background:var(--acc)}
+.mastery-bar .m-ok{background:var(--acc2)}
+.mastery-bar .m-weak{background:var(--warn)}
+.mastery-bar .m-new{background:var(--hair)}
+.mastery-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}
+.mastery-legend span{font-size:.68rem;color:var(--ink2)}
+.mastery-legend b{font-family:var(--serif);font-size:.9rem;color:var(--ink);font-weight:400;margin-left:4px}
 
 @media(max-width:720px){
   .skeleton-review .layout{grid-template-columns:1fr;gap:20px}
@@ -316,6 +332,17 @@ main{height:100vh;padding:74px 0 78px}
 .pbox .pbtn:hover{border-color:var(--acc);color:var(--acc)}
 .pbox .pbtn.pri{border-color:var(--acc);color:var(--acc)}
 .pbox .pstatus{font-size:.68rem;color:var(--ink2);min-height:1.2em;margin-top:8px}
+/* 导入增强：手写/OCR 引擎选择 + 质量提示 */
+.pbox .pengine{display:flex;gap:6px;align-items:center;margin:10px 0 2px;flex-wrap:wrap}
+.pbox .pengine .lb{font-size:.66rem;letter-spacing:.1em;color:var(--acc2);margin-right:2px}
+.pbox .pengine .seg{display:inline-flex;border:1px solid var(--hair);border-radius:999px;overflow:hidden}
+.pbox .pengine .seg span{font-size:.68rem;color:var(--ink2);padding:4px 11px;cursor:pointer;transition:.2s}
+.pbox .pengine .seg span.on{color:var(--paper);background:var(--acc)}
+.pbox .psrc{font-family:var(--serif);font-size:.6rem;letter-spacing:.1em;color:var(--acc2);
+  border:1px solid var(--hair);border-radius:999px;padding:1px 7px}
+.pbox .pflag{font-size:.64rem;color:var(--warn);margin-left:auto;white-space:nowrap}
+.pbox .pnote{font-size:.66rem;color:var(--ink2);line-height:1.7;margin-top:10px;padding-top:10px;border-top:1px solid var(--hair)}
+.pbox .pnote b{color:var(--acc2);font-weight:400}
 .pattr{border:1px solid var(--hair);border-left:3px solid var(--acc);border-radius:12px;padding:11px 13px;
   margin-top:12px;background:var(--glass-b);display:none;flex-direction:column;gap:7px}
 .pattr.on{display:flex}
@@ -347,10 +374,32 @@ main{height:100vh;padding:74px 0 78px}
   border-radius:3px;padding:0 4px;margin:0 1px;cursor:pointer;user-select:none;transition:.25s}
 .cmask.on{color:var(--acc);background:transparent;border-bottom-color:transparent}
 .cmask:hover{border-bottom-style:solid}
-.mode-sw{display:inline-flex;gap:2px;border:1px solid var(--hair);border-radius:20px;padding:2px;margin-top:12px}
-.mode-sw span{font-size:.68rem;color:var(--ink2);padding:5px 14px;border-radius:16px;cursor:pointer;letter-spacing:.04em;transition:.25s}
+.mode-sw{display:inline-flex;gap:2px;border:1px solid var(--hair);border-radius:20px;padding:2px;margin-top:12px;flex-wrap:wrap;justify-content:center}
+.mode-sw span{font-size:.68rem;color:var(--ink2);padding:5px 12px;border-radius:16px;cursor:pointer;letter-spacing:.04em;transition:.25s;white-space:nowrap}
 .mode-sw span.on{background:var(--glass-b);color:var(--acc)}
 .cloze-line{font-size:1.08rem;line-height:2.1;color:var(--ink);text-align:center;margin:16px auto;max-width:640px}
+/* 复习题型：单选 / 判断 / 闪卡（细线框、衬线、无阴影，沿用设计变量） */
+.quiz-box{margin:18px auto;max-width:640px;text-align:center}
+.quiz-box .qz-stem{font-size:1.08rem;line-height:1.7;color:var(--ink);font-family:var(--font);margin-bottom:16px}
+.quiz-box .qz-opts{display:flex;flex-direction:column;gap:8px;text-align:left}
+.quiz-box .qz-opt{border:1px solid var(--hair);border-radius:2px;background:transparent;color:var(--ink);
+  font-family:var(--font);font-size:.84rem;line-height:1.5;padding:10px 14px;cursor:pointer;transition:.2s;text-align:left}
+.quiz-box .qz-opt:hover{border-color:var(--acc)}
+.quiz-box .qz-opt.pick{border-color:var(--acc);background:var(--glass-b)}
+.quiz-box .qz-opt.ok{border-color:#5c8a63;color:#5c8a63}
+.quiz-box .qz-opt.no{border-color:var(--warn);color:var(--warn)}
+.quiz-box .qz-hint{font-size:.7rem;color:var(--ink2);margin-top:12px;line-height:1.6}
+.quiz-box .qz-yn{display:inline-flex;gap:10px;margin-top:6px}
+.quiz-box .qz-yn button{border:1px solid var(--hair);border-radius:2px;background:transparent;color:var(--ink);
+  font-family:var(--font);font-size:.82rem;padding:8px 22px;cursor:pointer;transition:.2s}
+.quiz-box .qz-yn button:hover{border-color:var(--acc);color:var(--acc)}
+.flashcard{border:1px solid var(--hair);border-radius:2px;background:var(--glass);min-height:132px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px;cursor:pointer;
+  transition:transform .35s,background .35s;margin:0 auto;max-width:560px}
+.flashcard .fc-face{font-size:.66rem;letter-spacing:.16em;font-family:var(--serif);color:var(--ink2);text-transform:uppercase}
+.flashcard .fc-body{font-size:1.1rem;line-height:1.6;color:var(--ink);font-family:var(--font);margin-top:12px}
+.flashcard .fc-en{font-family:var(--serif);font-size:1.02rem;color:var(--acc)}
+.flashcard .fc-tip{font-size:.66rem;color:var(--ink2);margin-top:14px}
 .cloze-tip{font-size:.66rem;color:var(--ink2);text-align:center;margin-top:6px}
 
 /* ============ 资料页 · 一格一格笔记 ============ */
@@ -521,6 +570,8 @@ main{height:100vh;padding:74px 0 78px}
   <button onclick="document.getElementById('importFile').click()">import backup</button>
   <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(event)">
   <hr>
+  <label class="opt" for="aiCloudChk"><div><div class="ot">允许云端 AI</div><div class="od">开启后，笔记英文句子会发往第三方模型（Puter · GPT-4o-mini）；关闭时仅在本地规则生成。</div></div><input type="checkbox" id="aiCloudChk" onchange="setCloudAI(this.checked)"></label>
+  <hr>
   <button onclick="clearData()"><!--pnid:ZYY8Y1jUKxzRde1pYQSqQ0-->clear records</button>
   <button onclick="closeMenu()"><!--pnid:5CF27aMrqBaFSHowF4N7Qo-->close</button>
 </div>
@@ -558,7 +609,8 @@ main{height:100vh;padding:74px 0 78px}
       <div class="stage">
         <div class="eyebrow" id="idx"><!--pnid:PrE3I1ZgNhDhf9NEkMvPZQ-->01 / 12</div>
         <div class="line" id="phaseLine"><!--pnid:bYwWMH5fZ9PIyLk8yaVTHn-->这句，<em><!--pnid:NxMmQdZwzSwhX0FeHKZ0gD-->用英文怎么说</em><!--pnid:o0qJMnOzZ2fSnjo4WVp8PQ-->？</div>
-        <div class="mode-sw" id="modeSw"><span class="on" onclick="setMode('dictation',this)">整句默写</span><span onclick="setMode('cloze',this)">挖空卡</span></div>
+        <div class="mode-sw" id="modeSw"><span class="on" onclick="setMode('dictation',this)">默写</span><span onclick="setMode('cloze',this)">挖空</span><span onclick="setMode('choice',this)">单选</span><span onclick="setMode('judge',this)">判断</span><span onclick="setMode('flash',this)">闪卡</span></div>
+        <div class="quiz-box" id="quizBox" style="display:none"></div>
         <div class="q prompt" id="q"></div>
         <div class="cloze-line" id="clozeLine" style="display:none"></div>
         <div class="cloze-tip" id="clozeTip" style="display:none">点被遮住的关键词显形 · 先自己想一遍再点</div>
@@ -638,6 +690,11 @@ main{height:100vh;padding:74px 0 78px}
             <div class="choices"><span class="chip" id="checkBtn" onclick="checkIn()"><!--pnid:UR1P9512zI2i8w9aR2Khrt-->check in</span></div>
           </div>
         </div>
+      </div>
+      <div class="mastery-wrap">
+        <div class="sec-t">MASTERY · BY RETRIEVABILITY</div>
+        <div class="mastery-bar" id="masteryBar"></div>
+        <div class="mastery-legend" id="masteryLegend"></div>
       </div>
       <div class="ledger-wrap">
         <div class="sec-t">EVIDENCE LEDGER</div>
@@ -756,7 +813,9 @@ function attributePhoto(text){
  if(!hits.length)hits.push({type:'学术语域',ev:'—',fix:'—',why:'规则法没匹配到已知中式表达；可能表达自然，或属于规则库外的类型。可补一条地道改写作为对照。'});
  return {hits:hits,types:Object.keys(types),cat:tcat||'学术语域'};
 }
-var KEY_PHOTO='kt_photo',photoState={mode:'idle',items:[]};
+var KEY_PHOTO='kt_photo',photoState={mode:'idle',items:[],enhance:true};
+function setEnhance(on){photoState.enhance=!!on;var seg=document.getElementById('pEnhSeg');
+  if(seg){var s=seg.querySelectorAll('span');if(s[0])s[0].classList.toggle('on',!!on);if(s[1])s[1].classList.toggle('on',!on)}}
 function loadPhoto(){try{return JSON.parse(localStorage.getItem(KEY_PHOTO)||'[]')}catch(e){return []}}
 function savePhoto(a){try{localStorage.setItem(KEY_PHOTO,JSON.stringify(a))}catch(e){}}
 /* 把用户导入的句子并入 BANK（索引自动续在末尾，rec 存索引，全系统无缝复用） */
@@ -787,10 +846,14 @@ function renderPhotoBody(){
  if(n.mode==='idle'){
    h+='<div class="pdrop" id="pdrop" onclick="document.getElementById(\'pfile\').click()">'+
       '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg>'+
-      '<b>点这里拍照 / 多选手写笔记</b><span>一次可选多张（不限张数）· 逐张识别校对归因 · 句子进入遗忘曲线复习 · 图片只在本机处理</span></div>'+
-      '<input type="file" id="pfile" class="pf" accept="image/*" multiple onchange="pFilePicked(this)">'+
-      '<div class="phint">识别引擎按需加载，平时不下载。默认走本地 OCR 服务（精度高，地址可在设置里改）；没服务可用浏览器兜底，也可直接手动输入。'+
-      (list.length?'<br>已导入 '+list.length+' 句，均已在体检与复习中。':'')+'</div>';
+      '<b>点这里选图片 / PDF</b><span>手机拍照 · 书页截图 · 扫描/导出的 PDF · 一次可多选 · 逐页识别校对 · 只在本机处理</span></div>'+
+      '<input type="file" id="pfile" class="pf" accept="image/*,.pdf,application/pdf" multiple onchange="pFilePicked(this)">'+
+      '<div class="pengine"><span class="lb">手写增强</span><div class="seg" id="pEnhSeg">'+
+        '<span class="'+(photoState.enhance?'on':'')+'" onclick="setEnhance(1)">开</span>'+
+        '<span class="'+(!photoState.enhance?'on':'')+'" onclick="setEnhance(0)">关</span></div></div>'+
+      '<div class="phint">手写增强：识别前先做灰度校正与二值化，手写字迹更清楚。默认走本地 OCR 服务（可在设置里改地址）；没服务就用浏览器兜底；PDF 逐页在本地拆图。'+
+      (list.length?'<br>已导入 '+list.length+' 句，均已在体检与复习中。':'')+'</div>'+
+      '<div class="pnote"><b>隐私</b> · 图片与 PDF 全程只在这台设备处理，不上传服务器。浏览器 OCR 引擎首次使用时会下载。</div>';
  }else{
    h+='<div class="pbhead"><b>'+n.items.length+' 张待处理</b><span class="pbtn" onclick="pReset()">重选</span></div>'+
       '<div class="pstatus" id="pstatusBatch"></div>'+
@@ -798,11 +861,16 @@ function renderPhotoBody(){
       '<div class="pbtns"><span class="pbtn" onclick="pRunAttrAll()">全部归因</span><span class="pbtn pri" onclick="pSave()">全部入库并加入复习</span></div>'+
       '<div class="plist">';
    n.items.forEach(function(it,i){
+     var srcTag=it.srcType==='pdf'?('<span class="psrc">PDF p'+(it.page||i+1)+'</span>'):
+                (it.srcType==='hand'?('<span class="psrc">HANDWRITING</span>'):'');
      h+='<div class="pcard" id="pcard'+i+'">'+
-        '<div class="pch"><img class="pcthumb" src="'+it.img+'" alt="photo"><span>第 '+(i+1)+' 张</span><span class="pcdel" onclick="pRemove('+i+')">删除</span></div>'+
+        '<div class="pch"><img class="pcthumb" src="'+it.img+'" alt="photo"><span>第 '+(i+1)+' 张</span>'+srcTag+
+        (it.low?'<span class="pflag">识别偏低 · 请校对</span>':'')+
+        '<span class="pcdel" onclick="pRemove('+i+')">删除</span></div>'+
         '<div class="pfield"><label>原文 · OCR 后请校对</label><textarea id="pRaw'+i+'" placeholder="识别的中式英文，可直接修改…">'+esc(it.raw||'')+'</textarea></div>'+
         '<div class="pfield"><label>地道改写 · 默写对照</label><textarea id="pGood'+i+'" placeholder="正确英文（留空则用归因建议）">'+esc(it.good||'')+'</textarea></div>'+
         '<div class="pfield"><label>中文提示</label><input id="pCn'+i+'" placeholder="这句的中文意思" value="'+esc(it.cn||'')+'"></div>'+
+        '<div class="pbtns"><span class="pbtn" onclick="pPolish('+i+')">本地润色 · 合并断行</span></div>'+
         '<div class="pattr'+(it.attr?' on':'')+'" id="pattr'+i+'">'+(it.attr?pAttrHtml(it.attr):'')+'</div>'+
         '</div>';
    });
@@ -818,12 +886,74 @@ function bindPDrop(){
  d.addEventListener('drop',function(e){e.preventDefault();d.classList.remove('drag');if(e.dataTransfer.files&&e.dataTransfer.files.length)pFileReady(e.dataTransfer.files)});
 }
 function pFilePicked(inp){if(inp.files&&inp.files.length)pFileReady(inp.files)}
+/* PDF：用 pdf.js 在本地逐页渲染成图，再走与图片完全相同的 OCR/归因/入库流程。
+   pdf.js 引擎按需加载，PDF 不上传任何服务器。 */
+function loadPdfJs(cb){
+ if(window.pdfjsLib){cb(true);return}
+ if(window._pdfLoading){window._pdfWait.push(cb);return}
+ window._pdfLoading=true;window._pdfWait=[cb];
+ var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+ var tm=setTimeout(function(){done(false)},9000);
+ function done(ok){clearTimeout(tm);window._pdfLoading=false;var a=window._pdfWait;window._pdfWait=null;if(a)a.forEach(function(f){f(!!ok)})}
+ sc.onload=function(){
+   if(window.pdfjsLib&&window.pdfjsLib.GlobalWorkerOptions){
+     window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';done(true)
+   }else done(false)
+ };
+ sc.onerror=function(){done(false)};
+ document.head.appendChild(sc);
+}
+function pdfPagesToItems(file,done){
+ loadPdfJs(function(ok){
+   if(!ok){done([]);return}
+   var fr=new FileReader();
+   fr.onload=function(){
+     window.pdfjsLib.getDocument({data:new Uint8Array(fr.result)}).promise.then(function(pdf){
+       var out=[],n=Math.min(pdf.numPages,30),i=1;   /* 单次最多 30 页，避免超大文件卡死 */
+       function next(){
+         if(i>n){done(out);return}
+         pdf.getPage(i).then(function(page){
+           var vp=page.getViewport({scale:1.6});
+           var cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+           var ctx=cv.getContext('2d');
+           page.render({canvasContext:ctx,viewport:vp}).promise.then(function(){
+             var pg=i;
+             out.push({blob:null,dataUrl:cv.toDataURL('image/png'),img:cv.toDataURL('image/png'),
+                       raw:'',good:'',cn:'',attr:null,srcType:'pdf',page:pg});
+             i++;pstatus('拆页 '+i+' / '+n+'…');next();
+           }).catch(function(){i++;next()});
+         }).catch(function(){i++;next()});
+       }
+       pstatus('PDF 共 '+pdf.numPages+' 页，正在本地拆页…');next();
+     }).catch(function(){done([])});
+   };
+   fr.onerror=function(){done([])};
+   fr.readAsArrayBuffer(file);
+ });
+}
 function pFileReady(files){
- var imgs=[];
- for(var i=0;i<files.length;i++){if(/^image\//.test(files[i].type))imgs.push({file:files[i],img:URL.createObjectURL(files[i]),raw:'',good:'',cn:'',attr:null})}
- if(!imgs.length){pstatus('请选择图片');return}
- photoState.mode='edit';photoState.items=imgs;
- renderPhotoBody();pstatus('已选 '+imgs.length+' 张。点「批量识别」，引擎现在才加载；也可直接在原文框里手动输入。');
+ var imgs=[],pdfs=[];
+ for(var i=0;i<files.length;i++){
+   var f=files[i];
+   if(/^image\//.test(f.type))imgs.push({file:f,img:URL.createObjectURL(f),raw:'',good:'',cn:'',attr:null,srcType:'hand'});
+   else if(/\.pdf$/i.test(f.name)||f.type==='application/pdf')pdfs.push(f);
+ }
+ if(!imgs.length&&!pdfs.length){pstatus('请选择图片或 PDF');return}
+ function finish(pdfItems){
+   var all=imgs.concat(pdfItems);
+   photoState.mode='edit';photoState.items=all;
+   renderPhotoBody();
+   pstatus('已载入 '+all.length+' 页。点「批量识别」，引擎现在才加载；也可直接在原文框里手动输入。');
+ }
+ if(!pdfs.length){finish([]);return}
+ var collected=[],k=0;
+ function stepPdf(){
+   if(k>=pdfs.length){finish(collected);return}
+   pdfPagesToItems(pdfs[k],function(items){
+     collected=collected.concat(items);k++;stepPdf();
+   });
+ }
+ stepPdf();
 }
 function pRemove(i){
  photoState.items.splice(i,1);
@@ -846,18 +976,92 @@ function pRunAttrAll(){
  photoState.items.forEach(function(it,i){it.attr=attributePhoto(it.raw||'');pSetAttr(i)});
  pstatus('已对 '+photoState.items.length+' 张完成归因，请逐条校对后入库。');
 }
+/* 手写增强：灰度 + 对比拉伸 + Otsu 二值化，输出 PNG dataUrl；全程 canvas 本地处理。
+   手写字迹/浅色扫描经二值化后，OCR 的词切分更稳。失败则原样返回。 */
+function enhanceHandwriting(dataUrl,cb){
+ try{
+   var img=new Image();
+   img.onload=function(){
+     try{
+       var w=img.width,h=img.height,cv=document.createElement('canvas');cv.width=w;cv.height=h;
+       var ctx=cv.getContext('2d');ctx.drawImage(img,0,0);
+       var d=ctx.getImageData(0,0,w,h),p=d.data,hist=new Uint32Array(256),n=w*h;
+       for(var k=0;k<p.length;k+=4){var g=(p[k]*77+p[k+1]*150+p[k+2]*29)>>8;hist[g]++}
+       var sum=0;for(var t=0;t<256;t++)sum+=t*hist[t];
+       var wB=0,sB=0,best=0,th=127;
+       for(var t=0;t<256;t++){wB+=hist[t];if(!wB)continue;var wF=n-wB;if(!wF)break;sB+=t*hist[t];
+         var mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>best){best=v;th=t}}
+       for(var k=0;k<p.length;k+=4){var g=(p[k]*77+p[k+1]*150+p[k+2]*29)>>8,val=g>th?255:0;p[k]=p[k+1]=p[k+2]=val}
+       ctx.putImageData(d,0,0);cb(cv.toDataURL('image/png'));
+     }catch(e){cb(dataUrl)}
+   };
+   img.onerror=function(){cb(dataUrl)};
+   img.src=dataUrl;
+ }catch(e){cb(dataUrl)}
+}
+function dataUrlToBlob(u){
+ try{var parts=u.split(','),mime=(parts[0].match(/:(.*?);/)||[])[1]||'image/png',
+     b=atob(parts[1]),n=b.length,arr=new Uint8Array(n);
+   for(var i=0;i<n;i++)arr[i]=b.charCodeAt(i);
+   return new Blob([arr],{type:mime})}catch(e){return null}
+}
+function itemImageUrl(it){return it.dataUrl||it.img||''}
+/* 本地润色：把 OCR 断行合并成句。本机 Ollama 可用时走模型补标点/顺句；
+   否则用规则合并断行——全程不上传笔记文本，符合隐私约束。 */
+function rulePolish(txt){
+ var lines=String(txt||'').split(/\n/).map(function(s){return s.trim()}).filter(Boolean);
+ var out='',buf='';
+ lines.forEach(function(line){
+   if(!buf)buf=line;
+   else if(/[.!?;：。！？;]$/.test(buf)){out+=(out?'\n':'')+buf;buf=line}
+   else buf+=' '+line;
+ });
+ if(buf)out+=(out?'\n':'')+buf;
+ return out.replace(/[ \t]{2,}/g,' ').trim();
+}
+function pPolish(i){
+ var it=photoState.items[i];if(!it)return;
+ pSyncItem(i);
+ var raw=(it.raw||'').trim();if(!raw){pstatus('先识别或输入原文');return}
+ var apply=function(txt){var r=document.getElementById('pRaw'+i);if(r)r.value=txt;it.raw=txt;it.attr=attributePhoto(txt);pSetAttr(i)};
+ if(isLocalEnv()&&AI_STATE==='ollama'){
+   pstatus('本机润色中…');
+   var prompt='把下面这段 OCR 英文整理成通顺的句子：合并断行、补标点、校正明显错字，保留原意与原词。只输出整理后的文本，不要解释。\n\n'+raw;
+   aiGenerate(prompt,function(){return rulePolish(raw)},function(obj){
+     var txt=(typeof obj==='string')?obj:(obj&&obj.text)||'';
+     apply(String(txt||'').trim()||rulePolish(raw));pstatus('已用本机模型润色，请校对。');
+   });
+ }else{
+   apply(rulePolish(raw));pstatus('已合并断行（本机模型未启用，用规则润色；笔记未联网）。');
+ }
+}
 function pOcrOne(i,mode){
  return new Promise(function(resolve){
    var it=photoState.items[i];if(!it){resolve();return}
    pSyncItem(i);
-   var done=function(txt){var r=document.getElementById('pRaw'+i);if(r)r.value=txt;it.raw=txt;it.attr=attributePhoto(txt);pSetAttr(i);resolve()};
-   if(mode==='local'){
-     var u=window.OCR_LOCAL_URL||'http://127.0.0.1:8080/ocr',fd=new FormData();fd.append('file',it.file);
-     fetch(u,{method:'POST',body:fd}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text()})
-       .then(function(t){done(pParseOcr(t))}).catch(function(){done('')});
-   }else{
-     window.Tesseract.recognize(it.file,'eng').then(function(r){done((r.data&&r.data.text)||'')}).catch(function(){done('')});
-   }
+   var done=function(txt){var r=document.getElementById('pRaw'+i);if(r)r.value=txt;it.raw=txt;
+     it.low=(txt.replace(/\s/g,'').length<8);it.attr=attributePhoto(txt);
+     var card=document.getElementById('pcard'+i);
+     if(it.low&&card&&!card.querySelector('.pflag')){
+       var fl=document.createElement('span');fl.className='pflag';fl.textContent='识别偏低 · 请校对';
+       card.querySelector('.pch').insertBefore(fl,card.querySelector('.pcdel'));
+     }
+     pSetAttr(i);resolve()};
+   var url=itemImageUrl(it);
+   var afterEnhance=function(src){
+     if(mode==='local'){
+       var u=window.OCR_LOCAL_URL||'http://127.0.0.1:8080/ocr',fd=new FormData();
+       var blob=dataUrlToBlob(src);
+       if(blob)fd.append('file',blob,'page.png');else if(it.file)fd.append('file',it.file);
+       fetch(u,{method:'POST',body:fd}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text()})
+         .then(function(t){done(pParseOcr(t))}).catch(function(){done('')});
+     }else{
+       window.Tesseract.recognize(src,'eng').then(function(r){done((r.data&&r.data.text)||'')}).catch(function(){done('')});
+     }
+   };
+   if(photoState.enhance&&url)enhanceHandwriting(url,afterEnhance);
+   else if(it.file)afterEnhance(it.file);
+   else afterEnhance(url);
  });
 }
 function pOcrLocal(){
@@ -899,8 +1103,9 @@ function pSave(){
    var a=it.attr||attributePhoto(raw),good=(it.good||'').trim()||a.hits[0].fix;
    var w=a.hits.map(function(x){return x.why}).join(' ');
    var cn=(it.cn||'').trim()||'（拍照导入 · 点看答案对照英文）';
-   BANK.push({t:a.cat,b:raw,g:good,w:w,cn:cn,photo:1});
-   added.push({t:a.cat,b:raw,g:good,w:w,cn:cn,ts:Date.now()});
+   var src=it.srcType==='pdf'?('PDF p'+(it.page||'')):'photo';
+   BANK.push({t:a.cat,b:raw,g:good,w:w,cn:cn,photo:1,src:src});
+   added.push({t:a.cat,b:raw,g:good,w:w,cn:cn,src:src,ts:Date.now()});
  });
  if(!added.length){pstatus('没有可入库的内容，请先识别或输入文字。');return}
  savePhoto(loadPhoto().concat(added));
@@ -911,9 +1116,9 @@ function pSave(){
  while(queue.length>12)queue.pop();
  pos=0;load();
  if(typeof renderBars==='function'){renderBars();renderCurve()}
- photoState={mode:'idle',items:[]};renderPhotoBody();closePhoto();go(1);
+ photoState={mode:'idle',items:[],enhance:photoState.enhance};renderPhotoBody();closePhoto();go(1);
 }
-function pReset(){photoState={mode:'idle',items:[]};renderPhotoBody()}
+function pReset(){photoState={mode:'idle',items:[],enhance:photoState.enhance};renderPhotoBody()}
 function catOf(t){for(var i=0;i<CATS.length;i++)if(CATS[i].names.indexOf(t)>=0)return i;return 0}
 /* 类别化初始稳定性：易忘类（观点/搭配）s0 更低 → 天生衰减更快。
    系数跨度 0.72~1.10 ≈ 实测 2.5 倍遗忘率差异的方向与量级。 */
@@ -986,9 +1191,13 @@ function toggleTheme(){
   closeMenu();renderCurve()
 }
 function clearData(){
-  if(!confirm('clear all local records? this can not be undone.'))return;
-  localStorage.removeItem(KEY);localStorage.removeItem(CK);
-  rec=[];checkins=[];queue=[];save();closeMenu();
+  if(!confirm('清除全部本地学习数据（含照片、短语、AI 缓存、授权与匿名 ID）？不可撤销。'))return;
+  DATA_KEYS.forEach(function(k){localStorage.removeItem(k)});
+  localStorage.removeItem('kt_ai_cloud');localStorage.removeItem('kt_uid');
+  rec=[];checkins=[];queue=[];phrec=[];photoState.items=[];
+  AI_ALLOW_CLOUD=false;AI_STATE='rule';
+  var _chk=document.getElementById('aiCloudChk');if(_chk)_chk.checked=false;
+  closeMenu();
   document.getElementById('todayStat').textContent='cleared. start again.';
   document.getElementById('rxHint').textContent='';
 }
@@ -1365,6 +1574,24 @@ function renderKpis(){
   document.getElementById('kpiMastery').textContent=n?Math.round(sumR/n*100)+'%':'—';
   document.getElementById('kpiStreak').innerHTML=(checkins.length?document.getElementById('streakN').textContent:0)+'<small style="font-size:.4em;color:var(--ink2)"> d</small>';
   document.getElementById('railCount').textContent=rec.filter(function(r){return now-r.t<7*DAY}).length;
+  renderMastery();
+}
+/* 掌握度分档：对全部词库按当前可提取性 R 分四档，写入同一 FSRS 账本口径 */
+function renderMastery(){
+  var box=document.getElementById('masteryBar');if(!box)return;
+  var now=Date.now(),last={},cnt={strong:0,ok:0,weak:0,fresh:0};
+  rec.forEach(function(r){if(!last[r.i]||r.t>last[r.i].t)last[r.i]=r});
+  BANK.forEach(function(_,i){
+    var r=last[i];if(!r){cnt.fresh++;return}
+    var st=memoryState(i),R=fsR((now-st.last)/DAY,st.s);
+    if(R>=0.85)cnt.strong++;else if(R>=0.6)cnt.ok++;else cnt.weak++;
+  });
+  var total=BANK.length||1;
+  var seg=[['strong',cnt.strong],['ok',cnt.ok],['weak',cnt.weak],['fresh',cnt.fresh]];
+  box.innerHTML=seg.map(function(s){return '<i class="m-'+s[0]+'" style="width:'+(s[1]/total*100)+'%"></i>'}).join('');
+  var names={strong:'稳固',ok:'稳定',weak:'将忘',fresh:'未学'};
+  var lg=document.getElementById('masteryLegend');
+  if(lg)lg.innerHTML=seg.map(function(s){return '<span>'+names[s[0]]+'<b>'+s[1]+'</b></span>'}).join('');
 }
 /* 复习热力图：最近 18 周（126 天），按周排列，每格 = 一天复习次数
    数据直接来自本地复习记录 rec，与「数据」页其它数字同源 */
@@ -1546,20 +1773,85 @@ function clozeHtml(sentence){
   }).join('');
 }
 
+/* ---- 复习题型：默写 / 挖空 / 单选 / 判断 / 闪卡，共用同一 FSRS 账本 ---- */
+/* 干扰项只从同主题（CATS 同类）真实句子里取，不编造——旧裁定「选择题语义不稳」的解法 */
+function sameThemeOthers(i,n){
+  var me=catOf(BANK[i].t),out=[];
+  BANK.forEach(function(b,j){if(j!==i&&catOf(b.t)===me&&b.g)out.push(j)});
+  out.sort(function(){return Math.random()-0.5});
+  return out.slice(0,n);
+}
+function shufflePick(a){a=a.slice();a.sort(function(){return Math.random()-0.5});return a}
+function renderReviewQuiz(){
+  var box=document.getElementById('quizBox'),q=document.getElementById('q'),
+      fill=document.getElementById('fillBar'),cl=document.getElementById('clozeLine'),
+      tip=document.getElementById('clozeTip'),main=document.getElementById('mainBtn');
+  if(card==null)return;
+  var b=BANK[card];
+  /* 非默写题型：隐藏输入框，用 quizBox 承载；默写/挖空沿用原 DOM */
+  var special=(cardMode==='choice'||cardMode==='judge'||cardMode==='flash');
+  box.style.display=special?'block':'none';
+  q.style.display=special?'none':'';
+  main.style.display=special?'none':'';
+  fill.style.display=(cardMode==='dictation')?'':'none';
+  cl.style.display=(cardMode==='cloze')?'block':'none';
+  tip.style.display=(cardMode==='cloze')?'block':'none';
+  q.textContent=(cardMode==='dictation'||cardMode==='cloze')?b.cn:'';
+  if(cardMode==='cloze'){cl.innerHTML=clozeHtml(b.g||'');main.textContent='显形完了，对照 →'}
+  else if(cardMode==='dictation'){main.textContent='写好了，对照 →'}
+  if(cardMode==='choice'){
+    var others=sameThemeOthers(card,3),opts=shufflePick([card].concat(others));
+    box.innerHTML='<div class="qz-stem">'+esc(b.cn)+'</div><div class="qz-opts">'+
+      opts.map(function(j){return '<button class="qz-opt" data-j="'+j+'" onclick="pickChoice('+j+','+card+',this)">'+esc(BANK[j].g)+'</button>'}).join('')+
+      '</div><div class="qz-hint">选出对应的英文 · 干扰项取自同主题句子</div>';
+  }else if(cardMode==='judge'){
+    var wrong=sameThemeOthers(card,1)[0],isRight=Math.random()<0.5,shown=isRight?card:(wrong==null?card:wrong);
+    window._judgeOk=isRight||wrong==null;
+    box.innerHTML='<div class="qz-stem">'+esc(b.cn)+'</div><div class="qz-stem" style="font-family:var(--serif);color:var(--ink)">'+esc(BANK[shown].g)+'</div>'+
+      '<div class="qz-hint">这句表达的是上面的意思吗？</div>'+
+      '<div class="qz-yn"><button onclick="pickJudge(true,'+card+',this)">是</button><button onclick="pickJudge(false,'+card+',this)">否</button></div>';
+  }else if(cardMode==='flash'){
+    box.innerHTML='<div class="flashcard" id="fc" onclick="flipCard('+card+')">'+
+      '<div class="fc-face">FRONT</div><div class="fc-body">'+esc(b.cn)+'</div>'+
+      '<div class="fc-tip">点卡片翻面</div></div>'+
+      '<div class="qz-hint">先回忆英文，再翻面对照 · 自评驱动下次复习</div>';
+    window._flipped=false;
+  }
+}
+function pickChoice(j,correct,el){
+  document.querySelectorAll('#quizBox .qz-opt').forEach(function(x){x.classList.remove('pick')});
+  el.classList.add('pick');
+  var ok=(j===correct);
+  el.classList.add(ok?'ok':'no');
+  if(!ok){document.querySelectorAll('#quizBox .qz-opt').forEach(function(x){if(+x.dataset.j===correct)x.classList.add('ok')})}
+  submitSpecial(ok?'（单选 · 正确）':'（单选 · 选错）');
+}
+function pickJudge(ans,correct,el){
+  var ok=(ans===!!window._judgeOk);
+  el.style.borderColor=ok?'#5c8a63':'var(--warn)';
+  submitSpecial(ok?'（判断 · 正确）':'（判断 · 判断有误）');
+}
+function flipCard(i){
+  var fc=document.getElementById('fc');if(!fc)return;
+  if(!window._flipped){
+    window._flipped=true;
+    fc.innerHTML='<div class="fc-face">BACK</div><div class="fc-body fc-en">'+esc(BANK[i].g)+'</div>'+
+      '<div class="fc-tip">'+esc(BANK[i].w||'')+'</div>';
+    /* 翻面后显示自评条：直接展开 reveal */
+    showReveal('（闪卡 · 看过答案）');
+  }
+}
+function submitSpecial(label){
+  phase=1;
+  document.getElementById('fillBar').style.display='none';
+  showReveal(label);
+}
 /* ---- 接入点：load 分模式渲染；rate 触发回填；今日页刷新预测 ---- */
 var _load=load,_rate=rate;
 load=function(){
   _load();
-  var cl=document.getElementById('clozeLine'),tip=document.getElementById('clozeTip');
-  if(cardMode==='cloze'&&card!=null){
-    document.getElementById('q').style.display='none';
-    document.getElementById('fillBar').style.display='none';
-    document.getElementById('mainBtn').textContent='显形完了，对照 →';
-    cl.style.display='block';tip.style.display='block';
-    cl.innerHTML=clozeHtml(BANK[card].g||'');
-  }else{
-    cl.style.display='none';tip.style.display='none';
-  }
+  document.getElementById('reveal').classList.remove('show');
+  renderReviewQuiz();
 };
 rate=function(g){
   resolveForecastFor(card,g);
@@ -1572,6 +1864,16 @@ updateToday=function(){
 
 /* ============ AI 层：本机 Ollama + 公共 Puter + 规则兜底（用时才探测，8秒超时） ============ */
 var AI_STATE='rule',AI_CACHE_KEY='kt_ai_cache';
+/* 云端 AI 显式授权：默认关闭，勾选后才允许笔记原文出网（隐私最小默认，P1） */
+var AI_ALLOW_CLOUD=localStorage.getItem('kt_ai_cloud')==='1';
+function isCloudAllowed(){return AI_ALLOW_CLOUD}
+function setCloudAI(on){
+  AI_ALLOW_CLOUD=!!on;
+  if(on)localStorage.setItem('kt_ai_cloud','1');
+  else{localStorage.removeItem('kt_ai_cloud');AI_STATE='rule'}
+  var box=document.getElementById('aiCloudChk');if(box)box.checked=AI_ALLOW_CLOUD;
+  if(typeof toast==='function')toast(on?'云端 AI 已开启（笔记将发往第三方）':'云端 AI 已关闭，仅本地生成');
+}
 function aiCache(){try{return JSON.parse(localStorage.getItem(AI_CACHE_KEY)||'{}')}catch(e){return {}}}
 function aiGet(noteId,tool){var c=aiCache();return c[noteId]&&c[noteId][tool]}
 function aiSet(noteId,tool,obj){var c=aiCache();c[noteId]=c[noteId]||{};c[noteId][tool]=obj;try{localStorage.setItem(AI_CACHE_KEY,JSON.stringify(c))}catch(e){}}
@@ -1597,6 +1899,8 @@ function detectAI(cb){
       .then(function(j){clearTimeout(tm);AI_STATE=(j&&j.models&&j.models.length)?'ollama':'rule';cb&&cb(AI_STATE)})
       .catch(function(){clearTimeout(tm);AI_STATE='rule';cb&&cb('rule')});
   }else{
+    /* 公网：未显式授权不加载 puter.js，笔记原文不出网，直接规则兜底 */
+    if(!isCloudAllowed()){AI_STATE='rule';cb&&cb('rule');return}
     loadPuter(function(ok){AI_STATE=ok?'puter':'rule';cb&&cb(AI_STATE)});
   }
 }
@@ -1646,6 +1950,9 @@ function aiBuild(noteId,tool){
    后端离线（直接双击 file:// 打开）时静默降级，产品照常用本地 FSRS。
    设计约束：本层不碰任何界面元素，只发数据 + 读账本，四栏风格不变。 */
 var API_BASE='http://127.0.0.1:8765', apiOnline=false, _apiChecked=false;
+/* 匿名设备 ID：首次生成随机 UUID 并落本地，用于后端按用户隔离；不发真实身份（P2） */
+var UID=localStorage.getItem('kt_uid')||('u_'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4));
+localStorage.setItem('kt_uid',UID);
 function apiCheck(){
   if(_apiChecked){cbApiDone();return}
   _apiChecked=true;
@@ -1661,21 +1968,21 @@ function apiSyncGrade(i,g){
   var sev=g===0?'major':(g===1?'minor':'style');
   var body={item_id:i,event_type:'grade',severity:sev,source_agent:'frontend',
             payload:{g:g,t:Date.now()},ts:Date.now()};
-  fetch(API_BASE+'/api/emit?user_id=default',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(function(){});
+  fetch(API_BASE+'/api/emit?user_id='+encodeURIComponent(UID),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(function(){});
 }
 /* 口语讲解：把中式表达错送进证据总线 */
 function apiExplain(i,sentence,cb){
   if(!apiOnline){cb&&cb(null);return}
   fetch(API_BASE+'/api/explain',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({item_id:i,sentence:sentence})}).then(function(r){return r.json()})
+    body:JSON.stringify({item_id:i,sentence:sentence,user_id:UID})}).then(function(r){return r.json()})
     .then(function(j){cb&&cb(j)}).catch(function(){cb&&cb(null)});
 }
 /* 账本可视化：衬线数字 + 细线框，不堆卡片 */
 function renderLedger(){
   var box=document.getElementById('ledgerBox');if(!box)return;
   if(!apiOnline){box.innerHTML='<span class="sub" style="margin:0">local only · 后端未连接时复习照常，记录存在这台设备上</span>';return}
-  fetch(API_BASE+'/api/cost').then(function(r){return r.json()}).then(function(c){
-    fetch(API_BASE+'/api/ledger?limit=1').then(function(r){return r.json()}).then(function(l){
+  fetch(API_BASE+'/api/cost?user_id='+encodeURIComponent(UID)).then(function(r){return r.json()}).then(function(c){
+    fetch(API_BASE+'/api/ledger?limit=1&user_id='+encodeURIComponent(UID)).then(function(r){return r.json()}).then(function(l){
       var n=(l.events&&l.events.length)?l.events[0].id:0;
       box.innerHTML='<div class="ledger-row"><span class="k">EVIDENCE</span><span class="v">'+n+'</span></div>'+
                     '<div class="ledger-row"><span class="k">TOKENS</span><span class="v">'+(c.tokens||0)+'</span></div>'+
@@ -1978,6 +2285,7 @@ function startDictVoice(){
 }
 
 mergePhotoIntoBank();phLoad();
+var _chk=document.getElementById('aiCloudChk');if(_chk)_chk.checked=isCloudAllowed();
 renderCats();updateToday();renderCheck();renderKpis();renderHeatmap();
 apiCheck();
 </script>

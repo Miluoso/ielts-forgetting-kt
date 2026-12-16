@@ -747,7 +747,7 @@ var PHRASES=[{"t":"重点短语","g":"in advance","cn":"事先","b":"","w":""},{
 function isPhrase(i){return i>=PHRASE_BASE}
 function itemAt(i){if(i>=IELTS_BASE)return IELTSX[i-IELTS_BASE];if(i>=CET_BASE)return CET6[i-CET_BASE];if(i>=PHRASE_BASE)return PHRASES[i-PHRASE_BASE];return BANK[i]}
 var KEY_PHREC='kt_phrase_rec',phrec=[];
-function phSave(){try{localStorage.setItem(KEY_PHREC,JSON.stringify(phrec))}catch(e){}}
+function phSave(){try{localStorage.setItem(KEY_PHREC,JSON.stringify(phrec));return true}catch(e){return false}}
 function phLoad(){phrec=jGetArr(KEY_PHREC)}
 function recOf(i){return isPhrase(i)?phrec:rec}
 
@@ -822,6 +822,13 @@ function savePhoto(a){try{localStorage.setItem(KEY_PHOTO,JSON.stringify(a));retu
 /* 把用户导入的句子并入 BANK（索引自动续在末尾，rec 存索引，全系统无缝复用） */
 function mergePhotoIntoBank(){
  loadPhoto().forEach(function(n){BANK.push({t:n.t,b:n.b,g:n.g,w:n.w,cn:n.cn,photo:1})});
+}
+/* 重建导入词条时始终从内置词库快照开始，避免清空/恢复后索引残留或重复追加。 */
+function rebuildPhotoBank(){
+  if(!Array.isArray(BANK_BASE))return;
+  BANK.length=0;
+  Array.prototype.push.apply(BANK,BANK_BASE);
+  mergePhotoIntoBank();
 }
 function openPhoto(){renderPhotoBody();document.getElementById('pmask').classList.add('on')}
 function closePhoto(){document.getElementById('pmask').classList.remove('on')}
@@ -1174,7 +1181,7 @@ function jGetObj(k){try{var v=JSON.parse(localStorage.getItem(k)||'{}');return (
 var KEY='kt_v2', CK='kt_checkin', rec=[], checkins=[];
 rec=jGetArr(KEY);
 checkins=jGetArr(CK);
-function save(){localStorage.setItem(KEY,JSON.stringify(rec))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(rec));return true}catch(e){return false}}
 
 var V=[document.getElementById('v0'),document.getElementById('v1'),document.getElementById('v2'),document.getElementById('v3'),document.getElementById('v4')];
 var cur=0, learnOn=false;
@@ -1231,12 +1238,16 @@ function clearData(){
   if(!confirm('清除全部本地学习数据（含照片、短语、AI 缓存、授权与匿名 ID）？不可撤销。'))return;
   DATA_KEYS.forEach(function(k){localStorage.removeItem(k)});
   localStorage.removeItem('kt_ai_cloud');localStorage.removeItem('kt_uid');
-  rec=[];checkins=[];queue=[];phrec=[];photoState.items=[];
+  pReleasePhotoUrls(photoState.items);
+  photoState={mode:'idle',items:[],enhance:photoState.enhance};
+  rec=[];checkins=[];queue=[];phrec=[];card=null;pos=0;
+  rebuildPhotoBank();
   AI_ALLOW_CLOUD=false;AI_STATE='rule';
   var _chk=document.getElementById('aiCloudChk');if(_chk)_chk.checked=false;
-  closeMenu();
-  document.getElementById('todayStat').textContent='cleared. start again.';
-  document.getElementById('rxHint').textContent='';
+  closeMenu();closePhoto();
+  renderCats();buildQueue();updateToday();renderCheck();renderKpis();
+  renderBars();renderCurve();renderHeatmap();renderPhotoBody();
+  if(cur===3)renderLib();
 }
 /* 一键备份 / 恢复（E-57）：导出全部本地学习数据为 JSON，可原样导回。 */
 var DATA_KEYS=['kt_v2','kt_checkin','kt_phrase_rec','kt_photo','kt_ai_cache'];
@@ -1250,6 +1261,15 @@ function exportData(){
   setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
   closeMenu();
 }
+function validateBackupValue(key,value){
+  if(value===null)return null;
+  if(typeof value!=='string'||value.length>12*1024*1024)throw new Error('invalid data');
+  var parsed=JSON.parse(value);
+  var arrayKeys=['kt_v2','kt_checkin','kt_phrase_rec','kt_photo'];
+  if(arrayKeys.indexOf(key)>=0&&!Array.isArray(parsed))throw new Error('invalid data shape');
+  if(key==='kt_ai_cache'&&(!parsed||typeof parsed!=='object'||Array.isArray(parsed)))throw new Error('invalid data shape');
+  return value;
+}
 function importData(ev){
   var f=ev.target.files&&ev.target.files[0];if(!f)return;
   if(f.size>50*1024*1024){alert('backup file exceeds 50 MB');ev.target.value='';return}
@@ -1262,19 +1282,24 @@ function importData(ev){
          typeof j.data!=='object'||Array.isArray(j.data))throw new Error('bad file');
       var incoming={};
       DATA_KEYS.forEach(function(k){
-        var value=j.data[k];
-        if(value==null)return;
-        if(typeof value!=='string'||value.length>12*1024*1024)throw new Error('invalid data');
-        var parsed=JSON.parse(value);
-        if(!parsed||typeof parsed!=='object')throw new Error('invalid data');
-        incoming[k]=value;
+        var value=Object.prototype.hasOwnProperty.call(j.data,k)?j.data[k]:null;
+        incoming[k]=validateBackupValue(k,value);
       });
-      Object.keys(incoming).forEach(function(k){localStorage.setItem(k,incoming[k])});
+      /* 先验证全部字段，再提交；文件里为 null/缺失的键代表清空，而不是沿用旧数据。 */
+      DATA_KEYS.forEach(function(k){
+        if(incoming[k]===null)localStorage.removeItem(k);
+        else localStorage.setItem(k,incoming[k]);
+      });
       rec=jGetArr(KEY);
       checkins=jGetArr(CK);
-      phrec=jGetArr(KEY_PHREC);
-      queue=[];closeMenu();
-      renderCats();updateToday();renderCheck();renderKpis();renderHeatmap();
+      phLoad();
+      rebuildPhotoBank();
+      queue=[];card=null;pos=0;
+      renderCats();buildQueue();updateToday();renderCheck();renderKpis();
+      renderBars();renderCurve();renderHeatmap();
+      renderPhotoBody();
+      if(cur===3)renderLib();
+      closeMenu();
       document.getElementById('todayStat').textContent='restored · '+rec.length+' records';
     }catch(e){
       DATA_KEYS.forEach(function(k){
@@ -1283,7 +1308,9 @@ function importData(ev){
           else localStorage.setItem(k,previous[k]);
         }catch(restoreError){}
       });
-      rec=jGetArr(KEY);checkins=jGetArr(CK);phrec=jGetArr(KEY_PHREC);queue=[];
+      rec=jGetArr(KEY);checkins=jGetArr(CK);phLoad();
+      queue=[];card=null;pos=0;
+      rebuildPhotoBank();
       alert('import failed: invalid or incompatible backup file');
     }
     ev.target.value='';
@@ -1500,11 +1527,15 @@ function applyObjLock(){
 }
 function next(){pos++;if(pos>=queue.length){buildQueue();return}load()}
 function rate(g){
-  /* g:0..3 → FSRS 1..4；按该句历史重建 D/S，再算新间隔 */
-  var fg=g+1, st=memoryState(card), t=st.last?Math.max(0,(Date.now()-st.last)/DAY):0;
-  var n=fsNext(st,fg,t,catOf(BANK[card].t));
-  rec.push({i:card,g:g,t:Date.now(),s:n.s,d:n.d,iv:n.iv});save();
-  var days=Math.max(1,Math.round(n.iv));
+  /* 五种题型统一经过 writeGrade：先持久化，再异步同步证据总线。 */
+  if(card==null)return;
+  var st=memoryState(card),t=st.last?Math.max(0,(Date.now()-st.last)/DAY):0;
+  var n=fsNext(st,g+1,t,catOf(BANK[card].t));
+  var days=writeGrade(card,g);
+  if(days===null){
+    document.getElementById('note').textContent='本机存储空间不足，评分未保存';
+    return;
+  }
   document.getElementById('note').textContent=g===0?'again soon':('~'+days+' d · R '+(n.r*100).toFixed(0)+'%');
   setTimeout(next,1000)
 }
@@ -1619,7 +1650,15 @@ function memoryStateAt(i,upto){
 function todayStr(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function checkIn(){
   var t=todayStr();if(checkins.indexOf(t)>=0)return;
-  checkins.push(t);localStorage.setItem(CK,JSON.stringify(checkins));renderCheck()
+  checkins.push(t);
+  try{
+    localStorage.setItem(CK,JSON.stringify(checkins));
+    renderCheck();
+  }catch(e){
+    checkins.pop();
+    var stat=document.getElementById('todayStat');
+    if(stat)stat.textContent='本机存储空间不足，打卡未保存';
+  }
 }
 function renderCheck(){
   var days=[],base=new Date();
@@ -2209,13 +2248,23 @@ function renderQuiz(n){
 function quizNext(total){var pages=Math.max(1,Math.ceil(total/4));quizPage=(quizPage+1)%pages;renderNote()}
 function qzShow(id){var e=document.getElementById(id);if(e)e.style.display=e.style.display==='none'?'':'none'}
 function qzJudge(btn,correct,i){btn.className=correct?'ok':'no';writeGrade(i,correct?2:0,correct?'判断正确':'判断有误，已记入遗忘曲线')}
-function rateNote(nid,i,g){var days=writeGrade(i,g,'');noteMsg=['已记 · 再次','已记 · 困难','已记 · 良好','已记 · 简单'][g]+(g?' · ~'+days+' d':'');renderNote()}
+function rateNote(nid,i,g){
+  var days=writeGrade(i,g,'');
+  if(days===null){noteMsg='本机存储空间不足，评分未保存';renderNote();return}
+  noteMsg=['已记 · 再次','已记 · 困难','已记 · 良好','已记 · 简单'][g]+(g?' · ~'+days+' d':'');
+  renderNote();
+}
 function writeGrade(i,g,msg){
   var fg=g+1,st=memoryState(i),t=st.last?Math.max(0,(Date.now()-st.last)/DAY):0;
   var nn=fsNext(st,fg,t,catOf(itemAt(i).t));
-  recOf(i).push({i:i,g:g,t:Date.now(),s:nn.s,d:nn.d,iv:nn.iv});
-  if(isPhrase(i))phSave();else save();
-  apiSyncGrade(i,g);   /* 后端在线时同步进证据总线；离线静默跳过 */
+  var target=recOf(i),entry={i:i,g:g,t:Date.now(),s:nn.s,d:nn.d,iv:nn.iv};
+  target.push(entry);
+  var stored=isPhrase(i)?phSave():save();
+  if(!stored){
+    target.pop();
+    return null;
+  }
+  apiSyncGrade(i,g);   /* 仅在本地持久化成功后同步到后端 */
   return Math.max(1,Math.round(nn.iv));
 }
 
@@ -2359,6 +2408,7 @@ function startDictVoice(){
   }catch(e){var b=document.querySelector('.learn-write .lw-row button');if(b)b.textContent='语音输入'}
 }
 
+var BANK_BASE=BANK.slice();
 mergePhotoIntoBank();phLoad();
 var _chk=document.getElementById('aiCloudChk');if(_chk)_chk.checked=isCloudAllowed();
 renderCats();updateToday();renderCheck();renderKpis();renderHeatmap();

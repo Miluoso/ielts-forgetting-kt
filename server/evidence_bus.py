@@ -67,6 +67,11 @@ def init_db() -> None:
                 }
                 if "event_key" not in columns:
                     connection.execute("ALTER TABLE events ADD COLUMN event_key TEXT")
+                # Correct legacy review markers written by the previous version:
+                # they were mistakenly treated as successful FSRS reviews.
+                connection.execute(
+                    "UPDATE events SET feeds_fsrs=0 WHERE event_type='review_pass'"
+                )
                 connection.execute(
                     "CREATE INDEX IF NOT EXISTS ix_ev_user_item "
                     "ON events(user_id, item_id, ts, id)"

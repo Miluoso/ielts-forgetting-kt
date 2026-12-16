@@ -42,6 +42,12 @@ SQLite 事件库 (server/evidence.sqlite3)  ← 掌握度可由事件重放重�
 
 ## 启动
 
+先安装后端依赖：
+
+```bash
+python -m pip install -r requirements-server.txt
+```
+
 ```bash
 cd ielts-forgetting-kt
 python3 -m uvicorn server.app:app --host 127.0.0.1 --port 8765

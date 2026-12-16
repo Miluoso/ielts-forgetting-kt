@@ -53,6 +53,20 @@ class ContractTests(unittest.TestCase):
                       event_key="u_test:0:1730000000000")
         self.assertEqual(event.event_key, "u_test:0:1730000000000")
 
+    def test_frontend_grade_preserves_all_four_levels(self):
+        for grade in range(4):
+            event = Event(
+                item_id=0,
+                event_type="grade",
+                source_agent="frontend",
+                payload={"g": grade, "t": 1730000000000},
+            )
+            self.assertEqual(event.grade, grade)
+
+    def test_frontend_grade_requires_valid_level(self):
+        with self.assertRaises(ValidationError):
+            Event(item_id=0, event_type="grade", source_agent="frontend", payload={"g": 4})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import os
 import sqlite3
 import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from server import evidence_bus as eb
 from server.agents.scheduler import Scheduler
@@ -26,6 +28,11 @@ class EvidenceBusTests(unittest.TestCase):
     def tearDown(self):
         eb.DB_PATH = self.original_db_path
         self.tmp.cleanup()
+
+    def test_database_path_env_override(self):
+        configured = Path(self.tmp.name) / "configured" / "events.sqlite3"
+        with patch.dict(os.environ, {"EVIDENCE_DB_PATH": str(configured)}):
+            self.assertEqual(eb.database_path_from_env(), configured)
 
     def test_user_id_isolation(self):
         eb.emit(make_event(), "u_one")

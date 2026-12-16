@@ -87,6 +87,14 @@ class Event(ContractModel):
             raise ValueError("payload exceeds 16 KiB")
         return value
 
+    @model_validator(mode="after")
+    def validate_frontend_grade(self) -> "Event":
+        if self.event_type == "grade" and self.source_agent == "frontend":
+            grade = self.payload.get("g")
+            if type(grade) is not int or not 0 <= grade <= 3:
+                raise ValueError("frontend grade events require payload.g in 0..3")
+        return self
+
     @property
     def feeds_fsrs(self) -> bool:
         # A review_pass is an audit/correction marker, not a new successful review.
@@ -94,6 +102,9 @@ class Event(ContractModel):
 
     @property
     def grade(self) -> int:
+        # The browser stores 0..3; preserve the exact four-level rating in SQLite.
+        if self.event_type == "grade" and self.source_agent == "frontend":
+            return self.payload["g"]
         if self.event_type == "review_pass":
             return 3
         if self.severity == "major":

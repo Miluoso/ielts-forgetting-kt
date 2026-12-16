@@ -2247,7 +2247,18 @@ function renderQuiz(n){
 }
 function quizNext(total){var pages=Math.max(1,Math.ceil(total/4));quizPage=(quizPage+1)%pages;renderNote()}
 function qzShow(id){var e=document.getElementById(id);if(e)e.style.display=e.style.display==='none'?'':'none'}
-function qzJudge(btn,correct,i){btn.className=correct?'ok':'no';writeGrade(i,correct?2:0,correct?'判断正确':'判断有误，已记入遗忘曲线')}
+function qzJudge(btn,correct,i){
+  btn.className=correct?'ok':'no';
+  var days=writeGrade(i,correct?2:0,correct?'判断正确':'判断有误');
+  if(days===null){
+    var row=btn.closest('.qz-row');
+    if(row){
+      var msg=document.createElement('div');msg.className='duo-note';
+      msg.textContent='本机存储空间不足，评分未保存';
+      row.appendChild(msg);
+    }
+  }
+}
 function rateNote(nid,i,g){
   var days=writeGrade(i,g,'');
   if(days===null){noteMsg='本机存储空间不足，评分未保存';renderNote();return}
@@ -2371,11 +2382,12 @@ function judgeDictation(){
   var good=it.g||it.b||'';
   var r=dictationRatio(mine,good),g=ratioToGrade(r);
   var days=writeGrade(i,g);        /* 同一账本、同一 FSRS；g 由默写还原度自动得出 */
-  learnSeen++;
+  if(days!==null)learnSeen++;
   var stage=document.getElementById('learnStage');
+  var savedNote=days===null?'本机存储空间不足，本次评分未保存':'还原度 · 下次约 '+days+' 天';
   stage.innerHTML='<div class="learn-judge">'+
     '<div class="grade">'+GRADETXT[g]+'</div>'+
-    '<div class="ratio">'+Math.round(r*100)+'% <small>还原度 · 下次约 '+days+' 天</small></div>'+
+    '<div class="ratio">'+Math.round(r*100)+'% <small>'+esc(savedNote)+'</small></div>'+
     '<div class="cmp">'+compareWords(mine,good)+'</div>'+
     '<div class="std"><b>地道 · </b>'+esc(good)+'</div>'+
     (it.w?'<div class="std"><b>为什么 · </b>'+esc(it.w)+'</div>':'')+

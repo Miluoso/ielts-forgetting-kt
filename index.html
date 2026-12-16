@@ -818,7 +818,7 @@ var KEY_PHOTO='kt_photo',photoState={mode:'idle',items:[],enhance:true};
 function setEnhance(on){photoState.enhance=!!on;var seg=document.getElementById('pEnhSeg');
   if(seg){var s=seg.querySelectorAll('span');if(s[0])s[0].classList.toggle('on',!!on);if(s[1])s[1].classList.toggle('on',!on)}}
 function loadPhoto(){return jGetArr(KEY_PHOTO)}
-function savePhoto(a){try{localStorage.setItem(KEY_PHOTO,JSON.stringify(a))}catch(e){}}
+function savePhoto(a){try{localStorage.setItem(KEY_PHOTO,JSON.stringify(a));return true}catch(e){return false}}
 /* 把用户导入的句子并入 BANK（索引自动续在末尾，rec 存索引，全系统无缝复用） */
 function mergePhotoIntoBank(){
  loadPhoto().forEach(function(n){BANK.push({t:n.t,b:n.b,g:n.g,w:n.w,cn:n.cn,photo:1})});
@@ -934,9 +934,10 @@ function pdfPagesToItems(file,done,maxPages){
 }
 var MAX_IMAGE_FILE_BYTES=8*1024*1024,MAX_PDF_FILE_BYTES=20*1024*1024,MAX_IMPORT_ITEMS=30;
 function pFileReady(files){
- var imgs=[],pdfs=[];
+ var imageFiles=[],pdfs=[];
  if(!files||!files.length){pstatus('请选择图片或 PDF');return}
  if(files.length>MAX_IMPORT_ITEMS){pstatus('一次最多导入 '+MAX_IMPORT_ITEMS+' 个文件');return}
+ /* 先完整校验，再创建 blob URL，避免中途遇到坏文件时泄漏已创建的 URL。 */
  for(var i=0;i<files.length;i++){
    var f=files[i],isPdf=/\.pdf$/i.test(f.name)||f.type==='application/pdf';
    if(isPdf){
@@ -944,12 +945,15 @@ function pFileReady(files){
      pdfs.push(f);
    }else if(['image/jpeg','image/png','image/webp'].indexOf(f.type)>=0){
      if(f.size>MAX_IMAGE_FILE_BYTES){pstatus('图片单个文件不能超过 8 MB');return}
-     imgs.push({file:f,img:URL.createObjectURL(f),raw:'',good:'',cn:'',attr:null,srcType:'hand'});
+     imageFiles.push(f);
    }else{
      pstatus('仅支持 JPEG、PNG、WebP 图片和 PDF');return;
    }
  }
- if(!imgs.length&&!pdfs.length){pstatus('请选择图片或 PDF');return}
+ if(!imageFiles.length&&!pdfs.length){pstatus('请选择图片或 PDF');return}
+ var imgs=imageFiles.map(function(f){
+   return {file:f,img:URL.createObjectURL(f),raw:'',good:'',cn:'',attr:null,srcType:'hand'};
+ });
  function finish(pdfItems){
    var all=imgs.concat(pdfItems).slice(0,MAX_IMPORT_ITEMS);
    photoState.mode='edit';photoState.items=all;
@@ -968,11 +972,23 @@ function pFileReady(files){
  }
  stepPdf();
 }
+
+function pReleasePhotoUrls(items){
+ (items||[]).forEach(function(it){
+   if(it&&typeof it.img==='string'&&it.img.indexOf('blob:')===0){
+     try{URL.revokeObjectURL(it.img)}catch(e){}
+     it.img='';
+   }
+ });
+}
 function pRemove(i){
+ var item=photoState.items[i];
+ pReleasePhotoUrls(item?[item]:[]);
  photoState.items.splice(i,1);
  if(!photoState.items.length){photoState.mode='idle';photoState.items=[];}
  renderPhotoBody();if(photoState.mode==='edit')pstatus('已删除，剩 '+photoState.items.length+' 张。');
 }
+
 function pSyncItem(i){
  var it=photoState.items[i],r=document.getElementById('pRaw'+i),g=document.getElementById('pGood'+i),c=document.getElementById('pCn'+i);
  if(!it)return;
@@ -1110,7 +1126,7 @@ function pOcrBrowserRun(){
 }
 function pSave(){
  pSyncAll();
- var added=[];
+ var added=[],bankStart=BANK.length;
  photoState.items.forEach(function(it){
    var raw=(it.raw||'').trim();if(!raw)return;
    var a=it.attr||attributePhoto(raw),good=(it.good||'').trim()||a.hits[0].fix;
@@ -1121,7 +1137,11 @@ function pSave(){
    added.push({t:a.cat,b:raw,g:good,w:w,cn:cn,src:src,ts:Date.now()});
  });
  if(!added.length){pstatus('没有可入库的内容，请先识别或输入文字。');return}
- savePhoto(loadPhoto().concat(added));
+ if(!savePhoto(loadPhoto().concat(added))){
+   BANK.splice(bankStart,added.length);
+   pstatus('本机存储空间不足，内容没有入库。请先导出备份或清理不需要的记录。');
+   return;
+ }
  buildQueue();updateToday();renderCats();
  /* 新导入的句子优先排到队首，立刻可复习 */
  var start=BANK.length-added.length;
@@ -1129,9 +1149,10 @@ function pSave(){
  while(queue.length>12)queue.pop();
  pos=0;load();
  if(typeof renderBars==='function'){renderBars();renderCurve()}
+ pReleasePhotoUrls(photoState.items);
  photoState={mode:'idle',items:[],enhance:photoState.enhance};renderPhotoBody();closePhoto();go(1);
 }
-function pReset(){photoState={mode:'idle',items:[],enhance:photoState.enhance};renderPhotoBody()}
+function pReset(){pReleasePhotoUrls(photoState.items);photoState={mode:'idle',items:[],enhance:photoState.enhance};renderPhotoBody()}
 function catOf(t){for(var i=0;i<CATS.length;i++)if(CATS[i].names.indexOf(t)>=0)return i;return 0}
 /* 类别化初始稳定性：易忘类（观点/搭配）s0 更低 → 天生衰减更快。
    系数跨度 0.72~1.10 ≈ 实测 2.5 倍遗忘率差异的方向与量级。 */

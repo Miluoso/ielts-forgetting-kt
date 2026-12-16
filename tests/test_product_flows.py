@@ -200,5 +200,44 @@ class ProductFlowTests(unittest.TestCase):
         self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
 
 
+    def test_app_starts_when_browser_blocks_local_storage(self):
+        page = self.browser.new_page(viewport={"width": 390, "height": 844})
+        page_errors = []
+        page.on("pageerror", lambda error: page_errors.append(str(error)))
+        page.add_init_script("""
+          const blocked = () => { throw new DOMException('blocked', 'SecurityError'); };
+          Storage.prototype.getItem = blocked;
+          Storage.prototype.setItem = blocked;
+          Storage.prototype.removeItem = blocked;
+        """)
+        page.goto(BASE_URL, wait_until="domcontentloaded")
+        page.locator(".nav button").first.wait_for(state="visible")
+        labels = [text.strip() for text in page.locator(".nav button").all_text_contents()]
+        self.assertEqual(labels, ["今日", "复习", "资料", "数据"])
+        self.assertEqual(page_errors, [], "uncaught errors when browser storage is blocked")
+        page.close()
+
+    def test_cloud_ai_consent_does_not_enable_when_storage_write_fails(self):
+        page = self.browser.new_page(viewport={"width": 1280, "height": 800})
+        page.add_init_script("""
+          const original = Storage.prototype.setItem;
+          Storage.prototype.setItem = function(key, value) {
+            if (key === 'kt_ai_cloud') throw new DOMException('quota', 'QuotaExceededError');
+            return original.call(this, key, value);
+          };
+        """)
+        page.goto(BASE_URL, wait_until="domcontentloaded")
+        result = page.evaluate("""
+          (() => {
+            const before = AI_ALLOW_CLOUD;
+            setCloudAI(true);
+            return {before, after: AI_ALLOW_CLOUD, stored: localStorage.getItem('kt_ai_cloud')};
+          })()
+        """)
+        self.assertFalse(result["before"])
+        self.assertFalse(result["after"])
+        self.assertIsNone(result["stored"])
+        page.close()
+
 if __name__ == "__main__":
     unittest.main()

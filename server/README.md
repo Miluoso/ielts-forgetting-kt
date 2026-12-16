@@ -58,6 +58,23 @@ python3 -m http.server 8899
 - 后端在线：评分会同步进证据总线，数据页 EVIDENCE LEDGER 显示证据数/Token/USD。
 - 后端离线：直接双击 `index.html`，`file://` 下全部功能照常用本地 localStorage + FSRS，账本区显示 `local only`，不白屏、不报错。
 
+## Docker（可选）
+
+本地开发机可用 Compose 启动可选证据后端：
+
+```bash
+docker compose up --build -d
+curl http://127.0.0.1:8765/health
+docker compose logs -f evidence-api
+docker compose down
+```
+
+- Compose 只把端口绑定到主机 `127.0.0.1:8765`，不是公网部署配置。
+- SQLite 文件保存在命名卷 `evidence-data`，容器重建不会自动删除账本。
+- 停止容器不会删除数据；`docker compose down -v` 会删除命名卷，执行前先备份。
+- 后端仍没有账号认证；不要把端口改成公网监听，也不要把 `user_id` 当成认证凭证。
+- 也可通过 `EVIDENCE_DB_PATH` 指定本机后端 SQLite 文件路径。
+
 ## 端点
 
 | 方法 | 路径 | 作用 |

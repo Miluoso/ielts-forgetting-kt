@@ -50,6 +50,7 @@ class ContractTests(unittest.TestCase):
 
     def test_event_key_accepts_frontend_device_key(self):
         event = Event(item_id=0, event_type="grade", source_agent="frontend",
+                      payload={"g": 2, "t": 1730000000000},
                       event_key="u_test:0:1730000000000")
         self.assertEqual(event.event_key, "u_test:0:1730000000000")
 

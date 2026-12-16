@@ -552,7 +552,7 @@ main{height:100vh;padding:74px 0 78px}
 </style>
 </head>
 <body>
-<canvas id="sea"></canvas>
+<canvas id="sea" aria-hidden="true"></canvas>
 
 <div class="top">
   <div class="tools">
@@ -1237,7 +1237,7 @@ function importData(ev){
   r.readAsText(f);
 }
 
-/* 字符之海：真正的线型鱼（流线鱼身 + 摆尾），身缀字符；稀疏微粒 */
+/* 线鱼：保留原有流线轮廓与摆尾，只用描边，不填充字符或色块 */
 var cv=document.getElementById('sea'),cx=cv.getContext('2d'),W,H,fish=[],dust=[],ticks=0;
 var FGLYPH="01+-/\\|=·○△◇─│之一而不".split('');
 function makeFish(){
@@ -1245,15 +1245,14 @@ function makeFish(){
   return {x:Math.random()*W,y:Math.random()*H,len:len,h:len*.34,
     vx:(.16+Math.random()*.18)*dir,dir:dir,
     phase:Math.random()*6.28,spd:.9+Math.random()*.7,
-    alpha:.30+Math.random()*.16,
-    glyphs:[0,1,2,3].map(function(){return FGLYPH[Math.floor(Math.random()*FGLYPH.length)]})};
+    alpha:.30+Math.random()*.16};
 }
 function size(){W=cv.width=innerWidth;H=cv.height=innerHeight;
   var nf=Math.max(2,Math.min(4,Math.floor(W/430)));fish=[];
   for(var i=0;i<nf;i++)fish.push(makeFish());
   dust=[];var n=Math.floor(W*H/30000);
   for(var j=0;j<n;j++)dust.push({x:Math.random()*W,y:Math.random()*H,s:Math.random()*.7+.3,v:Math.random()*.1+.02})}
-function drawFish(f,col,acc){
+function drawFish(f,acc){
   cx.save();cx.translate(f.x,f.y);cx.scale(f.dir,1);
   var L=f.len,H=f.h,sway=Math.sin(ticks*f.spd+f.phase)*H*.16;
   cx.globalAlpha=f.alpha;
@@ -1267,12 +1266,10 @@ function drawFish(f,col,acc){
   cx.bezierCurveTo(-L*.18,H*.58,L*.2,H*.62,L*.5,0);
   cx.closePath();
   cx.strokeStyle=acc;cx.lineWidth=1.15;cx.lineJoin='round';cx.stroke();
-  /* 眼睛 */
-  cx.beginPath();cx.arc(L*.3,-H*.08,1.15,0,7);cx.fillStyle=acc;cx.fill();
-  /* 身缀字符：呼应 character-ocean，但稀疏不糊 */
-  cx.globalAlpha=f.alpha*.9;cx.fillStyle=col;
-  cx.textAlign='center';cx.textBaseline='middle';cx.font=(H*.24)+'px '+getComputedStyle(document.body).fontFamily;
-  [-.05,-.20,-.33].forEach(function(px,i){cx.fillText(f.glyphs[i],L*px,(i%2?1:-1)*H*.1)});
+  /* 眼睛也只描线，不使用实心填充 */
+  cx.beginPath();
+  cx.arc(L*.3,-H*.08,1.15,0,Math.PI*2);
+  cx.strokeStyle=acc;cx.lineWidth:.85;cx.stroke();
   cx.restore();
 }
 function draw(){
@@ -1285,11 +1282,14 @@ function draw(){
   fish.forEach(function(f){
     f.x+=f.vx;
     if(f.x>W+f.len)f.x=-f.len;if(f.x<-f.len)f.x=W+f.len;
-    drawFish(f,col,acc);
+    drawFish(f,acc);
   });
-  ticks+=.016;cx.globalAlpha=1;requestAnimationFrame(draw)
+  ticks+=.016;cx.globalAlpha=1;
+  if(!reduceFishMotion)requestAnimationFrame(draw)
 }
-size();addEventListener('resize',size);draw();
+var reduceFishMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function resizeSea(){size();if(reduceFishMotion)draw()}
+size();addEventListener('resize',resizeSea);draw();
 
 /* ============================================================
    FSRS-5 记忆调度器（真实算法，非固定间隔）

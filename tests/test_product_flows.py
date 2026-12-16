@@ -66,12 +66,16 @@ class ProductFlowTests(unittest.TestCase):
         page.evaluate("""
           window.__syncedGrades = [];
           window.apiSyncGrade = function(itemId, grade) {
-            window.__syncedGrades.push({itemId: itemId, grade: grade});
+            window.__syncedGrades.push({itemId: itemId, grade: grade, stack: (new Error()).stack});
           };
         """)
+        self.assertEqual(page.evaluate("window.__syncedGrades.length"), 0, "unexpected sync before navigation")
         page.locator('.nav button[onclick="go(1)"]').click()
         modes = ["dictation", "cloze", "choice", "judge", "flash"]
-        self.assertEqual(page.evaluate("window.__syncedGrades.length"), 0, "unexpected sync before the first review")
+        self.assertEqual(
+            page.evaluate("window.__syncedGrades.length"), 0,
+            "unexpected sync when opening review: " + page.evaluate("JSON.stringify(window.__syncedGrades)"),
+        )
 
         for index, mode in enumerate(modes):
             page.locator("#modeSw span").nth(index).click()

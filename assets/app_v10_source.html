@@ -1175,9 +1175,13 @@ function prescribe(ci,risk){
   return {lv:'产出',act:a.make,n:'3-5 句'};
 }
 
+/* 安全存储访问：浏览器拒绝 localStorage 时不让启动脚本中断。 */
+function storageGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function storageSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
+function storageRemove(k){try{localStorage.removeItem(k);return true}catch(e){return false}}
 /* 安全读 storage：类型不符或内容损坏时回落到空值，避免 .length / 属性访问崩溃 */
-function jGetArr(k){try{var v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
-function jGetObj(k){try{var v=JSON.parse(localStorage.getItem(k)||'{}');return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}}catch(e){return {}}}
+function jGetArr(k){try{var v=JSON.parse(storageGet(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
+function jGetObj(k){try{var v=JSON.parse(storageGet(k)||'{}');return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}}catch(e){return {}}}
 var KEY='kt_v2', CK='kt_checkin', rec=[], checkins=[];
 rec=jGetArr(KEY);
 checkins=jGetArr(CK);
@@ -1236,8 +1240,10 @@ function toggleTheme(){
 }
 function clearData(){
   if(!confirm('清除全部本地学习数据（含照片、短语、AI 缓存、授权与匿名 ID）？不可撤销。'))return;
-  DATA_KEYS.forEach(function(k){localStorage.removeItem(k)});
-  localStorage.removeItem('kt_ai_cloud');localStorage.removeItem('kt_uid');
+  var clearOk=true;
+  DATA_KEYS.forEach(function(k){if(!storageRemove(k))clearOk=false});
+  if(!storageRemove('kt_ai_cloud'))clearOk=false;
+  if(!storageRemove('kt_uid'))clearOk=false;
   pReleasePhotoUrls(photoState.items);
   photoState={mode:'idle',items:[],enhance:photoState.enhance};
   rec=[];checkins=[];queue=[];phrec=[];card=null;pos=0;
@@ -1248,12 +1254,16 @@ function clearData(){
   renderCats();buildQueue();updateToday();renderCheck();renderKpis();
   renderBars();renderCurve();renderHeatmap();renderPhotoBody();
   if(cur===3)renderLib();
+  if(!clearOk){
+    var stat=document.getElementById('todayStat');
+    if(stat)stat.textContent='浏览器拒绝清除部分本地数据，请检查存储权限';
+  }
 }
 /* 一键备份 / 恢复（E-57）：导出全部本地学习数据为 JSON，可原样导回。 */
 var DATA_KEYS=['kt_v2','kt_checkin','kt_phrase_rec','kt_photo','kt_ai_cache'];
 function exportData(){
   var out={app:'ielts-forgetting-kt',version:1,exported:new Date().toISOString(),data:{}};
-  DATA_KEYS.forEach(function(k){out.data[k]=localStorage.getItem(k)});
+  DATA_KEYS.forEach(function(k){out.data[k]=storageGet(k)});
   var blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);
   a.download='ielts-forgetting-kt-'+todayStr()+'.json';
@@ -1274,7 +1284,7 @@ function importData(ev){
   var f=ev.target.files&&ev.target.files[0];if(!f)return;
   if(f.size>50*1024*1024){alert('backup file exceeds 50 MB');ev.target.value='';return}
   var r=new FileReader(),previous={};
-  DATA_KEYS.forEach(function(k){previous[k]=localStorage.getItem(k)});
+  DATA_KEYS.forEach(function(k){previous[k]=storageGet(k)});
   r.onload=function(){
     try{
       var j=JSON.parse(r.result);
@@ -1978,14 +1988,20 @@ updateToday=function(){
 /* ============ AI 层：本机 Ollama + 公共 Puter + 规则兜底（用时才探测，8秒超时） ============ */
 var AI_STATE='rule',AI_CACHE_KEY='kt_ai_cache';
 /* 云端 AI 显式授权：默认关闭，勾选后才允许笔记原文出网（隐私最小默认，P1） */
-var AI_ALLOW_CLOUD=localStorage.getItem('kt_ai_cloud')==='1';
+var AI_ALLOW_CLOUD=storageGet('kt_ai_cloud')==='1';
 function isCloudAllowed(){return AI_ALLOW_CLOUD}
 function setCloudAI(on){
-  AI_ALLOW_CLOUD=!!on;
-  if(on)localStorage.setItem('kt_ai_cloud','1');
-  else{localStorage.removeItem('kt_ai_cloud');AI_STATE='rule'}
+  var next=!!on;
+  var persisted=next?storageSet('kt_ai_cloud','1'):storageRemove('kt_ai_cloud');
+  if(!persisted){
+    var box=document.getElementById('aiCloudChk');if(box)box.checked=AI_ALLOW_CLOUD;
+    if(typeof toast==='function')toast('本机存储不可用，授权设置未更改');
+    return;
+  }
+  AI_ALLOW_CLOUD=next;
+  if(!next)AI_STATE='rule';
   var box=document.getElementById('aiCloudChk');if(box)box.checked=AI_ALLOW_CLOUD;
-  if(typeof toast==='function')toast(on?'云端 AI 已开启（笔记将发往第三方）':'云端 AI 已关闭，仅本地生成');
+  if(typeof toast==='function')toast(next?'云端 AI 已开启（笔记将发往第三方）':'云端 AI 已关闭，仅本地生成');
 }
 function aiCache(){return jGetObj(AI_CACHE_KEY)}
 function aiGet(noteId,tool){var c=aiCache();return c[noteId]&&c[noteId][tool]}
@@ -2064,8 +2080,8 @@ function aiBuild(noteId,tool){
    设计约束：本层不碰任何界面元素，只发数据 + 读账本，四栏风格不变。 */
 var API_BASE='http://127.0.0.1:8765', apiOnline=false, _apiChecked=false;
 /* 匿名设备 ID：首次生成随机 UUID 并落本地，用于后端按用户隔离；不发真实身份（P2） */
-var UID=localStorage.getItem('kt_uid')||('u_'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4));
-localStorage.setItem('kt_uid',UID);
+var UID=storageGet('kt_uid')||('u_'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4));
+storageSet('kt_uid',UID);
 function apiCheck(){
   if(_apiChecked){cbApiDone();return}
   _apiChecked=true;

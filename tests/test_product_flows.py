@@ -69,7 +69,11 @@ class ProductFlowTests(unittest.TestCase):
             window.__syncedGrades.push({itemId: itemId, grade: grade, stack: (new Error()).stack});
           };
         """)
-        self.assertEqual(page.evaluate("window.__syncedGrades.length"), 0, "unexpected sync before navigation")
+        initial_sync = page.evaluate("({events: window.__syncedGrades, records: rec, localKeys: Object.keys(localStorage)})")
+        self.assertEqual(
+            len(initial_sync["events"]), 0,
+            "unexpected sync before navigation: " + json.dumps(initial_sync, ensure_ascii=False),
+        )
         page.locator('.nav button[onclick="go(1)"]').click()
         modes = ["dictation", "cloze", "choice", "judge", "flash"]
         self.assertEqual(

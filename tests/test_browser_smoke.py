@@ -60,8 +60,8 @@ class BrowserSmokeTests(unittest.TestCase):
             labels = [text.strip() for text in page.locator(".nav button").all_text_contents()]
             self.assertEqual(labels, ["今日", "复习", "资料", "数据"])
 
-            for nav_index, view_id in [(0, "v0"), (1, "v1"), (2, "v2"), (3, "v3")]:
-                page.locator(f'.nav button[onclick="go({nav_index if nav_index < 2 else (3 if nav_index == 2 else 2)})"]').click()
+            for action, view_id in [("go(0)", "v0"), ("go(1)", "v1"), ("go(3)", "v3"), ("go(2)", "v2")]:
+                page.locator(f'.nav button[onclick="{action}"]').click()
                 page.locator(f"#{view_id}.on").wait_for(state="attached")
 
             # Return to Today and exercise the learning sub-view if present.
@@ -70,7 +70,9 @@ class BrowserSmokeTests(unittest.TestCase):
             if learn_button.count():
                 learn_button.first.click()
                 page.locator("#v4.on").wait_for(state="attached")
-                page.locator('[onclick="backFromLearn()"], [onclick="learnHome()"], [onclick="backFromLearn"]') .first.wait_for(state="visible")
+                page.locator("#learnRoot .learn-back").first.wait_for(state="visible")
+                page.locator("#learnRoot .learn-back").first.click()
+                page.locator("#v0.on").wait_for(state="attached")
 
             self.assertEqual(page_errors, [], "uncaught browser JavaScript errors")
             browser.close()

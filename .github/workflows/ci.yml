@@ -57,3 +57,28 @@ jobs:
         run: |
           python scripts/44_publish_app.py
           git diff --exit-code -- index.html
+
+  container-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build optional local API container
+        run: docker build -t ielts-forgetting-kt-api:test .
+
+      - name: Smoke test health endpoint
+        run: |
+          docker run -d --name ielts-api-smoke \
+            -p 127.0.0.1:18765:8765 \
+            -e EVIDENCE_DB_PATH=/data/evidence.sqlite3 \
+            ielts-forgetting-kt-api:test
+          trap 'docker rm -f ielts-api-smoke >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18765/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs ielts-api-smoke
+          exit 1

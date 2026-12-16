@@ -904,13 +904,13 @@ function loadPdfJs(cb){
  sc.onerror=function(){done(false)};
  document.head.appendChild(sc);
 }
-function pdfPagesToItems(file,done){
+function pdfPagesToItems(file,done,maxPages){
  loadPdfJs(function(ok){
    if(!ok){done([]);return}
    var fr=new FileReader();
    fr.onload=function(){
      window.pdfjsLib.getDocument({data:new Uint8Array(fr.result)}).promise.then(function(pdf){
-       var out=[],n=Math.min(pdf.numPages,30),i=1;   /* 单次最多 30 页，避免超大文件卡死 */
+       var pageCap=Math.max(0,Math.min(30,maxPages==null?30:maxPages)),out=[],n=Math.min(pdf.numPages,pageCap),i=1;   /* 总导入页数最多 30 */
        function next(){
          if(i>n){done(out);return}
          pdf.getPage(i).then(function(page){
@@ -932,16 +932,26 @@ function pdfPagesToItems(file,done){
    fr.readAsArrayBuffer(file);
  });
 }
+var MAX_IMAGE_FILE_BYTES=8*1024*1024,MAX_PDF_FILE_BYTES=20*1024*1024,MAX_IMPORT_ITEMS=30;
 function pFileReady(files){
  var imgs=[],pdfs=[];
+ if(!files||!files.length){pstatus('请选择图片或 PDF');return}
+ if(files.length>MAX_IMPORT_ITEMS){pstatus('一次最多导入 '+MAX_IMPORT_ITEMS+' 个文件');return}
  for(var i=0;i<files.length;i++){
-   var f=files[i];
-   if(/^image\//.test(f.type))imgs.push({file:f,img:URL.createObjectURL(f),raw:'',good:'',cn:'',attr:null,srcType:'hand'});
-   else if(/\.pdf$/i.test(f.name)||f.type==='application/pdf')pdfs.push(f);
+   var f=files[i],isPdf=/\.pdf$/i.test(f.name)||f.type==='application/pdf';
+   if(isPdf){
+     if(f.size>MAX_PDF_FILE_BYTES){pstatus('PDF 单个文件不能超过 20 MB');return}
+     pdfs.push(f);
+   }else if(['image/jpeg','image/png','image/webp'].indexOf(f.type)>=0){
+     if(f.size>MAX_IMAGE_FILE_BYTES){pstatus('图片单个文件不能超过 8 MB');return}
+     imgs.push({file:f,img:URL.createObjectURL(f),raw:'',good:'',cn:'',attr:null,srcType:'hand'});
+   }else{
+     pstatus('仅支持 JPEG、PNG、WebP 图片和 PDF');return;
+   }
  }
  if(!imgs.length&&!pdfs.length){pstatus('请选择图片或 PDF');return}
  function finish(pdfItems){
-   var all=imgs.concat(pdfItems);
+   var all=imgs.concat(pdfItems).slice(0,MAX_IMPORT_ITEMS);
    photoState.mode='edit';photoState.items=all;
    renderPhotoBody();
    pstatus('已载入 '+all.length+' 页。点「批量识别」，引擎现在才加载；也可直接在原文框里手动输入。');
@@ -950,9 +960,11 @@ function pFileReady(files){
  var collected=[],k=0;
  function stepPdf(){
    if(k>=pdfs.length){finish(collected);return}
+   var remaining=Math.max(0,MAX_IMPORT_ITEMS-imgs.length-collected.length);
+   if(!remaining){finish(collected);return}
    pdfPagesToItems(pdfs[k],function(items){
      collected=collected.concat(items);k++;stepPdf();
-   });
+   },remaining);
  }
  stepPdf();
 }
@@ -1219,21 +1231,43 @@ function exportData(){
 }
 function importData(ev){
   var f=ev.target.files&&ev.target.files[0];if(!f)return;
-  var r=new FileReader();
+  if(f.size>50*1024*1024){alert('backup file exceeds 50 MB');ev.target.value='';return}
+  var r=new FileReader(),previous={};
+  DATA_KEYS.forEach(function(k){previous[k]=localStorage.getItem(k)});
   r.onload=function(){
     try{
       var j=JSON.parse(r.result);
-      if(!j||j.app!=='ielts-forgetting-kt'||!j.data)throw new Error('bad file');
-      DATA_KEYS.forEach(function(k){if(j.data[k]!=null)localStorage.setItem(k,j.data[k])});
+      if(!j||j.app!=='ielts-forgetting-kt'||j.version!==1||!j.data||
+         typeof j.data!=='object'||Array.isArray(j.data))throw new Error('bad file');
+      var incoming={};
+      DATA_KEYS.forEach(function(k){
+        var value=j.data[k];
+        if(value==null)return;
+        if(typeof value!=='string'||value.length>12*1024*1024)throw new Error('invalid data');
+        var parsed=JSON.parse(value);
+        if(!parsed||typeof parsed!=='object')throw new Error('invalid data');
+        incoming[k]=value;
+      });
+      Object.keys(incoming).forEach(function(k){localStorage.setItem(k,incoming[k])});
       rec=jGetArr(KEY);
       checkins=jGetArr(CK);
       phrec=jGetArr(KEY_PHREC);
       queue=[];closeMenu();
       renderCats();updateToday();renderCheck();renderKpis();renderHeatmap();
       document.getElementById('todayStat').textContent='restored · '+rec.length+' records';
-    }catch(e){alert('import failed: invalid backup file')}
+    }catch(e){
+      DATA_KEYS.forEach(function(k){
+        try{
+          if(previous[k]===null)localStorage.removeItem(k);
+          else localStorage.setItem(k,previous[k]);
+        }catch(restoreError){}
+      });
+      rec=jGetArr(KEY);checkins=jGetArr(CK);phrec=jGetArr(KEY_PHREC);queue=[];
+      alert('import failed: invalid or incompatible backup file');
+    }
     ev.target.value='';
   };
+  r.onerror=function(){alert('import failed: unable to read file');ev.target.value=''};
   r.readAsText(f);
 }
 
@@ -1985,8 +2019,9 @@ function apiCheck(){
 function apiSyncGrade(i,g){
   if(!apiOnline)return;
   var sev=g===0?'major':(g===1?'minor':'style');
+  var ts=Date.now();
   var body={item_id:i,event_type:'grade',severity:sev,source_agent:'frontend',
-            payload:{g:g,t:Date.now()},ts:Date.now()};
+            payload:{g:g,t:ts},ts:ts,event_key:UID+':'+i+':'+ts};
   fetch(API_BASE+'/api/emit?user_id='+encodeURIComponent(UID),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(function(){});
 }
 /* 口语讲解：把中式表达错送进证据总线 */

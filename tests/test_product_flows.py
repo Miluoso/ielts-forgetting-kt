@@ -64,10 +64,12 @@ class ProductFlowTests(unittest.TestCase):
     def test_all_five_review_modes_write_through_shared_evidence_hook(self):
         page = self.page
         page.evaluate("""
-          window.__syncedGrades = [];
-          window.apiSyncGrade = function(itemId, grade) {
-            window.__syncedGrades.push({itemId: itemId, grade: grade, stack: (new Error()).stack});
-          };
+          (() => {
+            window.__syncedGrades = [];
+            window.apiSyncGrade = function(itemId, grade) {
+              window.__syncedGrades.push({itemId: itemId, grade: grade, stack: (new Error()).stack});
+            };
+          })();
         """)
         initial_sync = page.evaluate("({events: window.__syncedGrades, records: rec, localKeys: Object.keys(localStorage)})")
         self.assertEqual(

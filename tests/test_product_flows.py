@@ -71,6 +71,7 @@ class ProductFlowTests(unittest.TestCase):
         """)
         page.locator('.nav button[onclick="go(1)"]').click()
         modes = ["dictation", "cloze", "choice", "judge", "flash"]
+        self.assertEqual(page.evaluate("window.__syncedGrades.length"), 0, "unexpected sync before the first review")
 
         for index, mode in enumerate(modes):
             page.locator("#modeSw span").nth(index).click()
@@ -97,9 +98,14 @@ class ProductFlowTests(unittest.TestCase):
             )
             # The next item is loaded one second after a saved rating.
             page.wait_for_timeout(1050)
+            count_after_mode = page.evaluate("window.__syncedGrades.length")
+            self.assertEqual(
+                count_after_mode, index + 1,
+                f"mode {mode} caused unexpected evidence count: {page.evaluate('JSON.stringify(window.__syncedGrades)')}",
+            )
 
         result = page.evaluate("({count: window.__syncedGrades.length, grades: window.__syncedGrades, records: rec.length})")
-        self.assertEqual(result["count"], 5)
+        self.assertEqual(result["count"], 5, result)
         self.assertEqual([x["grade"] for x in result["grades"]], [0, 0, 0, 0, 0])
         self.assertGreaterEqual(result["records"], 5)
         self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")

@@ -7,13 +7,20 @@ import re
 import sqlite3
 import threading
 from contextlib import contextmanager
+import os
 from pathlib import Path
 from typing import Iterator
 
 from .contracts import Event
 from .fsrs import R, step
 
-DB_PATH = Path(__file__).resolve().parent / "evidence.sqlite3"
+def database_path_from_env() -> Path:
+    """Return the configured local SQLite path, defaulting beside this module."""
+    configured = os.environ.get("EVIDENCE_DB_PATH", "").strip()
+    return Path(configured).expanduser() if configured else Path(__file__).resolve().parent / "evidence.sqlite3"
+
+
+DB_PATH = database_path_from_env()
 _lock = threading.Lock()
 _USER_ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
 
@@ -25,6 +32,7 @@ def _validate_user_id(user_id: str) -> str:
 
 
 def _conn() -> sqlite3.Connection:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(str(DB_PATH), timeout=10.0)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA busy_timeout=10000")

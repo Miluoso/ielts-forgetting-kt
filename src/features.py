@@ -164,6 +164,7 @@ def add_item_target_encoding(
         )
         if not np.isfinite(labels).all() or not np.isin(labels, [0.0, 1.0]).all():
             raise ValueError(f"{name} outcome must contain only finite binary labels")
+        frame["outcome"] = labels.astype(np.int8)
 
     test_groups = pd.Index(pd.unique(test[group_col]))
     if train[group_col].isin(test_groups).any():

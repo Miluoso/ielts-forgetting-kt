@@ -116,6 +116,14 @@ def validate_akt_artifact(payload: Any) -> tuple[bool, str]:
     best = payload.get("best_validation")
     if not isinstance(best, dict) or not _probability(best.get("auc")):
         return False, "best_validation.auc is missing or invalid"
+    if (
+        isinstance(best.get("n_users_eval"), bool)
+        or not isinstance(best.get("n_users_eval"), Integral)
+        or best["n_users_eval"] <= 0
+        or not _valid_id_manifest(best.get("eligible_users_manifest"))
+        or best["eligible_users_manifest"]["count"] != best["n_users_eval"]
+    ):
+        return False, "best_validation eligible-learner manifest is missing or inconsistent"
 
     test = payload.get("test")
     if not isinstance(test, dict):
@@ -134,6 +142,11 @@ def validate_akt_artifact(payload: Any) -> tuple[bool, str]:
             return False, f"test.{key} must be a positive integer"
     if test["n_users_eval"] > payload["test_users"]:
         return False, "evaluated test users exceed the held-out test split"
+    if (
+        not _valid_id_manifest(test.get("eligible_users_manifest"))
+        or test["eligible_users_manifest"]["count"] != test["n_users_eval"]
+    ):
+        return False, "test eligible-learner manifest is missing or inconsistent"
 
     reproducibility = payload.get("reproducibility")
     if not isinstance(reproducibility, dict) or reproducibility.get("schema_version") != 1:

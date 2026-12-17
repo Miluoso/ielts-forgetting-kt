@@ -31,7 +31,9 @@ sys.path.insert(0, str(ROOT / "src"))
 import numpy as np
 import torch
 import torch.nn as nn
-from sklearn.metrics import roc_auc_score
+from sklearn.metrics import average_precision_score, brier_score_loss, log_loss, roc_auc_score
+
+from features import group_split_by_user
 
 from akt_model import (
     AKT, GAP_EDGES, TEST, TRAIN, attach_hist_rate, attach_skill,
@@ -51,6 +53,9 @@ def main() -> None:
     ap.add_argument("--min-len", type=int, default=10)
     ap.add_argument("--max-train-seqs", type=int, default=40000)
     ap.add_argument("--batch", type=int, default=64)
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--validation-size", type=float, default=0.10)
+    ap.add_argument("--max-eval-seqs", type=int, default=12000)
     ap.add_argument("--no-gap", action="store_true", help="对照组：不注入间隔")
     ap.add_argument("--use-hist", action="store_true", help="注入该学习者在该技能上的历史正确率")
     ap.add_argument("--skill-mode", type=str, default="item", choices=["item", "category"])
@@ -61,40 +66,83 @@ def main() -> None:
     ap.add_argument("--tag", type=str, default="item_hist")
     args = ap.parse_args()
 
-    torch.manual_seed(42)
-    np.random.seed(42)
+    if not 0.01 <= args.validation_size <= 0.30:
+        raise ValueError("--validation-size must be between 0.01 and 0.30")
+    if args.max_train_seqs < 1 or args.max_eval_seqs < 1:
+        raise ValueError("sequence limits must be positive")
+
+    torch.manual_seed(args.seed)
+    np.random.seed(args.seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(args.seed)
     device = torch.device("cpu")
 
-    print("[1/4] 载入并构造 skill ...")
-    tr = load_split(TRAIN)
+    print("[1/4] 载入并隔离验证学习者 ...")
+    all_train = load_split(TRAIN)
     te = load_split(TEST)
+    tr, va = group_split_by_user(
+        all_train, test_size=args.validation_size, seed=args.seed + 1
+    )
+    train_users = set(tr["user_id"].unique())
+    val_users = set(va["user_id"].unique())
+    test_users = set(te["user_id"].unique())
+    if train_users & val_users or train_users & test_users or val_users & test_users:
+        raise RuntimeError("train/validation/test learner partitions overlap")
+
     smap, n_skills = build_skill_map(tr, args.skill_mode)
     freq = tr["item_id"].value_counts()
     tr = attach_skill(tr, freq, smap, args.skill_mode)
+    va = attach_skill(va, freq, smap, args.skill_mode)
     te = attach_skill(te, freq, smap, args.skill_mode)
+
     n_gap, n_hist = len(GAP_EDGES), 6
     cats = sorted(tr["category"].astype(str).unique())
     cmap = {c: i for i, c in enumerate(cats)}
-    if args.use_cat:
-        tr["cat_id"] = tr["category"].astype(str).map(cmap).fillna(len(cats)).astype(np.int64)
-        te["cat_id"] = te["category"].astype(str).map(cmap).fillna(len(cats)).astype(np.int64)
     n_cat = len(cats)
+    if args.use_cat:
+        for frame in (tr, va, te):
+            frame["cat_id"] = (
+                frame["category"].astype(str).map(cmap).fillna(n_cat).astype(np.int64)
+            )
     if args.use_hist:
         tr = attach_hist_rate(tr)
+        va = attach_hist_rate(va)
         te = attach_hist_rate(te)
-    print(f"    skill 数 {n_skills}（{args.skill_mode}），语法类型 {len(cats)} 种，"
-          f"注入间隔={not args.no_gap}，注入技能历史={args.use_hist}，注入类型={args.use_cat}")
 
-    print("[2/4] 切序列 ...")
+    print(
+        f"    学习者 train/validation/test={len(train_users):,}/"
+        f"{len(val_users):,}/{len(test_users):,}；技能数 {n_skills}（{args.skill_mode}），"
+        f"类别数 {n_cat}；未知技能使用独立 UNK ID"
+    )
+    print(
+        f"    间隔={not args.no_gap}，历史正确率={args.use_hist}，"
+        f"类别嵌入={args.use_cat}"
+    )
+
+    print("[2/4] 构造序列（重叠片段只监督一次）...")
     tr_seqs = to_sequences(tr, args.max_len, args.stride, args.min_len)
+    va_seqs = to_sequences(va, args.max_len, args.stride, args.min_len)
     te_seqs = to_sequences(te, args.max_len, args.stride, args.min_len)
-    if len(tr_seqs) > args.max_train_seqs:
-        rng = np.random.default_rng(42)
-        tr_seqs = [tr_seqs[i] for i in rng.choice(len(tr_seqs), args.max_train_seqs, replace=False)]
-    if len(te_seqs) > 12000:
-        rng = np.random.default_rng(7)
-        te_seqs = [te_seqs[i] for i in rng.choice(len(te_seqs), 12000, replace=False)]
-    print(f"    训练序列 {len(tr_seqs):,} / 验证序列 {len(te_seqs):,}")
+    if not tr_seqs or not va_seqs or not te_seqs:
+        raise ValueError(
+            "train/validation/test must each contain sequences; "
+            "check learner split and min_len"
+        )
+
+    def cap(seqs, limit, seed):
+        if len(seqs) <= limit:
+            return seqs
+        rng = np.random.default_rng(seed)
+        selected = np.sort(rng.choice(len(seqs), limit, replace=False))
+        return [seqs[int(i)] for i in selected]
+
+    tr_seqs = cap(tr_seqs, args.max_train_seqs, args.seed)
+    va_seqs = cap(va_seqs, args.max_eval_seqs, args.seed + 2)
+    te_seqs = cap(te_seqs, args.max_eval_seqs, args.seed + 3)
+    print(
+        f"    训练/验证/测试序列 {len(tr_seqs):,}/"
+        f"{len(va_seqs):,}/{len(te_seqs):,}"
+    )
 
     model = AKT(n_skills, n_gap, n_hist=n_hist, d=args.d,
                 use_gap=not args.no_gap, use_hist=args.use_hist,
@@ -105,8 +153,24 @@ def main() -> None:
     opt = torch.optim.Adam(model.parameters(), lr=args.lr)
     lossf = nn.BCEWithLogitsLoss(reduction="none")
 
-    print(f"[3/4] 训练 {args.epochs} epoch ...")
+    def evaluate_predictions(y, p, users):
+        if len(np.unique(y)) < 2:
+            raise ValueError("evaluation partition must contain both outcome classes")
+        wauc, n_users_eval, n_pairs = within_user_auc(y, p, users)
+        return {
+            "auc": float(roc_auc_score(y, p)),
+            "average_precision": float(average_precision_score(y, p)),
+            "log_loss": float(log_loss(y, p, labels=[0, 1])),
+            "brier": float(brier_score_loss(y, p)),
+            "within_user_auc": float(wauc),
+            "n_users_eval": int(n_users_eval),
+            "n_pairs": int(n_pairs),
+            "n_predictions": int(len(y)),
+        }
+
+    print(f"[3/4] 训练 {args.epochs} epoch；只用验证集选择 checkpoint ...")
     best = {"auc": -1.0, "epoch": -1}
+    best_state = None
     history = []
     for ep in range(1, args.epochs + 1):
         model.train()
@@ -114,33 +178,59 @@ def main() -> None:
         tot, cnt, t0 = 0.0, 0, time.time()
         for i in range(0, len(idx), args.batch):
             b = [tr_seqs[j] for j in idx[i:i + args.batch]]
-            skill, prev, gap, hist, cat, correct, mask = make_batch(b, n_skills, n_gap,
-                                                                   device, n_hist)
+            skill, prev, gap, hist, cat, correct, mask, target_mask = make_batch(
+                b, n_skills, n_gap, device, n_hist, n_cat
+            )
             logits = model(skill, prev, gap, hist, cat if args.use_cat else None)
-            m = mask.clone()
-            m[:, 0] = False
-            loss = (lossf(logits, correct.float()) * m).sum() / m.sum()
+            loss_mask = target_mask
+            loss = (lossf(logits, correct.float()) * loss_mask).sum() / loss_mask.sum()
             opt.zero_grad()
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
             opt.step()
-            tot += float(loss) * int(m.sum())
-            cnt += int(m.sum())
-        y, p, users, skills = predict(model, te_seqs, n_skills, n_gap, device, n_hist=n_hist)
-        auc = float(roc_auc_score(y, p))
-        wauc, n_u, n_pair = within_user_auc(y, p, users)
-        history.append({"epoch": ep, "train_loss": round(tot / cnt, 5),
-                        "val_auc": round(auc, 4), "val_within_user_auc": round(wauc, 4)})
-        print(f"    ep{ep:2d}  loss={tot/cnt:.4f}  AUC={auc:.4f}  学习者内AUC={wauc:.4f}  "
-              f"({time.time()-t0:.0f}s)")
-        if auc > best["auc"]:
-            best = {"auc": auc, "epoch": ep, "within_user_auc": wauc,
-                    "n_users_eval": n_u, "n_pairs": n_pair}
-            OUT_MODEL_DIR.mkdir(parents=True, exist_ok=True)
-            torch.save(model.state_dict(), OUT_MODEL_DIR / f"akt_duolingo_{args.tag}.pt")
+            tot += float(loss) * int(loss_mask.sum())
+            cnt += int(loss_mask.sum())
 
-    print("[4/4] 汇总 ...")
-    y, p, users, skills = predict(model, te_seqs, n_skills, n_gap, device, n_hist=n_hist)
+        y_val, p_val, users_val, _ = predict(
+            model, va_seqs, n_skills, n_gap, device, n_hist=n_hist, n_cat=n_cat
+        )
+        val_metrics = evaluate_predictions(y_val, p_val, users_val)
+        history.append({
+            "epoch": ep,
+            "train_loss": round(tot / max(cnt, 1), 5),
+            "validation_auc": round(val_metrics["auc"], 4),
+            "validation_within_user_auc": round(val_metrics["within_user_auc"], 4),
+        })
+        print(
+            f"    ep{ep:2d} loss={tot/max(cnt,1):.4f} "
+            f"val_AUC={val_metrics['auc']:.4f} "
+            f"val_within_user_AUC={val_metrics['within_user_auc']:.4f} "
+            f"({time.time()-t0:.0f}s)"
+        )
+        if val_metrics["auc"] > best["auc"]:
+            best = {
+                "auc": val_metrics["auc"],
+                "epoch": ep,
+                "within_user_auc": val_metrics["within_user_auc"],
+                "n_users_eval": val_metrics["n_users_eval"],
+                "n_pairs": val_metrics["n_pairs"],
+            }
+            best_state = {
+                key: value.detach().cpu().clone()
+                for key, value in model.state_dict().items()
+            }
+
+    if best_state is None:
+        raise RuntimeError("no validation checkpoint was selected")
+    model.load_state_dict(best_state)
+    OUT_MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    torch.save(best_state, OUT_MODEL_DIR / f"akt_duolingo_{args.tag}.pt")
+
+    print("[4/4] 恢复最佳验证 checkpoint；测试集只评估一次 ...")
+    y, p, users, skills = predict(
+        model, te_seqs, n_skills, n_gap, device, n_hist=n_hist, n_cat=n_cat
+    )
+    test_metrics = evaluate_predictions(y, p, users)
     inv = {v: k for k, v in smap.items()}
     by_skill = []
     for sid in np.unique(skills):
@@ -152,7 +242,12 @@ def main() -> None:
     by_skill.sort(key=lambda r: -r["auc"])
 
     out = {
-        "setup": "AKT on Duolingo 学习者级序列（按 user 分组）",
+        "setup": "AKT on Duolingo learner sequences; user-disjoint train/validation/test",
+        "seed": args.seed,
+        "validation_size": args.validation_size,
+        "train_users": len(train_users),
+        "validation_users": len(val_users),
+        "test_users": len(test_users),
         "inject_gap": not args.no_gap,
         "inject_skill_hist": args.use_hist,
         "inject_category": args.use_cat,
@@ -161,15 +256,29 @@ def main() -> None:
         "skill_mode": args.skill_mode,
         "tag": args.tag,
         "n_skills": n_skills,
+        "unknown_skill_id": n_skills,
+        "padding_skill_id": n_skills + 1,
         "n_gap_buckets": n_gap + 1,
         "params": n_param,
         "train_sequences": len(tr_seqs),
-        "val_sequences": len(te_seqs),
+        "validation_sequences": len(va_seqs),
+        "test_sequences": len(te_seqs),
         "max_len": args.max_len,
-        "best": {k: (round(v, 4) if isinstance(v, float) else v) for k, v in best.items()},
+        "best_validation": {
+            k: (round(v, 4) if isinstance(v, float) else v)
+            for k, v in best.items()
+        },
+        "test": {
+            k: (round(v, 6) if isinstance(v, float) else v)
+            for k, v in test_metrics.items()
+        },
         "history": history,
         "by_skill": by_skill[:12],
-        "note": "学习者内 AUC 是关键指标；静态特征模型上它是 0.5148",
+        "note": (
+            "Checkpoint selected on learner-disjoint validation users. The held-out test "
+            "partition is evaluated once after checkpoint restoration. Overlapping sequence "
+            "windows contribute each target event exactly once."
+        ),
     }
     tag_out = ROOT / "results" / f"akt_duolingo_{args.tag}.json"
     tag_out.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -220,7 +220,7 @@ def main() -> None:
         return {
             "auc": float(roc_auc_score(y, p)),
             "average_precision": float(average_precision_score(y, p)),
-            "log_loss": float(log_loss(y, p, labels=[0, 1])),
+            "log_loss": float(log_loss(y, np.asarray(p, dtype=np.float64), labels=[0, 1])),
             "brier": float(brier_score_loss(y, p)),
             # Legacy key remains pair-weighted; explicit name avoids ambiguity.
             "within_user_auc": float(within_user["pair_weighted"]),

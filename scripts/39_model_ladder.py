@@ -217,7 +217,8 @@ def main() -> None:
                 "within_user_auc_macro": test["within_user_auc_macro"],
                 "n_users_eval": test["n_users_eval"],
                 "n_pairs": test["n_pairs"],
-                "note": "AKT-inspired 变体；协议与复现元数据已验证，checkpoint 仅由 learner-disjoint validation 选择",
+                "inference": test["inference"],
+                "note": "AKT-inspired 变体；协议、复现元数据与学习者级推断诊断已验证，checkpoint 仅由 learner-disjoint validation 选择",
             }
             print(f"    AKT-inspired held-out test AUC {test['auc']}  "
                   f"pair-weighted within-user={test['within_user_auc_pair_weighted']}  "

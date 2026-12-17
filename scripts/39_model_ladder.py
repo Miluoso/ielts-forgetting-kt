@@ -244,14 +244,25 @@ def main() -> None:
             confidence_level=0.95,
             ece_bins=10,
         ),
+        "L3_vs_L1": paired_learner_cluster_bootstrap_differences(
+            yte, p1, p3, test_users1,
+            reference_row_ids=test_rows1,
+            candidate_row_ids=test_rows3,
+            n_resamples=INFERENCE_RESAMPLES,
+            seed=SEED + 101,
+            confidence_level=0.95,
+            ece_bins=10,
+        ),
     }
-    delta = comparison_diagnostics["L3_vs_L2"]
-    macro_ci = delta["confidence_intervals"]["within_user_auc_learner_macro"]
-    print(
-        "    L3−L2 paired learner-macro AUC delta "
-        f"{delta['point_difference']['within_user_auc_learner_macro']:+.4f} "
-        f"(95% CI {macro_ci['lower']:+.4f} to {macro_ci['upper']:+.4f})"
-    )
+    for comparison_name in ("L2_vs_L1", "L3_vs_L2", "L3_vs_L1"):
+        comparison = comparison_diagnostics[comparison_name]
+        macro_delta = comparison["point_difference"]["within_user_auc_learner_macro"]
+        macro_ci = comparison["confidence_intervals"]["within_user_auc_learner_macro"]
+        print(
+            f"    {comparison_name} paired learner-macro AUC delta "
+            f"{macro_delta:+.4f} "
+            f"(95% CI {macro_ci['lower']:+.4f} to {macro_ci['upper']:+.4f})"
+        )
 
     # ---- 层 4：仅接纳明确标注为新协议产出的 AKT-inspired artifact
     akt_path = AKT_RESULT
@@ -342,7 +353,7 @@ def main() -> None:
                     "unit": "user_id",
                     "resamples": INFERENCE_RESAMPLES,
                     "seed": SEED + 101,
-                    "contrasts": ["L2_vs_L1", "L3_vs_L2"],
+                    "contrasts": ["L2_vs_L1", "L3_vs_L2", "L3_vs_L1"],
                 },
                 "confidence_level": 0.95,
                 "ece_bins": 10,

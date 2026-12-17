@@ -14,6 +14,42 @@ APP_SOURCE = ROOT / "assets" / "app_v10_source.html"
 
 @unittest.skipUnless(shutil.which("node"), "Node.js is required for browser/Python parity checks")
 class FrontendFSRSParityTests(unittest.TestCase):
+    def test_full_state_transitions_match_backend(self):
+        source = APP_SOURCE.read_text(encoding="utf-8")
+        start = source.index("var FSRS_W=")
+        end = source.index("/* 每条记录的 D/S", start)
+        js_fsrs = source[start:end]
+        runner = """
+function catS0(){return 1}
+""" + js_fsrs + """
+var initial=fsNext({s:null,d:null},3,0,0);
+var shortTerm=fsNext(initial,2,0.5,0);
+var regular=fsNext(shortTerm,3,1.25,0);
+var lapse=fsNext(regular,1,1.5,0);
+console.log(JSON.stringify({initial,shortTerm,regular,lapse}));
+"""
+        completed = subprocess.run(
+            ["node", "-e", runner], check=True, capture_output=True, text=True
+        )
+        browser = json.loads(completed.stdout.strip().splitlines()[-1])
+
+        state = step(None, 3, t=0.0, cat_seed=0.0)
+        expected = {"initial": state}
+        state = step(state, 2, t=0.5, cat_seed=0.0)
+        expected["shortTerm"] = state
+        state = step(state, 3, t=1.25, cat_seed=0.0)
+        expected["regular"] = state
+        state = step(state, 1, t=1.5, cat_seed=0.0)
+        expected["lapse"] = state
+
+        for name, python_state in expected.items():
+            for field in ("s", "d", "r"):
+                self.assertAlmostEqual(
+                    browser[name][field], python_state[field], places=11,
+                    msg=f"{name}.{field} differs across frontend/backend",
+                )
+            self.assertEqual(round(browser[name]["iv"]), python_state["iv"])
+
     def test_weights_retrievability_and_interval_match(self):
         source = APP_SOURCE.read_text(encoding="utf-8")
         start = source.index("var FSRS_W=")

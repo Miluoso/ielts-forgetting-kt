@@ -26,6 +26,7 @@ import torch
 import torch.nn as nn
 
 from features import encode_with_unknown, sequence_window_slices
+from metrics import within_user_auc_metrics
 
 TRAIN = ROOT / "data" / "processed" / "train_duolingo.parquet"
 TEST = ROOT / "data" / "processed" / "test_duolingo.parquet"
@@ -271,67 +272,6 @@ def predict(model, seqs, n_skills, n_gap, device, batch: int = 128, n_hist: int 
             users.append(rep)
     return (np.concatenate(ys), np.concatenate(ps),
             np.concatenate(users), np.concatenate(skills))
-
-
-def within_user_auc_metrics(
-    y: np.ndarray,
-    p: np.ndarray,
-    users: np.ndarray,
-) -> dict:
-    """Return pair-weighted and equal-learner within-user AUC summaries.
-
-    Pair-weighted AUC weights learner u by n_positive[u] * n_negative[u];
-    macro AUC gives each eligible learner equal weight. Learners with only
-    one outcome class are excluded from both and counted only in neither.
-    """
-    import pandas as pd
-
-    y = np.asarray(y).astype(np.int8)
-    p = np.asarray(p, dtype=np.float64)
-    users = np.asarray(users)
-    if not (len(y) == len(p) == len(users)):
-        raise ValueError("y, p, and users must have equal lengths")
-    if len(y) == 0:
-        return {
-            "pair_weighted": float("nan"),
-            "learner_macro": float("nan"),
-            "n_learners": 0,
-            "n_pairs": 0,
-        }
-    if not np.isin(y, [0, 1]).all():
-        raise ValueError("y must contain only binary labels")
-    if not np.isfinite(p).all():
-        raise ValueError("p must contain finite predictions")
-
-    frame = pd.DataFrame({"y": y, "p": p, "u": users})
-    frame["_rank"] = frame.groupby("u", sort=False)["p"].rank(method="average")
-    rows = []
-    for uid, group in frame.groupby("u", sort=False):
-        positives = int((group["y"] == 1).sum())
-        negatives = int((group["y"] == 0).sum())
-        if positives == 0 or negatives == 0:
-            continue
-        rank_sum = float(group.loc[group["y"] == 1, "_rank"].sum())
-        pairs = positives * negatives
-        auc = (rank_sum - positives * (positives + 1) / 2.0) / pairs
-        rows.append((uid, float(auc), pairs))
-
-    if not rows:
-        return {
-            "pair_weighted": float("nan"),
-            "learner_macro": float("nan"),
-            "n_learners": 0,
-            "n_pairs": 0,
-        }
-
-    aucs = np.asarray([row[1] for row in rows], dtype=np.float64)
-    weights = np.asarray([row[2] for row in rows], dtype=np.float64)
-    return {
-        "pair_weighted": float(np.average(aucs, weights=weights)),
-        "learner_macro": float(aucs.mean()),
-        "n_learners": int(len(rows)),
-        "n_pairs": int(weights.sum()),
-    }
 
 
 def within_user_auc(y: np.ndarray, p: np.ndarray, users: np.ndarray) -> tuple[float, int, int]:

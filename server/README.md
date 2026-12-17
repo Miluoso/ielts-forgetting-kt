@@ -57,6 +57,8 @@ python3 -m http.server 8899
 
 - 后端在线：评分会同步进证据总线，数据页 EVIDENCE LEDGER 显示证据数/Token/USD。
 - 后端离线：直接双击 `index.html`，`file://` 下全部功能照常用本地 localStorage + FSRS，账本区显示 `local only`，不白屏、不报错。
+- 使用可选本机 API 时，请通过上面的 `http://localhost:8899` 静态服务器打开页面。后端默认不允许 opaque `Origin: null`（`file://` 与 sandbox 页面共享此来源标识），避免不可信沙盒页面借用本机服务。
+- 仅在完全信任页面且明确理解风险时，才通过 `LEARNING_API_EXTRA_ORIGINS=null` 显式放行 `file://`；CORS 不等同身份认证。
 
 ## Docker（可选）
 

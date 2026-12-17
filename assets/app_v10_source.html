@@ -1431,7 +1431,7 @@ function fsNextS(d,s,r,g){
       h=(g===2?FSRS_W[15]:1),b=(g===4?FSRS_W[16]:1);
   return Math.min(FSRS_S_MAX,Math.max(FSRS_S_MIN,s*(1+td*ts*tr*h*b*Math.exp(FSRS_W[8]))))
 }
-function fsForgetS(d,s,r){return Math.min(FSRS_S_MAX,Math.max(FSRS_S_MIN,Math.min(s,FSRS_W[11]*Math.pow(d,-FSRS_W[12])*(Math.pow(s+1,FSRS_W[13])-1)*Math.exp(FSRS_W[14]*(1-r)))))}
+function fsForgetS(d,s,r){var raw=FSRS_W[11]*Math.pow(d,-FSRS_W[12])*(Math.pow(s+1,FSRS_W[13])-1)*Math.exp(FSRS_W[14]*(1-r)),cap=s*Math.exp(-FSRS_W[17]*FSRS_W[18]);return Math.min(FSRS_S_MAX,Math.max(FSRS_S_MIN,Math.min(cap,raw)))}
 function fsSameDayS(s,g){return Math.min(FSRS_S_MAX,Math.max(FSRS_S_MIN,s*Math.exp(FSRS_W[17]*(g-3+FSRS_W[18]))))}
 /* 评分 g:1..4 → 新的 D/S 与下次间隔（天） */
 function fsNext(st,g,t,ci){

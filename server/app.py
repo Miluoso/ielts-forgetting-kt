@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import Literal
 
 from fastapi import FastAPI, Path, Query
@@ -47,18 +48,24 @@ class ScheduleIn(APIModel):
 
 
 app = FastAPI(title="雅思遗忘体检 · 多Agent后端", version="0.2.0")
-# The backend is intended for local use. These origins support file:// and the
-# project's documented local/Pages front ends; CORS is not authentication.
+# CORS is a browser boundary, not authentication. Opaque "null" origins
+# (file:// and sandboxed documents) are excluded by default because they do
+# not identify a trustworthy page. Add one only for a deliberate local setup.
+_DEFAULT_ALLOWED_ORIGINS = {
+    "http://localhost:8765",
+    "http://127.0.0.1:8765",
+    "http://localhost:8899",
+    "http://127.0.0.1:8899",
+    "https://miluoso.github.io",
+}
+_EXTRA_ALLOWED_ORIGINS = {
+    origin.strip()
+    for origin in os.environ.get("LEARNING_API_EXTRA_ORIGINS", "").split(",")
+    if origin.strip()
+}
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:8765",
-        "http://127.0.0.1:8765",
-        "http://localhost:8899",
-        "http://127.0.0.1:8899",
-        "https://miluoso.github.io",
-        "null",
-    ],
+    allow_origins=sorted(_DEFAULT_ALLOWED_ORIGINS | _EXTRA_ALLOWED_ORIGINS),
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
     allow_credentials=False,

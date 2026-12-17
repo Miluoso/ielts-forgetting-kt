@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from datetime import datetime, timezone
 from typing import Any, Literal
 
@@ -88,11 +89,20 @@ class Event(ContractModel):
         return value
 
     @model_validator(mode="after")
-    def validate_frontend_grade(self) -> "Event":
+    def validate_event_payload(self) -> "Event":
         if self.event_type == "grade" and self.source_agent == "frontend":
             grade = self.payload.get("g")
             if type(grade) is not int or not 0 <= grade <= 3:
                 raise ValueError("frontend grade events require payload.g in 0..3")
+
+        if self.event_type == "cost":
+            tokens = self.payload.get("tokens", 0)
+            usd = self.payload.get("usd", 0.0)
+            if type(tokens) is not int or not 0 <= tokens <= 100_000_000:
+                raise ValueError("cost tokens must be an integer between 0 and 100,000,000")
+            if (isinstance(usd, bool) or not isinstance(usd, (int, float))
+                    or not math.isfinite(float(usd)) or not 0 <= usd <= 1_000_000):
+                raise ValueError("cost usd must be finite and between 0 and 1,000,000")
         return self
 
     @property

@@ -132,31 +132,77 @@ def add_item_target_encoding(
     train: pd.DataFrame,
     test: pd.DataFrame,
     prior_strength: float = 20.0,
+    *,
+    n_splits: int = 5,
+    seed: int = 42,
+    group_col: str = "user_id",
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Add item difficulty priors learned only from the training partition.
+    """Add smoothed item priors with learner-group cross-fitting on train.
 
-    This is appropriate for a learner-disjoint evaluation: item identity may
-    transfer across learners, while a full per-user outcome mean is not a
-    deployable feature for an unseen learner.
+    Each training learner is encoded using item outcomes from other training
+    learners only. This prevents a row's own target (or its learner's other
+    targets) from entering its training feature. The held-out test mapping is
+    fit once on the complete training partition; test labels are never used.
     """
-    required = {"item_id", "outcome"}
+    required = {"item_id", "outcome", group_col}
     if not required.issubset(train.columns) or not required.issubset(test.columns):
-        raise ValueError("train and test must contain item_id and outcome")
+        raise ValueError(
+            f"train and test must contain item_id, outcome, and {group_col}"
+        )
     if train.empty:
         raise ValueError("training partition must not be empty")
+    if isinstance(n_splits, bool) or not isinstance(n_splits, int) or n_splits < 2:
+        raise ValueError("n_splits must be an integer of at least 2")
     if not np.isfinite(prior_strength) or prior_strength < 0:
         raise ValueError("prior_strength must be finite and non-negative")
 
-    global_rate = float(train["outcome"].mean())
-    stats = train.groupby("item_id", sort=False)["outcome"].agg(["mean", "size"])
-    smoothed = (
-        stats["mean"] * stats["size"] + global_rate * prior_strength
-    ) / (stats["size"] + prior_strength)
+    for name, frame in (("train", train), ("test", test)):
+        if frame["item_id"].isna().any() or frame[group_col].isna().any():
+            raise ValueError(f"{name} item_id and {group_col} must not be missing")
+        labels = pd.to_numeric(frame["outcome"], errors="coerce").to_numpy(
+            dtype=np.float64
+        )
+        if not np.isfinite(labels).all() or not np.isin(labels, [0.0, 1.0]).all():
+            raise ValueError(f"{name} outcome must contain only finite binary labels")
 
-    for frame in (train, test):
-        frame["item_rate"] = frame["item_id"].map(smoothed).fillna(global_rate)
+    test_groups = pd.Index(pd.unique(test[group_col]))
+    if train[group_col].isin(test_groups).any():
+        raise ValueError("train/test learner groups overlap; split must be learner-disjoint")
+
+    groups = np.asarray(pd.unique(train[group_col]), dtype=object)
+    if len(groups) < 2:
+        raise ValueError("at least two training learner groups are required")
+    n_folds = min(n_splits, len(groups))
+    rng = np.random.default_rng(seed)
+    rng.shuffle(groups)
+    fold_groups = np.array_split(groups, n_folds)
+
+    def fit_mapping(frame: pd.DataFrame):
+        global_rate = float(frame["outcome"].mean())
+        stats = frame.groupby("item_id", sort=False)["outcome"].agg(["mean", "size"])
+        smoothed = (
+            stats["mean"] * stats["size"] + global_rate * prior_strength
+        ) / (stats["size"] + prior_strength)
+        return global_rate, smoothed
+
+    train_groups = train[group_col]
+    encoded_train = np.empty(len(train), dtype=np.float64)
+    for held_out_groups in fold_groups:
+        held_out = train_groups.isin(held_out_groups).to_numpy()
+        fit_rows = train.loc[~held_out]
+        if fit_rows.empty:
+            raise ValueError("cross-fit fold leaves no training learners for encoding")
+        global_rate, smoothed = fit_mapping(fit_rows)
+        encoded_train[held_out] = (
+            train.loc[held_out, "item_id"].map(smoothed).fillna(global_rate).to_numpy()
+        )
+
+    global_rate, smoothed = fit_mapping(train)
+    train["item_rate"] = encoded_train.astype(np.float32)
+    test["item_rate"] = (
+        test["item_id"].map(smoothed).fillna(global_rate).to_numpy(dtype=np.float32)
+    )
     return train, test
-
 
 def encode_with_unknown(values: pd.Series, mapping: dict) -> np.ndarray:
     """Map known values to learned IDs and reserve len(mapping) as UNK."""

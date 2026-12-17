@@ -196,7 +196,8 @@ def learner_cluster_bootstrap_metrics(
         - positive_by_user[eligible] * (positive_by_user[eligible] + 1.0) / 2.0
     ) / pairs_by_user[eligible]
 
-    clipped = np.clip(p, 1e-7, 1.0 - 1e-7)
+    probability_epsilon = np.finfo(np.float64).eps
+    clipped = np.clip(p, probability_epsilon, 1.0 - probability_epsilon)
     brier_by_user = np.bincount(
         codes, weights=np.square(p - y), minlength=n_users
     )

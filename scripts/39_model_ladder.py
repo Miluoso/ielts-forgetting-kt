@@ -12,7 +12,7 @@
     3  时间窗       24h / 7d / 30d 内的复习次数与成功率
     4  AKT-inspired 单头因果注意力变体（非 canonical AKT）
 
-评估口径：全部用清洗后的二值数据（outcome = p_recall==1），跨学习者切分。
+评估口径：全部用清洗后的二值数据（outcome = 1 iff p_recall >= 0.999），跨学习者切分。
 HLR 走的是 p_recall 连续值口径，结果在 38 号脚本，不并入这张表。
 """
 

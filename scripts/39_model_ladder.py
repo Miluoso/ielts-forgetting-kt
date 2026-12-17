@@ -36,7 +36,11 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 
 from akt_model import TEST, TRAIN, load_split
-from metrics import learner_cluster_bootstrap_metrics, within_user_auc_metrics
+from metrics import (
+    learner_cluster_bootstrap_metrics,
+    paired_learner_cluster_bootstrap_differences,
+    within_user_auc_metrics,
+  )
 from features import add_item_target_encoding
 from research_protocol import (
     file_manifest, git_revision, stable_id_manifest, validate_akt_artifact,
@@ -107,8 +111,15 @@ def prep(tr: pd.DataFrame, te: pd.DataFrame, use_window: bool, use_id: bool):
     cols = [c for c in cols if c in tr.columns]
     tr = tr.dropna(subset=["hist_rate"])
     te = te.dropna(subset=["hist_rate"])
-    return (tr[cols].to_numpy(np.float32), tr["outcome"].to_numpy(),
-            te[cols].to_numpy(np.float32), te["outcome"].to_numpy(), cols)
+    test_row_ids = te.index.to_numpy(copy=True)
+    return (
+        tr[cols].to_numpy(np.float32),
+        tr["outcome"].to_numpy(),
+        te[cols].to_numpy(np.float32),
+        te["outcome"].to_numpy(),
+        cols,
+        test_row_ids,
+    )
 
 
 def evaluate(y: np.ndarray, p: np.ndarray, uid: np.ndarray) -> dict:
@@ -165,36 +176,82 @@ def main() -> None:
 
     # ---- 层 1：逻辑回归
     print("[3/5] 层 1 逻辑回归（间隔 + 上次结果）...")
-    Xtr, ytr, Xte, yte, cols = prep(tr, te, use_window=False, use_id=False)
+    Xtr, ytr, Xte, yte, cols, test_rows1 = prep(tr, te, use_window=False, use_id=False)
+    test_users1 = te.loc[test_rows1, "user_id"].to_numpy()
     lr1 = LogisticRegression(max_iter=1000, C=1.0).fit(Xtr, ytr)
     p1 = lr1.predict_proba(Xte)[:, 1]
-    results["L1_logistic"] = {**evaluate(yte, p1, te["user_id"].to_numpy()), "features": cols}
+    results["L1_logistic"] = {**evaluate(yte, p1, test_users1), "features": cols}
     print(f"    AUC {results['L1_logistic']['auc']:.4f}  "
           f"学习者内 {results['L1_logistic']['within_user_auc']:.4f}")
 
     # ---- 层 2：题目身份 + 近期性
     print("[4/5] 层 2 题目身份 + 近期性 ...")
-    Xtr2, ytr2, Xte2, yte2, cols2 = prep(tr, te, use_window=False, use_id=True)
+    Xtr2, ytr2, Xte2, yte2, cols2, test_rows2 = prep(tr, te, use_window=False, use_id=True)
+    test_users2 = te.loc[test_rows2, "user_id"].to_numpy()
     gb2 = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.08,
                                          max_depth=6, random_state=SEED)
     gb2.fit(Xtr2, ytr2)
     p2 = gb2.predict_proba(Xte2)[:, 1]
-    results["L2_item_id"] = {**evaluate(yte2, p2, te["user_id"].to_numpy()), "features": cols2}
+    results["L2_item_id"] = {**evaluate(yte2, p2, test_users2), "features": cols2}
     print(f"    AUC {results['L2_item_id']['auc']:.4f}  "
           f"学习者内 {results['L2_item_id']['within_user_auc']:.4f}")
 
     # ---- 层 3：加时间窗
     print("[5/5] 层 3 时间窗（24h/7d/30d）...")
-    Xtr3, ytr3, Xte3, yte3, cols3 = prep(tr, te, use_window=True, use_id=True)
+    Xtr3, ytr3, Xte3, yte3, cols3, test_rows3 = prep(tr, te, use_window=True, use_id=True)
+    test_users3 = te.loc[test_rows3, "user_id"].to_numpy()
     gb3 = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.08,
                                          max_depth=6, random_state=SEED)
     gb3.fit(Xtr3, ytr3)
     p3 = gb3.predict_proba(Xte3)[:, 1]
-    results["L3_time_window"] = {**evaluate(yte3, p3, te["user_id"].to_numpy()), "features": cols3}
+    results["L3_time_window"] = {**evaluate(yte3, p3, test_users3), "features": cols3}
     print(f"    AUC {results['L3_time_window']['auc']:.4f}  "
           f"学习者内 {results['L3_time_window']['within_user_auc']:.4f}")
     print(f"    时间窗带来的增量：AUC {results['L3_time_window']['auc'] - results['L2_item_id']['auc']:+.4f}"
           f"  学习者内 {results['L3_time_window']['within_user_auc'] - results['L2_item_id']['within_user_auc']:+.4f}")
+
+    # Paired contrasts are valid only when all model predictions refer to the
+    # exact same held-out events in the same order.
+    if not (
+        np.array_equal(test_rows1, test_rows2)
+        and np.array_equal(test_rows2, test_rows3)
+        and np.array_equal(yte, yte2)
+        and np.array_equal(yte2, yte3)
+        and np.array_equal(test_users1, test_users2)
+        and np.array_equal(test_users2, test_users3)
+    ):
+        raise ValueError(
+            "L1/L2/L3 paired comparison requires identical test event rows, "
+            "labels, and learner IDs"
+        )
+
+    comparison_diagnostics = {
+        "L2_vs_L1": paired_learner_cluster_bootstrap_differences(
+            yte, p1, p2, test_users1,
+            reference_row_ids=test_rows1,
+            candidate_row_ids=test_rows2,
+            n_resamples=INFERENCE_RESAMPLES,
+            seed=SEED + 101,
+            confidence_level=0.95,
+            ece_bins=10,
+        ),
+        "L3_vs_L2": paired_learner_cluster_bootstrap_differences(
+            yte2, p2, p3, test_users2,
+            reference_row_ids=test_rows2,
+            candidate_row_ids=test_rows3,
+            n_resamples=INFERENCE_RESAMPLES,
+            seed=SEED + 101,
+            confidence_level=0.95,
+            ece_bins=10,
+        ),
+    }
+    delta = comparison_diagnostics["L3_vs_L2"]
+    macro_ci = delta["confidence_intervals"]["within_user_auc_learner_macro"]
+    print(
+        "    L3−L2 paired learner-macro AUC delta "
+        f"{delta['point_difference']['within_user_auc_learner_macro']:+.4f} "
+        f"(95% CI {macro_ci['lower']:+.4f} to {macro_ci['upper']:+.4f})"
+    )
 
     # ---- 层 4：仅接纳明确标注为新协议产出的 AKT-inspired artifact
     akt_path = AKT_RESULT
@@ -233,6 +290,7 @@ def main() -> None:
     out = {
         "positive_rate": round(base_rate, 4),
         "ladder": results,
+        "comparisons": comparison_diagnostics,
         "reproducibility": {
             "schema_version": 1,
             "git_revision": git_revision(ROOT),
@@ -279,6 +337,13 @@ def main() -> None:
             "inference": {
                 "bootstrap_seed": SEED,
                 "bootstrap_resamples": INFERENCE_RESAMPLES,
+                "paired_model_comparisons": {
+                    "method": "paired_percentile_cluster_bootstrap",
+                    "unit": "user_id",
+                    "resamples": INFERENCE_RESAMPLES,
+                    "seed": SEED + 101,
+                    "contrasts": ["L2_vs_L1", "L3_vs_L2"],
+                },
                 "confidence_level": 0.95,
                 "ece_bins": 10,
             },

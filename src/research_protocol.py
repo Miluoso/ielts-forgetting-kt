@@ -56,6 +56,93 @@ def file_manifest(path: str | Path, root: str | Path) -> dict[str, Any]:
     }
 
 
+def verify_download_manifest(
+    raw_csv_path: str | Path,
+    manifest_path: str | Path,
+    root: str | Path,
+    *,
+    expected_persistent_id: str = "doi:10.7910/DVN/N8XJME",
+) -> dict[str, Any]:
+    """Verify the downloaded raw CSV against its canonical Dataverse manifest."""
+    raw_path = Path(raw_csv_path)
+    provenance_path = Path(manifest_path)
+    if not raw_path.is_file() or not provenance_path.is_file():
+        raise FileNotFoundError(
+            "canonical raw CSV or Dataverse provenance manifest is missing; "
+            "run scripts/00_download.py and review the dataset Terms first"
+        )
+    try:
+        payload = json.loads(provenance_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"download manifest is unreadable: {exc}") from exc
+    if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+        raise ValueError("unsupported Duolingo download manifest schema")
+    source = payload.get("source")
+    terms = payload.get("terms_review")
+    download = payload.get("download")
+    preprocessing_input = payload.get("preprocessing_input")
+    if not isinstance(source, dict) or source.get("persistent_id") != expected_persistent_id:
+        raise ValueError("raw data provenance does not point to the canonical Duolingo DOI")
+    if not isinstance(terms, dict) or terms.get("user_confirmed_review_before_download") is not True:
+        raise ValueError("dataset-specific Terms review confirmation is missing")
+    if not isinstance(download, dict) or not isinstance(preprocessing_input, dict):
+        raise ValueError("download or preprocessing provenance details are missing")
+
+    source_checksum = source.get("source_file_checksum")
+    if not isinstance(source_checksum, dict):
+        raise ValueError("source checksum metadata is missing")
+    if (
+        str(source_checksum.get("algorithm", "")).lower()
+        != str(download.get("source_checksum_algorithm", "")).lower()
+        or str(source_checksum.get("value", "")).lower()
+        != str(download.get("source_checksum_actual", "")).lower()
+    ):
+        raise ValueError("downloaded file checksum does not match the Dataverse record")
+
+    raw_manifest = file_manifest(raw_path, root)
+    if preprocessing_input.get("file_name") != raw_path.name:
+        raise ValueError("manifest preprocessing filename does not match the raw CSV")
+    if preprocessing_input.get("sha256") != raw_manifest["sha256"]:
+        raise ValueError("raw CSV SHA-256 does not match the Dataverse download manifest")
+    if preprocessing_input.get("size_bytes") != raw_manifest["size_bytes"]:
+        raise ValueError("raw CSV byte size does not match the Dataverse download manifest")
+
+    manifest_file = file_manifest(provenance_path, root)
+    return {
+        "verified": True,
+        "persistent_id": expected_persistent_id,
+        "version_number": source.get("version_number"),
+        "raw_file": raw_manifest,
+        "download_manifest": manifest_file,
+    }
+
+
+def verify_preprocessed_source(
+    summary_path: str | Path,
+    verified_source: dict[str, Any],
+) -> dict[str, Any]:
+    """Require the processed data summary to originate from the same raw file."""
+    summary_file = Path(summary_path)
+    if not summary_file.is_file():
+        raise FileNotFoundError(f"preprocessing summary is missing: {summary_file}")
+    try:
+        summary = json.loads(summary_file.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"preprocessing summary is unreadable: {exc}") from exc
+    recorded = summary.get("source_provenance") if isinstance(summary, dict) else None
+    if not isinstance(recorded, dict) or recorded.get("verified") is not True:
+        raise ValueError("processed data has no verified canonical source provenance")
+    comparisons = (
+        ("persistent_id", verified_source.get("persistent_id")),
+        ("raw_file_sha256", (verified_source.get("raw_file") or {}).get("sha256")),
+        ("download_manifest_sha256", (verified_source.get("download_manifest") or {}).get("sha256")),
+    )
+    for key, expected in comparisons:
+        if recorded.get(key) != expected:
+            raise ValueError(f"processed data source provenance mismatch: {key}")
+    return recorded
+
+
 def stable_id_manifest(values: Iterable[Any]) -> dict[str, Any]:
     """Hash unique typed IDs in a stable order; never return the IDs themselves."""
     canonical = sorted({_canonical_identifier(value) for value in values})

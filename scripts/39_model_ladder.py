@@ -227,7 +227,9 @@ def main() -> None:
                 "item_target_encoding": {"method": "user_group_k_fold_cross_fit", "n_splits": 5, "seed": SEED},
                 "logistic_regression": {"max_iter": 1000, "C": 1.0},
                 "hist_gradient_boosting": {"max_iter": 300, "learning_rate": 0.08, "max_depth": 6, "random_state": SEED},
+                "test_evaluations_per_model": 1,
                 "test_evaluation_scope": "all rows after feature availability filtering",
+                "hyperparameters_prespecified": True,
             },
             "data_manifest": {
                 "train": file_manifest(TRAIN, ROOT),

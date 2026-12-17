@@ -35,7 +35,8 @@ from sklearn.metrics import roc_auc_score
 
 from akt_model import (
     AKT, GAP_EDGES, TEST, TRAIN, attach_hist_rate, attach_skill,
-    build_skill_map, load_split, make_batch, predict, to_sequences, within_user_auc,
+    build_skill_map, load_split, make_batch, make_target_mask, predict,
+    split_users_for_validation, to_sequences, within_user_auc,
 )
 
 OUT_MODEL_DIR = ROOT / "models"
@@ -59,42 +60,62 @@ def main() -> None:
     ap.add_argument("--use-cat", action="store_true",
                     help="在技能嵌入上叠加语法类型嵌入（检验「冠词错与句式错的遗忘曲线是否不同」）")
     ap.add_argument("--tag", type=str, default="item_hist")
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--validation-fraction", type=float, default=0.15)
     args = ap.parse_args()
 
-    torch.manual_seed(42)
-    np.random.seed(42)
+    torch.manual_seed(args.seed)
+    np.random.seed(args.seed)
     device = torch.device("cpu")
 
-    print("[1/4] 载入并构造 skill ...")
-    tr = load_split(TRAIN)
+    print("[1/4] 从训练用户中划分独立验证组 ...")
+    train_all = load_split(TRAIN)
     te = load_split(TEST)
+    tr, va = split_users_for_validation(
+        train_all, validation_fraction=args.validation_fraction, seed=args.seed
+    )
+    train_users = set(tr["user_id"].unique())
+    validation_users = set(va["user_id"].unique())
+    test_users = set(te["user_id"].unique())
+    if train_users & validation_users or train_users & test_users or validation_users & test_users:
+        raise RuntimeError("user-level train/validation/test partitions overlap")
+
     smap, n_skills = build_skill_map(tr, args.skill_mode)
     freq = tr["item_id"].value_counts()
     tr = attach_skill(tr, freq, smap, args.skill_mode)
+    va = attach_skill(va, freq, smap, args.skill_mode)
     te = attach_skill(te, freq, smap, args.skill_mode)
     n_gap, n_hist = len(GAP_EDGES), 6
     cats = sorted(tr["category"].astype(str).unique())
     cmap = {c: i for i, c in enumerate(cats)}
     if args.use_cat:
         tr["cat_id"] = tr["category"].astype(str).map(cmap).fillna(len(cats)).astype(np.int64)
+        va["cat_id"] = va["category"].astype(str).map(cmap).fillna(len(cats)).astype(np.int64)
         te["cat_id"] = te["category"].astype(str).map(cmap).fillna(len(cats)).astype(np.int64)
     n_cat = len(cats)
     if args.use_hist:
         tr = attach_hist_rate(tr)
+        va = attach_hist_rate(va)
         te = attach_hist_rate(te)
+    print(f"    fit users={len(train_users):,} · validation users={len(validation_users):,} · "
+          f"untouched test users={len(test_users):,}")
     print(f"    skill 数 {n_skills}（{args.skill_mode}），语法类型 {len(cats)} 种，"
           f"注入间隔={not args.no_gap}，注入技能历史={args.use_hist}，注入类型={args.use_cat}")
 
     print("[2/4] 切序列 ...")
     tr_seqs = to_sequences(tr, args.max_len, args.stride, args.min_len)
+    va_seqs = to_sequences(va, args.max_len, args.stride, args.min_len)
     te_seqs = to_sequences(te, args.max_len, args.stride, args.min_len)
+    if not tr_seqs or not va_seqs or not te_seqs:
+        raise RuntimeError(
+            f"empty sequence partition: train={len(tr_seqs)}, "
+            f"validation={len(va_seqs)}, test={len(te_seqs)}"
+        )
     if len(tr_seqs) > args.max_train_seqs:
-        rng = np.random.default_rng(42)
+        rng = np.random.default_rng(args.seed)
         tr_seqs = [tr_seqs[i] for i in rng.choice(len(tr_seqs), args.max_train_seqs, replace=False)]
-    if len(te_seqs) > 12000:
-        rng = np.random.default_rng(7)
-        te_seqs = [te_seqs[i] for i in rng.choice(len(te_seqs), 12000, replace=False)]
-    print(f"    训练序列 {len(tr_seqs):,} / 验证序列 {len(te_seqs):,}")
+    print(f"    训练序列 {len(tr_seqs):,} / 验证序列 {len(va_seqs):,} / "
+          f"独立测试序列 {len(te_seqs):,}")
 
     model = AKT(n_skills, n_gap, n_hist=n_hist, d=args.d,
                 use_gap=not args.no_gap, use_hist=args.use_hist,
@@ -117,8 +138,9 @@ def main() -> None:
             skill, prev, gap, hist, cat, correct, mask = make_batch(b, n_skills, n_gap,
                                                                    device, n_hist)
             logits = model(skill, prev, gap, hist, cat if args.use_cat else None)
-            m = mask.clone()
-            m[:, 0] = False
+            m = make_target_mask(b, mask)
+            if not bool(m.any()):
+                continue
             loss = (lossf(logits, correct.float()) * m).sum() / m.sum()
             opt.zero_grad()
             loss.backward()
@@ -126,21 +148,37 @@ def main() -> None:
             opt.step()
             tot += float(loss) * int(m.sum())
             cnt += int(m.sum())
-        y, p, users, skills = predict(model, te_seqs, n_skills, n_gap, device, n_hist=n_hist)
+        y, p, users, _ = predict(model, va_seqs, n_skills, n_gap, device, n_hist=n_hist)
+        if len(y) == 0 or len(np.unique(y)) < 2:
+            raise RuntimeError("validation predictions must contain both outcome classes")
         auc = float(roc_auc_score(y, p))
         wauc, n_u, n_pair = within_user_auc(y, p, users)
-        history.append({"epoch": ep, "train_loss": round(tot / cnt, 5),
+        if not np.isfinite(wauc):
+            raise RuntimeError("validation split has no users with both outcome classes")
+        history.append({"epoch": ep, "train_loss": round(tot / max(cnt, 1), 5),
                         "val_auc": round(auc, 4), "val_within_user_auc": round(wauc, 4)})
-        print(f"    ep{ep:2d}  loss={tot/cnt:.4f}  AUC={auc:.4f}  学习者内AUC={wauc:.4f}  "
-              f"({time.time()-t0:.0f}s)")
-        if auc > best["auc"]:
+        print(f"    ep{ep:2d}  loss={tot/max(cnt,1):.4f}  val AUC={auc:.4f}  "
+              f"val 学习者内AUC={wauc:.4f}  ({time.time()-t0:.0f}s)")
+        if wauc > best["within_user_auc"]:
             best = {"auc": auc, "epoch": ep, "within_user_auc": wauc,
                     "n_users_eval": n_u, "n_pairs": n_pair}
-            OUT_MODEL_DIR.mkdir(parents=True, exist_ok=True)
-            torch.save(model.state_dict(), OUT_MODEL_DIR / f"akt_duolingo_{args.tag}.pt")
+            best_state = {
+                name: tensor.detach().cpu().clone()
+                for name, tensor in model.state_dict().items()
+            }
 
-    print("[4/4] 汇总 ...")
+    if best["epoch"] < 0:
+        raise RuntimeError("no valid validation checkpoint was selected")
+    model.load_state_dict(best_state)
+    OUT_MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    torch.save(best_state, OUT_MODEL_DIR / f"akt_duolingo_{args.tag}.pt")
+
+    print("[4/4] 使用最佳验证检查点，对独立测试集评估一次 ...")
     y, p, users, skills = predict(model, te_seqs, n_skills, n_gap, device, n_hist=n_hist)
+    if len(y) == 0 or len(np.unique(y)) < 2:
+        raise RuntimeError("test predictions must contain both outcome classes")
+    test_auc = float(roc_auc_score(y, p))
+    test_wauc, test_n_users, test_n_pairs = within_user_auc(y, p, users)
     inv = {v: k for k, v in smap.items()}
     by_skill = []
     for sid in np.unique(skills):
@@ -163,13 +201,32 @@ def main() -> None:
         "n_skills": n_skills,
         "n_gap_buckets": n_gap + 1,
         "params": n_param,
+        "split": {
+            "seed": args.seed,
+            "validation_fraction": args.validation_fraction,
+            "fit_users": len(train_users),
+            "validation_users": len(validation_users),
+            "test_users": len(test_users),
+            "user_sets_disjoint": True,
+        },
         "train_sequences": len(tr_seqs),
-        "val_sequences": len(te_seqs),
+        "val_sequences": len(va_seqs),
+        "test_sequences": len(te_seqs),
         "max_len": args.max_len,
-        "best": {k: (round(v, 4) if isinstance(v, float) else v) for k, v in best.items()},
+        "best": {
+            "selection_metric": "validation_within_user_auc",
+            **{k: (round(v, 4) if isinstance(v, float) else v) for k, v in best.items()},
+        },
+        "test": {
+            "auc": round(test_auc, 4),
+            "within_user_auc": round(test_wauc, 4),
+            "n_users_eval": test_n_users,
+            "n_pairs": test_n_pairs,
+            "n_events": int(len(y)),
+        },
         "history": history,
         "by_skill": by_skill[:12],
-        "note": "学习者内 AUC 是关键指标；静态特征模型上它是 0.5148",
+        "note": "Checkpoint selected on user-disjoint validation only; the held-out test partition is evaluated once. These are event-prediction metrics, not evidence of improved real-world retention.",
     }
     tag_out = ROOT / "results" / f"akt_duolingo_{args.tag}.json"
     tag_out.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")

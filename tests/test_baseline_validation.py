@@ -273,6 +273,7 @@ class BaselineValidationTests(unittest.TestCase):
         self.assertIn("eligible-learner manifest", reason)
 
         artifact["test"]["eligible_users_manifest"]["count"] = 8
+        artifact["reproducibility"]["evaluation_sampling"]["test"]["available_sequences"] = 4
         artifact["reproducibility"]["evaluation_sampling"]["test"]["evaluated_sequences"] = 4
         valid, reason = validate_akt_artifact(artifact)
         self.assertFalse(valid)
@@ -285,8 +286,19 @@ class BaselineValidationTests(unittest.TestCase):
             "train_users": 80,
             "validation_users": 10,
             "test_users": 10,
-            "best_validation": {"auc": 0.71},
-            "test": {"auc": 0.70},
+            "best_validation": {
+                "auc": 0.71, "n_users_eval": 1,
+                "eligible_users_manifest": {"count": 1, "sha256": "1" * 64},
+            },
+            "test": {
+                "auc": 0.70,
+                "within_user_auc_pair_weighted": 0.60,
+                "within_user_auc_macro": 0.60,
+                "n_users_eval": 1,
+                "n_pairs": 1,
+                "n_predictions": 2,
+                "eligible_users_manifest": {"count": 1, "sha256": "2" * 64},
+            },
         }
         valid, reason = validate_akt_artifact(artifact)
         self.assertFalse(valid)

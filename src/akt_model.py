@@ -25,6 +25,8 @@ import pandas as pd
 import torch
 import torch.nn as nn
 
+from features import encode_with_unknown, sequence_window_slices
+
 TRAIN = ROOT / "data" / "processed" / "train_duolingo.parquet"
 TEST = ROOT / "data" / "processed" / "test_duolingo.parquet"
 TYPOLOGY = ROOT / "results" / "error_typology.csv"
@@ -65,11 +67,11 @@ def build_skill_map(tr: pd.DataFrame, mode: str = "item") -> tuple[dict, int]:
 
 def attach_skill(df: pd.DataFrame, freq: pd.Series, smap: dict, mode: str = "item") -> pd.DataFrame:
     if mode == "item":
-        df["skill_id"] = df["item_id"].map(smap).fillna(0).astype(np.int64)
+        df["skill_id"] = encode_with_unknown(df["item_id"], smap)
         return df
     bucket = pd.cut(df["item_id"].map(freq), bins=FREQ_BINS, labels=FREQ_LABELS).astype(str)
     key = df["category"] + "|" + bucket
-    df["skill_id"] = key.map(smap).fillna(0).astype(np.int64)
+    df["skill_id"] = encode_with_unknown(key, smap)
     return df
 
 
@@ -102,17 +104,12 @@ def to_sequences(df: pd.DataFrame, max_len: int, stride: int, min_len: int) -> l
         histb = g["hist_bucket"].to_numpy(np.int64) if has_hist else np.zeros(len(g), np.int64)
         catb = g["cat_id"].to_numpy(np.int64) if has_cat else np.zeros(len(g), np.int64)
         n = len(g)
-        starts = range(0, max(1, n - 1), stride) if n > max_len else [0]
-        for s in starts:
-            e = min(s + max_len, n)
-            if e - s < min_len:
-                break
+        for s, e, target_start in sequence_window_slices(n, max_len, stride, min_len):
             seqs.append({
                 "skill": skill[s:e], "correct": correct[s:e],
-                "gap": gapb[s:e], "hist": histb[s:e], "cat": catb[s:e], "user": uid,
+                "gap": gapb[s:e], "hist": histb[s:e], "cat": catb[s:e],
+                "user": uid, "target_start": target_start,
             })
-            if e >= n:
-                break
     return seqs
 
 
@@ -136,7 +133,7 @@ class AKT(nn.Module):
         # 而普通因果 mask 只挡住未来，并不保证「越远越低」。这一项才是两者的分界。
         # decay=0 退化为普通点积注意力，用于对照实验。
         self.decay = float(decay)
-        self.skill_emb = nn.Embedding(n_skills + 1, d, padding_idx=n_skills)
+        self.skill_emb = nn.Embedding(n_skills + 2, d, padding_idx=n_skills + 1)
         # 只在需要时创建：use_cat=False 时若也建这个层，会让旧权重加载时缺 key
         if use_cat:
             self.cat_emb = nn.Embedding(n_cat + 1, d, padding_idx=n_cat)
@@ -214,13 +211,15 @@ def make_batch(seqs: list[dict], n_skills: int, n_gap: int, device, n_hist: int 
                n_cat: int = 1):
     L = max(len(s["skill"]) for s in seqs)
     B = len(seqs)
-    skill = torch.full((B, L), n_skills, dtype=torch.long, device=device)
+    # n_skills is a dedicated UNK token; n_skills+1 is PAD.
+    skill = torch.full((B, L), n_skills + 1, dtype=torch.long, device=device)
     correct = torch.zeros((B, L), dtype=torch.long, device=device)
     prev = torch.zeros((B, L), dtype=torch.long, device=device)
     gap = torch.full((B, L), n_gap, dtype=torch.long, device=device)
     hist = torch.zeros((B, L), dtype=torch.long, device=device)
     cat = torch.zeros((B, L), dtype=torch.long, device=device)
     mask = torch.zeros((B, L), dtype=torch.bool, device=device)
+    target_mask = torch.zeros((B, L), dtype=torch.bool, device=device)
     for i, s in enumerate(seqs):
         n = len(s["skill"])
         skill[i, :n] = torch.from_numpy(s["skill"].copy())
@@ -230,7 +229,11 @@ def make_batch(seqs: list[dict], n_skills: int, n_gap: int, device, n_hist: int 
         hist[i, :n] = torch.from_numpy(s["hist"].copy())
         cat[i, :n] = torch.from_numpy(s.get("cat", np.zeros(n, np.int64)).copy())
         mask[i, :n] = True
-    return skill, prev, gap, hist, cat, correct, mask
+        target_start = int(s.get("target_start", 1))
+        if not 1 <= target_start < n:
+            raise ValueError("each sequence must contain at least one target after its context")
+        target_mask[i, target_start:n] = True
+    return skill, prev, gap, hist, cat, correct, mask, target_mask
 
 
 def predict(model, seqs, n_skills, n_gap, device, batch: int = 128, n_hist: int = 6):
@@ -239,10 +242,9 @@ def predict(model, seqs, n_skills, n_gap, device, batch: int = 128, n_hist: int 
     with torch.no_grad():
         for i in range(0, len(seqs), batch):
             b = seqs[i:i + batch]
-            skill, prev, gap, hist, cat, correct, mask = make_batch(b, n_skills, n_gap, device, n_hist)
+            skill, prev, gap, hist, cat, correct, mask, target_mask = make_batch(b, n_skills, n_gap, device, n_hist)
             p = torch.sigmoid(model(skill, prev, gap, hist, cat if model.use_cat else None))
-            m = mask.clone()
-            m[:, 0] = False
+            m = target_mask
             ys.append(correct[m].cpu().numpy())
             ps.append(p[m].cpu().numpy())
             skills.append(skill[m].cpu().numpy())

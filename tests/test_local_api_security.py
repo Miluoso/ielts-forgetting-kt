@@ -63,6 +63,13 @@ class LocalAPICorsTests(unittest.TestCase):
         self.assertEqual(alice_state["reps"], 1)
         self.assertEqual(bob_state["reps"], 1)
 
+    def test_compose_publishes_api_only_on_loopback(self):
+        compose = (Path(__file__).resolve().parents[1] / "compose.yaml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('"127.0.0.1:8765:8765"', compose)
+        self.assertNotIn('"8765:8765"', compose)
+
     def test_local_frontend_origin_is_allowed(self):
         response = self.client.get("/health", headers={"Origin": "http://localhost:8899"})
         self.assertEqual(response.status_code, 200)

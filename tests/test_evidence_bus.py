@@ -11,6 +11,7 @@ from unittest.mock import patch
 from server import evidence_bus as eb
 from server.agents.scheduler import Scheduler
 from server.contracts import Event
+from server.fsrs import s0
 
 
 def make_event(event_type="grade", event_key=None, severity="major", payload=None):
@@ -65,6 +66,20 @@ class EvidenceBusTests(unittest.TestCase):
     def test_user_id_is_validated(self):
         with self.assertRaises(ValueError):
             eb.replay(0, "bad user id")
+
+
+    def test_frontend_category_seed_is_preserved_in_replay(self):
+        event = Event(
+            item_id=0,
+            event_type="grade",
+            source_agent="frontend",
+            payload={"g": 2, "cat_seed": -1.5},
+            ts=int(time.time() * 1000),
+            event_key="u_one:0:category-seed",
+        )
+        eb.emit(event, "u_one")
+        state = eb.replay(0, "u_one")
+        self.assertAlmostEqual(state["s"], s0(3, -1.5), places=12)
 
     def test_additive_migration_preserves_legacy_rows(self):
         legacy_path = Path(self.tmp.name) / "legacy.sqlite3"

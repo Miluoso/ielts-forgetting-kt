@@ -123,12 +123,18 @@ def to_sequences(df: pd.DataFrame, max_len: int, stride: int, min_len: int) -> l
 
 
 class AKT(nn.Module):
-    """单调注意力 + 上下文感知嵌入。
+    """项目自定义的 AKT-inspired 单头因果注意力变体，不是原论文 AKT 复现。
 
-    use_gap  ：上下文里注入「距上次多久」（遗忘曲线入口，实测贡献接近零）
-    use_hist ：上下文里注入「该学习者在该技能上的历史正确率」（关键项）
-    use_cat  ：se技能嵌入上叠加「语法类型嵌入」。用来检验「冠词错与句式错的遗忘曲线是否不同」——
-               加之前模型只知道「这是哪个知识点」，不知道「它属于哪类错」。
+    与 Ghosh et al. (2020) 的主要差异：
+    - 只有一个 question/context attention block，不含双 encoder + knowledge retriever；
+    - 不含 Rasch model-based question/response embedding regularization；
+    - 距离项是固定配置的 -decay*log(1+|i-j|) 加性偏置，不是论文采用的
+      exp(-theta*d(t,tau))*q^T k；也未实现论文中的 context-aware distance；
+    - 单头结构，不是论文的多头实现。
+
+    use_gap  ：在上下文中注入间隔桶
+    use_hist ：注入该学习者对该技能的历史正确率
+    use_cat  ：叠加语法类别嵌入
     """
 
     def __init__(self, n_skills: int, n_gap: int, n_hist: int = 6, d: int = 64,
@@ -138,9 +144,10 @@ class AKT(nn.Module):
         self.use_gap = use_gap
         self.use_hist = use_hist
         self.use_cat = use_cat
-        # 单调衰减系数。AKT 论文的注意力是单调的（越远权重越低），
-        # 而普通因果 mask 只挡住未来，并不保证「越远越低」。这一项才是两者的分界。
-        # decay=0 退化为普通点积注意力，用于对照实验。
+        # 项目变体的 log-distance recency-bias 强度。
+        # 注意：该加性偏置鼓励近邻，但点积相似度仍可形成远处峰值，
+        # 因此不保证注意力权重严格单调，也不是论文 AKT 的指数乘法衰减。
+        # decay=0 时退化为普通因果点积注意力。
         self.decay = float(decay)
         self.skill_emb = nn.Embedding(n_skills + 2, d, padding_idx=n_skills + 1)
         # 只在需要时创建：use_cat=False 时若也建这个层，会让旧权重加载时缺 key
@@ -180,8 +187,8 @@ class AKT(nn.Module):
         k, v = self.k(ctx), self.v(ctx)
         att = torch.matmul(q, k.transpose(1, 2)) / self.scale
 
-        # 单调衰减：位置 i 看位置 j 时叠加 -decay*log(1+|i-j|)，
-        # 让「越远的位置分数越低」成为结构约束，而不是指望模型自己学出来。
+        # 加性对数距离偏置：给远距离键位置扣分；仅为 recency bias，
+        # 并不保证最终 attention weights 随距离严格单调下降。
         if self.decay > 0:
             pos = torch.arange(L, device=skill.device, dtype=torch.float32)
             dist = (pos.view(-1, 1) - pos.view(1, -1)).abs()
@@ -196,11 +203,12 @@ class AKT(nn.Module):
         return self.out(torch.cat([s, h], dim=-1)).squeeze(-1)
 
     def attention_monotonicity(self) -> dict:
-        """量化「注意力是否单调」：同一 query 上，更近的位置权重应高于更远的位置。
+        """Report empirical adjacent-distance order violations for the latest pass.
 
-        返回最近一次前向的违反比例。普通因果注意力没有这个约束，
-        违反比例会很高；加了衰减项后应显著下降。
+        This is a diagnostic statistic, not a proof of a monotonicity constraint:
+        content-based query-key similarity can still create distant attention peaks.
         """
+
         if self.last_attention is None:
             raise RuntimeError("先跑一次 forward")
         a = self.last_attention[0].cpu().numpy()

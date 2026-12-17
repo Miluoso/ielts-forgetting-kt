@@ -38,10 +38,14 @@ for tag, label, family in SHOW:
     if not p.exists():
         continue
     d = json.loads(p.read_text(encoding="utf-8"))
+    metrics = d.get("test")
+    if not metrics:
+        print(f"[skip legacy] {p.name}: no isolated held-out test metrics")
+        continue
     rows.append({
         "label": label,
-        "auc": d["best"]["auc"],
-        "wauc": d["best"]["within_user_auc"],
+        "auc": metrics["auc"],
+        "wauc": metrics["within_user_auc"],
         "family": family,
     })
 

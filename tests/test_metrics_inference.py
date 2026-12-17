@@ -316,6 +316,20 @@ class LearnerClusterBootstrapTests(unittest.TestCase):
                 n_resamples=20,
             )
 
+    def test_paired_cluster_bootstrap_rejects_duplicate_row_ids(self):
+        y = np.tile(np.asarray([0, 1, 0, 1], dtype=np.int8), 2)
+        reference = np.linspace(0.1, 0.9, len(y))
+        candidate = 1.0 - reference
+        users = np.repeat(["a", "b"], 4)
+        duplicate_ids = np.asarray([0, 0, 2, 3, 4, 5, 6, 7])
+        with self.assertRaisesRegex(ValueError, "unique within each model"):
+            paired_learner_cluster_bootstrap_differences(
+                y, reference, candidate, users,
+                reference_row_ids=duplicate_ids,
+                candidate_row_ids=duplicate_ids.copy(),
+                n_resamples=20,
+            )
+
     def test_invalid_inputs_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "probabilities"):
             learner_cluster_bootstrap_metrics(

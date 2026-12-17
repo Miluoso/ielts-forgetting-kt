@@ -363,7 +363,7 @@ pip install -r requirements-ocr.txt
 python tools/ocr_server.py
 ```
 
-仅监听 `127.0.0.1:8080`。测试样本一页中英混排文本，6 行全部识别正确。未安装该组件时网页使用 Tesseract 浏览器端 OCR，中文识别率较低。识别结果进入校对界面逐条确认后才入库，未确认的文本不生成复习卡片。
+仅监听 `127.0.0.1:8080`。默认 CORS 只放行 `http://localhost:8899`、`http://127.0.0.1:8899` 与项目 GitHub Pages；opaque 的 `Origin: null`（`file://` / sandbox）默认拒绝。使用本地 OCR 服务时请通过 `python -m http.server 8899` 打开网页；确有需要时可显式设置 `OCR_ALLOWED_ORIGINS="null,http://localhost:8899,http://127.0.0.1:8899,https://miluoso.github.io"`，但这会允许任何具有 opaque origin 的页面，不建议在浏览不可信网页时开启。测试样本一页中英混排文本，6 行全部识别正确。未安装该组件时网页使用 Tesseract 浏览器端 OCR，中文识别率较低。识别结果进入校对界面逐条确认后才入库，未确认的文本不生成复习卡片。
 
 网页导入同时支持图片与 PDF：PDF 在本地逐页拆图后走同一 OCR 流程，文件不上传。手写内容在浏览器中先做灰度与 Otsu 二值化增强再识别。导入项标注来源（照片或 PDF 页码），便于回溯。
 

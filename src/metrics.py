@@ -105,27 +105,28 @@ def within_user_auc_metrics(y, p, users) -> dict:
 
 
 
-
 def learner_cluster_bootstrap_metrics(
     y,
     p,
     users,
     *,
-    n_resamples: int = 500,
+    n_resamples: int = 1000,
     seed: int = 42,
     confidence_level: float = 0.95,
     ece_bins: int = 10,
 ) -> dict:
-    """Learner-cluster bootstrap CIs for within-user AUC and calibration.
+    """Estimate learner-cluster uncertainty for within-user AUC and calibration.
 
-    Whole learners are resampled with replacement. Per-learner sufficient
-    statistics make each resample O(number of learners), rather than scanning
-    all interaction rows repeatedly. Global AUC and AP are reported as point
-    estimates; their exact cluster-bootstrap intervals are intentionally not
-    approximated by a learner-macro interval.
+    Whole learners are sampled with replacement. Per-learner sufficient
+    statistics make each resample O(n_learners * ece_bins), rather than
+    rescanning every response for every draw.
+
+    Global AUC is reported as a point estimate only: its cross-learner pair
+    structure is not reducible to learner-level scalar sufficient statistics.
+    No global-AUC confidence interval is fabricated by this bootstrap.
     """
     import pandas as pd
-    from sklearn.metrics import average_precision_score, roc_auc_score
+    from sklearn.metrics import roc_auc_score
 
     y_raw = np.asarray(y)
     p = np.asarray(p, dtype=np.float64)
@@ -157,15 +158,13 @@ def learner_cluster_bootstrap_metrics(
         raise ValueError("ece_bins must be an integer of at least 2")
     if not np.isfinite(confidence_level) or not 0 < confidence_level < 1:
         raise ValueError("confidence_level must be finite and between 0 and 1")
-    if len(np.unique(y_raw)) < 2:
-        raise ValueError("global AUC requires both outcome classes")
 
     y = y_raw.astype(np.int8)
-    codes_raw, unique_users = pd.factorize(users, sort=False)
+    codes, unique_users = pd.factorize(users, sort=False)
     if len(unique_users) < 2:
         raise ValueError("learner-cluster bootstrap requires at least two learners")
 
-    # Canonical cluster order makes seeded draws invariant to row order.
+    # Canonicalize cluster order so row order does not change seeded draws.
     canonical_order = sorted(
         range(len(unique_users)),
         key=lambda i: (type(unique_users[i]).__name__, repr(unique_users[i])),
@@ -173,97 +172,52 @@ def learner_cluster_bootstrap_metrics(
     remap = np.empty(len(canonical_order), dtype=np.int64)
     for new_index, old_index in enumerate(canonical_order):
         remap[old_index] = new_index
-    codes = remap[codes_raw]
+    codes = remap[codes]
     n_users = len(unique_users)
 
-    row_counts = np.bincount(codes, minlength=n_users).astype(np.float64)
-    positive_counts = np.bincount(
-        codes, weights=y, minlength=n_users
-    ).astype(np.float64)
-    negative_counts = row_counts - positive_counts
-    pair_counts = positive_counts * negative_counts
-    eligible = pair_counts > 0
+    positive_by_user = np.bincount(codes, weights=y, minlength=n_users)
+    row_count_by_user = np.bincount(codes, minlength=n_users)
+    negative_by_user = row_count_by_user - positive_by_user
+    pairs_by_user = positive_by_user * negative_by_user
+    eligible = pairs_by_user > 0
 
-    # Calculate one AUC per eligible learner. This is the sufficient statistic
-    # for both learner-macro and pair-weighted AUC under cluster resampling.
-    frame = pd.DataFrame({"user": codes, "y": y, "p": p})
-    frame["_rank"] = frame.groupby("user", sort=False)["p"].rank(method="average")
+    rank_frame = pd.DataFrame({"y": y, "p": p, "user": codes})
+    rank_frame["rank"] = rank_frame.groupby("user", sort=False)["p"].rank(
+        method="average"
+    )
     positive_rank_sum = np.bincount(
         codes,
-        weights=frame["_rank"].to_numpy(dtype=np.float64) * y,
+        weights=rank_frame["rank"].to_numpy(dtype=np.float64) * y,
         minlength=n_users,
     )
     user_auc = np.full(n_users, np.nan, dtype=np.float64)
     user_auc[eligible] = (
         positive_rank_sum[eligible]
-        - positive_counts[eligible] * (positive_counts[eligible] + 1.0) / 2.0
-    ) / pair_counts[eligible]
+        - positive_by_user[eligible] * (positive_by_user[eligible] + 1.0) / 2.0
+    ) / pairs_by_user[eligible]
 
-    clipped = np.clip(p, 1e-7, 1.0 - 1e-7)
-    brier_rows = np.square(p - y)
-    log_loss_rows = -(
-        y * np.log(clipped) + (1 - y) * np.log1p(-clipped)
-    )
-    bin_ids = np.minimum((p * ece_bins).astype(np.int64), ece_bins - 1)
-
+    probability_epsilon = np.finfo(np.float64).eps
+    clipped = np.clip(p, probability_epsilon, 1.0 - probability_epsilon)
     brier_by_user = np.bincount(
-        codes, weights=brier_rows, minlength=n_users
+        codes, weights=np.square(p - y), minlength=n_users
     )
     log_loss_by_user = np.bincount(
-        codes, weights=log_loss_rows, minlength=n_users
+        codes,
+        weights=-(y * np.log(clipped) + (1 - y) * np.log1p(-clipped)),
+        minlength=n_users,
     )
-    flattened_bins = codes * ece_bins + bin_ids
-    bin_counts = np.bincount(
-        flattened_bins, minlength=n_users * ece_bins
-    ).reshape(n_users, ece_bins).astype(np.float64)
+
+    bin_ids = np.minimum((p * ece_bins).astype(np.int64), ece_bins - 1)
+    flat_bins = codes * ece_bins + bin_ids
+    bin_count = np.bincount(
+        flat_bins, minlength=n_users * ece_bins
+    ).reshape(n_users, ece_bins)
     bin_positive = np.bincount(
-        flattened_bins, weights=y, minlength=n_users * ece_bins
+        flat_bins, weights=y, minlength=n_users * ece_bins
     ).reshape(n_users, ece_bins)
     bin_probability = np.bincount(
-        flattened_bins, weights=p, minlength=n_users * ece_bins
+        flat_bins, weights=p, minlength=n_users * ece_bins
     ).reshape(n_users, ece_bins)
-
-    def summarize(multiplicities: np.ndarray) -> dict:
-        row_weight = float(np.dot(multiplicities, row_counts))
-        if row_weight <= 0:
-            return {}
-
-        learner_weights = multiplicities[eligible]
-        eligible_weight = float(learner_weights.sum())
-        if eligible_weight > 0:
-            macro_auc = float(
-                np.dot(learner_weights, user_auc[eligible]) / eligible_weight
-            )
-            pair_weights = learner_weights * pair_counts[eligible]
-            pair_weight_total = float(pair_weights.sum())
-            pair_auc = (
-                float(np.dot(pair_weights, user_auc[eligible]) / pair_weight_total)
-                if pair_weight_total > 0 else None
-            )
-        else:
-            macro_auc = None
-            pair_auc = None
-
-        weighted_bins = np.sum(bin_counts * multiplicities[:, None], axis=0)
-        positive_bins = np.sum(bin_positive * multiplicities[:, None], axis=0)
-        probability_bins = np.sum(bin_probability * multiplicities[:, None], axis=0)
-        nonempty = weighted_bins > 0
-        ece = float(
-            np.sum(
-                (weighted_bins[nonempty] / row_weight)
-                * np.abs(
-                    positive_bins[nonempty] / weighted_bins[nonempty]
-                    - probability_bins[nonempty] / weighted_bins[nonempty]
-                )
-            )
-        )
-        return {
-            "within_user_auc_pair_weighted": pair_auc,
-            "within_user_auc_learner_macro": macro_auc,
-            "brier": float(np.dot(multiplicities, brier_by_user) / row_weight),
-            "log_loss": float(np.dot(multiplicities, log_loss_by_user) / row_weight),
-            "ece_equal_width": ece,
-        }
 
     metric_names = (
         "within_user_auc_pair_weighted",
@@ -272,60 +226,405 @@ def learner_cluster_bootstrap_metrics(
         "log_loss",
         "ece_equal_width",
     )
-    unit_weights = np.ones(n_users, dtype=np.float64)
-    point_cluster_metrics = summarize(unit_weights)
-    point = {
-        "global_auc": float(roc_auc_score(y, p)),
-        "global_average_precision": float(average_precision_score(y, p)),
-        **point_cluster_metrics,
-    }
+
+    def summarize(cluster_counts: np.ndarray) -> dict:
+        row_weights = float(np.dot(cluster_counts, row_count_by_user))
+        if row_weights <= 0:
+            return {name: None for name in metric_names}
+
+        eligible_counts = cluster_counts[eligible].astype(np.float64)
+        eligible_total = float(eligible_counts.sum())
+        if eligible_total > 0:
+            learner_macro = float(
+                np.dot(user_auc[eligible], eligible_counts) / eligible_total
+            )
+        else:
+            learner_macro = None
+
+        pair_weights = pairs_by_user[eligible] * eligible_counts
+        pair_total = float(pair_weights.sum())
+        if pair_total > 0:
+            pair_weighted = float(
+                np.dot(user_auc[eligible], pair_weights) / pair_total
+            )
+        else:
+            pair_weighted = None
+
+        brier = float(np.dot(cluster_counts, brier_by_user) / row_weights)
+        log_loss_value = float(
+            np.dot(cluster_counts, log_loss_by_user) / row_weights
+        )
+
+        bin_weights = np.asarray(cluster_counts @ bin_count, dtype=np.float64)
+        bin_positive_totals = np.asarray(
+            cluster_counts @ bin_positive, dtype=np.float64
+        )
+        bin_probability_totals = np.asarray(
+            cluster_counts @ bin_probability, dtype=np.float64
+        )
+        nonempty = bin_weights > 0
+        ece = float(
+            np.sum(
+                (bin_weights[nonempty] / row_weights)
+                * np.abs(
+                    bin_positive_totals[nonempty] / bin_weights[nonempty]
+                    - bin_probability_totals[nonempty] / bin_weights[nonempty]
+                )
+            )
+        )
+        return {
+            "within_user_auc_pair_weighted": pair_weighted,
+            "within_user_auc_learner_macro": learner_macro,
+            "brier": brier,
+            "log_loss": log_loss_value,
+            "ece_equal_width": ece,
+        }
+
+    point = summarize(np.ones(n_users, dtype=np.int64))
+    point["global_auc"] = (
+        float(roc_auc_score(y, p)) if len(np.unique(y)) == 2 else None
+    )
+
+    calibration_bins = []
+    for bin_index in range(ece_bins):
+        count = int(bin_count[:, bin_index].sum())
+        calibration_bins.append({
+            "bin": bin_index,
+            "n": count,
+            "mean_probability": (
+                float(bin_probability[:, bin_index].sum() / count)
+                if count else None
+            ),
+            "observed_rate": (
+                float(bin_positive[:, bin_index].sum() / count)
+                if count else None
+            ),
+        })
 
     rng = np.random.default_rng(int(seed))
     distributions = {name: [] for name in metric_names}
     for _ in range(int(n_resamples)):
-        sampled = rng.integers(0, n_users, size=n_users)
-        multiplicities = np.bincount(sampled, minlength=n_users).astype(np.float64)
-        result = summarize(multiplicities)
+        sampled_users = rng.integers(0, n_users, size=n_users)
+        multiplicities = np.bincount(sampled_users, minlength=n_users)
+        sample_metrics = summarize(multiplicities)
         for name in metric_names:
-            value = result.get(name)
+            value = sample_metrics[name]
             if value is not None and np.isfinite(value):
                 distributions[name].append(float(value))
 
-    alpha = (1.0 - float(confidence_level)) / 2.0
+    tail_probability = (1.0 - float(confidence_level)) / 2.0
     intervals = {}
     for name in metric_names:
         values = np.asarray(distributions[name], dtype=np.float64)
-        if values.size:
-            lower, upper = np.quantile(values, [alpha, 1.0 - alpha])
+        if len(values):
+            lower, upper = np.quantile(
+                values, [tail_probability, 1.0 - tail_probability]
+            )
             intervals[name] = {
                 "lower": float(lower),
                 "upper": float(upper),
-                "valid_resamples": int(values.size),
-                "attempted_resamples": int(n_resamples),
+                "valid_resamples": int(len(values)),
             }
         else:
             intervals[name] = {
                 "lower": None,
                 "upper": None,
                 "valid_resamples": 0,
-                "attempted_resamples": int(n_resamples),
             }
 
     return {
         "bootstrap": {
             "unit": "user_id",
+            "method": "percentile_cluster_bootstrap",
             "resamples": int(n_resamples),
             "seed": int(seed),
             "confidence_level": float(confidence_level),
             "ece_bins": int(ece_bins),
             "ece_bin_strategy": "equal_width",
-            "ci_method": "percentile_cluster_bootstrap",
-            "global_auc_ci": "not_computed",
-            "global_average_precision_ci": "not_computed",
+            "global_auc_ci": "not_estimated_by_learner_scalar_bootstrap",
         },
         "n_users": int(n_users),
         "n_users_with_both_classes": int(eligible.sum()),
-        "n_pairs": int(pair_counts.sum()),
+        "n_pairs": int(pairs_by_user.sum()),
         "point_estimate": point,
+        "confidence_intervals": intervals,
+        "calibration_bins": calibration_bins,
+    }
+
+
+
+def paired_learner_cluster_bootstrap_differences(
+    y_true,
+    p_reference,
+    p_candidate,
+    users,
+    *,
+    reference_row_ids=None,
+    candidate_row_ids=None,
+    n_resamples: int = 1000,
+    seed: int = 42,
+    confidence_level: float = 0.95,
+    ece_bins: int = 10,
+) -> dict:
+    """Paired learner-cluster bootstrap for candidate-minus-reference deltas.
+
+    Inputs must be row-aligned: labels, learner IDs and event order must match
+    exactly. Explicit unique, non-missing event row IDs are mandatory and
+    must match exactly in the same order before any bootstrap draw. Each draw
+    resamples whole learners once and applies the same draw to both vectors.
+
+    Confidence intervals are returned for within-user AUC and calibration
+    metrics. Global AUC delta is a point estimate only; this scalar-sufficient-
+    statistic implementation does not claim a global-AUC confidence interval.
+    """
+    import pandas as pd
+    from sklearn.metrics import roc_auc_score
+
+    y_raw = np.asarray(y_true)
+    p0 = np.asarray(p_reference, dtype=np.float64)
+    p1 = np.asarray(p_candidate, dtype=np.float64)
+    users = np.asarray(users)
+
+    arrays = (y_raw, p0, p1, users)
+    if any(array.ndim != 1 for array in arrays):
+        raise ValueError("labels, predictions, and users must be one-dimensional")
+    if len(y_raw) == 0 or any(len(array) != len(y_raw) for array in arrays[1:]):
+        raise ValueError("paired labels, predictions, and users must have equal non-zero lengths")
+    if not np.isin(y_raw, [0, 1]).all():
+        raise ValueError("labels must contain only binary values")
+    for name, prediction in (("reference", p0), ("candidate", p1)):
+        if not np.isfinite(prediction).all() or np.any((prediction < 0) | (prediction > 1)):
+            raise ValueError(f"{name} predictions must be finite probabilities in [0, 1]")
+    if pd.isna(users).any():
+        raise ValueError("users must contain non-missing learner IDs")
+    if reference_row_ids is None or candidate_row_ids is None:
+        raise ValueError("paired model comparison requires explicit row IDs")
+    reference_ids = np.asarray(reference_row_ids)
+    candidate_ids = np.asarray(candidate_row_ids)
+    if (
+        reference_ids.ndim != 1
+        or candidate_ids.ndim != 1
+        or len(reference_ids) != len(y_raw)
+        or len(candidate_ids) != len(y_raw)
+    ):
+        raise ValueError("paired row IDs must be one-dimensional and match prediction length")
+    if pd.isna(reference_ids).any() or pd.isna(candidate_ids).any():
+        raise ValueError("paired row IDs must not contain missing values")
+    if not pd.Index(reference_ids).is_unique or not pd.Index(candidate_ids).is_unique:
+        raise ValueError("paired row IDs must be unique within each model")
+    if not np.array_equal(reference_ids, candidate_ids):
+        raise ValueError("paired model comparison requires identical row IDs in identical order")
+    if (
+        isinstance(n_resamples, bool)
+        or not isinstance(n_resamples, (int, np.integer))
+        or n_resamples < 2
+    ):
+        raise ValueError("n_resamples must be an integer of at least 2")
+    if isinstance(seed, bool) or not isinstance(seed, (int, np.integer)):
+        raise ValueError("seed must be an integer")
+    if (
+        isinstance(ece_bins, bool)
+        or not isinstance(ece_bins, (int, np.integer))
+        or ece_bins < 2
+    ):
+        raise ValueError("ece_bins must be an integer of at least 2")
+    if not np.isfinite(confidence_level) or not 0 < confidence_level < 1:
+        raise ValueError("confidence_level must be finite and between 0 and 1")
+
+    y = y_raw.astype(np.int8)
+    codes, unique_users = pd.factorize(users, sort=False)
+    if len(unique_users) < 2:
+        raise ValueError("paired learner bootstrap requires at least two learners")
+
+    canonical_order = sorted(
+        range(len(unique_users)),
+        key=lambda i: (type(unique_users[i]).__name__, repr(unique_users[i])),
+    )
+    remap = np.empty(len(canonical_order), dtype=np.int64)
+    for new_index, old_index in enumerate(canonical_order):
+        remap[old_index] = new_index
+    codes = remap[codes]
+    n_users = len(unique_users)
+
+    positive_by_user = np.bincount(codes, weights=y, minlength=n_users)
+    row_count_by_user = np.bincount(codes, minlength=n_users)
+    negative_by_user = row_count_by_user - positive_by_user
+    pairs_by_user = positive_by_user * negative_by_user
+    eligible = pairs_by_user > 0
+    if not eligible.any():
+        raise ValueError("paired learner bootstrap requires at least one learner with both outcome classes")
+
+    def model_sufficient_statistics(probabilities: np.ndarray) -> dict:
+        rank_frame = pd.DataFrame({"y": y, "p": probabilities, "user": codes})
+        rank_frame["rank"] = rank_frame.groupby("user", sort=False)["p"].rank(
+            method="average"
+        )
+        positive_rank_sum = np.bincount(
+            codes,
+            weights=rank_frame["rank"].to_numpy(dtype=np.float64) * y,
+            minlength=n_users,
+        )
+        user_auc = np.full(n_users, np.nan, dtype=np.float64)
+        user_auc[eligible] = (
+            positive_rank_sum[eligible]
+            - positive_by_user[eligible] * (positive_by_user[eligible] + 1.0) / 2.0
+        ) / pairs_by_user[eligible]
+
+        clipped = np.clip(
+            probabilities, np.finfo(np.float64).eps,
+            1.0 - np.finfo(np.float64).eps,
+        )
+        brier_by_user = np.bincount(
+            codes, weights=np.square(probabilities - y), minlength=n_users
+        )
+        log_loss_by_user = np.bincount(
+            codes,
+            weights=-(y * np.log(clipped) + (1 - y) * np.log1p(-clipped)),
+            minlength=n_users,
+        )
+
+        bin_ids = np.minimum(
+            (probabilities * ece_bins).astype(np.int64), ece_bins - 1
+        )
+        flat_bins = codes * ece_bins + bin_ids
+        bin_count = np.bincount(
+            flat_bins, minlength=n_users * ece_bins
+        ).reshape(n_users, ece_bins)
+        bin_positive = np.bincount(
+            flat_bins, weights=y, minlength=n_users * ece_bins
+        ).reshape(n_users, ece_bins)
+        bin_probability = np.bincount(
+            flat_bins, weights=probabilities, minlength=n_users * ece_bins
+        ).reshape(n_users, ece_bins)
+        return {
+            "user_auc": user_auc,
+            "brier_by_user": brier_by_user,
+            "log_loss_by_user": log_loss_by_user,
+            "bin_count": bin_count,
+            "bin_positive": bin_positive,
+            "bin_probability": bin_probability,
+        }
+
+    reference = model_sufficient_statistics(p0)
+    candidate = model_sufficient_statistics(p1)
+
+    def ece_for(counts: np.ndarray, stats: dict, row_weight: float) -> float:
+        bin_weights = np.asarray(counts @ stats["bin_count"], dtype=np.float64)
+        bin_positive = np.asarray(counts @ stats["bin_positive"], dtype=np.float64)
+        bin_probability = np.asarray(counts @ stats["bin_probability"], dtype=np.float64)
+        nonempty = bin_weights > 0
+        return float(np.sum(
+            (bin_weights[nonempty] / row_weight)
+            * np.abs(
+                bin_positive[nonempty] / bin_weights[nonempty]
+                - bin_probability[nonempty] / bin_weights[nonempty]
+            )
+        ))
+
+    def summarize(counts: np.ndarray) -> dict:
+        row_weight = float(np.dot(counts, row_count_by_user))
+        if row_weight <= 0:
+            return {}
+
+        selected = counts[eligible].astype(np.float64)
+        selected_total = float(selected.sum())
+        if selected_total > 0:
+            macro_delta = float(np.dot(
+                candidate["user_auc"][eligible] - reference["user_auc"][eligible],
+                selected,
+            ) / selected_total)
+        else:
+            macro_delta = None
+
+        pair_weights = pairs_by_user[eligible] * selected
+        pair_total = float(pair_weights.sum())
+        if pair_total > 0:
+            pair_delta = float(np.dot(
+                candidate["user_auc"][eligible] - reference["user_auc"][eligible],
+                pair_weights,
+            ) / pair_total)
+        else:
+            pair_delta = None
+
+        brier_delta = float(np.dot(
+            counts,
+            candidate["brier_by_user"] - reference["brier_by_user"],
+        ) / row_weight)
+        log_loss_delta = float(np.dot(
+            counts,
+            candidate["log_loss_by_user"] - reference["log_loss_by_user"],
+        ) / row_weight)
+        ece_delta = (
+            ece_for(counts, candidate, row_weight)
+            - ece_for(counts, reference, row_weight)
+        )
+        return {
+            "within_user_auc_pair_weighted": pair_delta,
+            "within_user_auc_learner_macro": macro_delta,
+            "brier": brier_delta,
+            "log_loss": log_loss_delta,
+            "ece_equal_width": ece_delta,
+        }
+
+    point = summarize(np.ones(n_users, dtype=np.int64))
+    if len(np.unique(y)) == 2:
+        point["global_auc"] = float(roc_auc_score(y, p1) - roc_auc_score(y, p0))
+    else:
+        point["global_auc"] = None
+
+    metric_names = (
+        "within_user_auc_pair_weighted",
+        "within_user_auc_learner_macro",
+        "brier",
+        "log_loss",
+        "ece_equal_width",
+    )
+    rng = np.random.default_rng(int(seed))
+    distributions = {name: [] for name in metric_names}
+    for _ in range(int(n_resamples)):
+        sampled_users = rng.integers(0, n_users, size=n_users)
+        counts = np.bincount(sampled_users, minlength=n_users)
+        values = summarize(counts)
+        for name in metric_names:
+            value = values.get(name)
+            if value is not None and np.isfinite(value):
+                distributions[name].append(float(value))
+
+    tail_probability = (1.0 - float(confidence_level)) / 2.0
+    intervals = {}
+    for name in metric_names:
+        values = np.asarray(distributions[name], dtype=np.float64)
+        if len(values):
+            lower, upper = np.quantile(
+                values, [tail_probability, 1.0 - tail_probability]
+            )
+            intervals[name] = {
+                "lower": float(lower),
+                "upper": float(upper),
+                "valid_resamples": int(len(values)),
+            }
+        else:
+            intervals[name] = {
+                "lower": None,
+                "upper": None,
+                "valid_resamples": 0,
+            }
+
+    return {
+        "bootstrap": {
+            "unit": "user_id",
+            "method": "paired_percentile_cluster_bootstrap",
+            "comparison_direction": "candidate_minus_reference",
+            "resamples": int(n_resamples),
+            "seed": int(seed),
+            "confidence_level": float(confidence_level),
+            "ece_bins": int(ece_bins),
+            "ece_bin_strategy": "equal_width",
+            "global_auc_ci": "not_estimated_by_paired_learner_scalar_bootstrap",
+        },
+        "n_users": int(n_users),
+        "n_users_with_both_classes": int(eligible.sum()),
+        "n_pairs": int(pairs_by_user.sum()),
+        "point_difference": point,
         "confidence_intervals": intervals,
     }

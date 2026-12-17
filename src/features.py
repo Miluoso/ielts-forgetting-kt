@@ -272,3 +272,104 @@ def group_split_by_user(df: pd.DataFrame, test_size: float = 0.2, seed: int = 42
     test_users = set(users[:n_test].tolist())
     mask = df["user_id"].isin(test_users).to_numpy()
     return df.loc[~mask].reset_index(drop=True), df.loc[mask].reset_index(drop=True)
+
+def split_by_calendar_time(
+    df: pd.DataFrame,
+    cutoff_unix_seconds: float,
+    *,
+    timestamp_col: str = "event_ts",
+    user_col: str = "user_id",
+) -> dict:
+    """Split events by one global UTC cutoff into future known/new learners.
+
+    Feature construction must be performed on the chronologically ordered full
+    event table before calling this function, using only strictly prior rows
+    for every feature. Returned frames preserve original row indexes so
+    downstream comparisons can verify event alignment.
+
+    The train frame contains events before cutoff. Future events are separated
+    into users seen before cutoff and users with no pre-cutoff history.
+
+    This is a split primitive, not a complete temporal training workflow.
+    """
+    if not isinstance(df, pd.DataFrame):
+        raise TypeError("df must be a pandas DataFrame")
+    if timestamp_col not in df.columns or user_col not in df.columns:
+        raise ValueError(
+            f"df must contain {timestamp_col!r} and {user_col!r}"
+        )
+    if isinstance(cutoff_unix_seconds, (bool, np.bool_)):
+        raise ValueError("cutoff must be a finite positive UTC Unix timestamp")
+    try:
+        cutoff = float(cutoff_unix_seconds)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("cutoff must be a finite positive UTC Unix timestamp") from exc
+    if not np.isfinite(cutoff) or cutoff <= 0:
+        raise ValueError("cutoff must be a finite positive UTC Unix timestamp")
+    if df.empty:
+        raise ValueError("df must contain at least one event")
+    if df[user_col].isna().any():
+        raise ValueError(f"{user_col} must not contain missing values")
+
+    timestamps = pd.to_numeric(df[timestamp_col], errors="coerce").to_numpy(
+        dtype=np.float64
+    )
+    if not np.isfinite(timestamps).all() or (timestamps <= 0).any():
+        raise ValueError(
+            f"{timestamp_col} must contain finite positive Unix seconds"
+        )
+
+    work = df.copy()
+    work[timestamp_col] = timestamps
+    train_mask = timestamps < cutoff
+    future_mask = ~train_mask
+    if not train_mask.any():
+        raise ValueError("cutoff leaves no training events before it")
+    if not future_mask.any():
+        raise ValueError("cutoff leaves no future events at or after it")
+
+    train = work.loc[train_mask].copy()
+    future = work.loc[future_mask].copy()
+    train_users = pd.Index(pd.unique(train[user_col]))
+    known_mask = future[user_col].isin(train_users).to_numpy()
+    future_known = future.loc[known_mask].copy()
+    future_unseen = future.loc[~known_mask].copy()
+
+    def utc_iso(value: float) -> str:
+        return pd.to_datetime(value, unit="s", utc=True).isoformat()
+
+    manifest = {
+        "cutoff_unix_seconds": cutoff,
+        "cutoff_utc": utc_iso(cutoff),
+        "timestamp_field": timestamp_col,
+        "timestamp_unit": "Unix seconds (UTC)",
+        "train_rows": int(len(train)),
+        "future_rows": int(len(future)),
+        "future_known_rows": int(len(future_known)),
+        "future_unseen_rows": int(len(future_unseen)),
+        "train_users": int(train[user_col].nunique()),
+        "future_known_users": int(future_known[user_col].nunique()),
+        "future_unseen_users": int(future_unseen[user_col].nunique()),
+        "train_max_event_ts": float(train[timestamp_col].max()),
+        "future_min_event_ts": float(future[timestamp_col].min()),
+    }
+
+    if manifest["train_max_event_ts"] >= cutoff:
+        raise RuntimeError("temporal split invariant failed: training reaches cutoff")
+    if manifest["future_min_event_ts"] < cutoff:
+        raise RuntimeError("temporal split invariant failed: future precedes cutoff")
+    if len(future_known) and not future_known[user_col].isin(train_users).all():
+        raise RuntimeError("known-learner future split contains an unseen learner")
+    if len(future_unseen) and future_unseen[user_col].isin(train_users).any():
+        raise RuntimeError("unseen-learner future split overlaps training learners")
+    if len(future) != len(future_known) + len(future_unseen):
+        raise RuntimeError("temporal split does not account for every future event")
+
+    return {
+        "train": train,
+        "future_known_users": future_known,
+        "future_unseen_users": future_unseen,
+        "manifest": manifest,
+    }
+
+

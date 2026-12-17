@@ -136,7 +136,7 @@ class AKT(nn.Module):
         self.skill_emb = nn.Embedding(n_skills + 2, d, padding_idx=n_skills + 1)
         # 只在需要时创建：use_cat=False 时若也建这个层，会让旧权重加载时缺 key
         if use_cat:
-            self.cat_emb = nn.Embedding(n_cat + 1, d, padding_idx=n_cat)
+            self.cat_emb = nn.Embedding(n_cat + 2, d, padding_idx=n_cat + 1)
         self.res_emb = nn.Embedding(2, d)
         self.gap_emb = nn.Embedding(n_gap + 1, d, padding_idx=n_gap)
         self.hist_emb = nn.Embedding(n_hist + 1, d, padding_idx=n_hist)
@@ -217,7 +217,7 @@ def make_batch(seqs: list[dict], n_skills: int, n_gap: int, device, n_hist: int 
     prev = torch.zeros((B, L), dtype=torch.long, device=device)
     gap = torch.full((B, L), n_gap, dtype=torch.long, device=device)
     hist = torch.zeros((B, L), dtype=torch.long, device=device)
-    cat = torch.zeros((B, L), dtype=torch.long, device=device)
+    cat = torch.full((B, L), n_cat + 1, dtype=torch.long, device=device)
     mask = torch.zeros((B, L), dtype=torch.bool, device=device)
     target_mask = torch.zeros((B, L), dtype=torch.bool, device=device)
     for i, s in enumerate(seqs):
@@ -227,7 +227,7 @@ def make_batch(seqs: list[dict], n_skills: int, n_gap: int, device, n_hist: int 
         prev[i, 1:n] = torch.from_numpy(s["correct"][:-1].copy())
         gap[i, :n] = torch.from_numpy(s["gap"].copy())
         hist[i, :n] = torch.from_numpy(s["hist"].copy())
-        cat[i, :n] = torch.from_numpy(s.get("cat", np.zeros(n, np.int64)).copy())
+        cat[i, :n] = torch.from_numpy(s.get("cat", np.full(n, n_cat, np.int64)).copy())
         mask[i, :n] = True
         target_start = int(s.get("target_start", 1))
         if not 1 <= target_start < n:
@@ -236,13 +236,13 @@ def make_batch(seqs: list[dict], n_skills: int, n_gap: int, device, n_hist: int 
     return skill, prev, gap, hist, cat, correct, mask, target_mask
 
 
-def predict(model, seqs, n_skills, n_gap, device, batch: int = 128, n_hist: int = 6):
+def predict(model, seqs, n_skills, n_gap, device, batch: int = 128, n_hist: int = 6, n_cat: int = 1):
     model.eval()
     ys, ps, users, skills = [], [], [], []
     with torch.no_grad():
         for i in range(0, len(seqs), batch):
             b = seqs[i:i + batch]
-            skill, prev, gap, hist, cat, correct, mask, target_mask = make_batch(b, n_skills, n_gap, device, n_hist)
+            skill, prev, gap, hist, cat, correct, mask, target_mask = make_batch(b, n_skills, n_gap, device, n_hist, n_cat)
             p = torch.sigmoid(model(skill, prev, gap, hist, cat if model.use_cat else None))
             m = target_mask
             ys.append(correct[m].cpu().numpy())

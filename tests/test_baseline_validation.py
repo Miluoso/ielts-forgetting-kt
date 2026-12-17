@@ -378,6 +378,11 @@ class BaselineValidationTests(unittest.TestCase):
         self.assertIn('"reproducibility": {', ladder)
         self.assertIn('"test_evaluations_per_model": 1', ladder)
         self.assertIn('"inference": test["inference"]', ladder)
+        self.assertIn('"L2_vs_L1"', ladder)
+        self.assertIn('"L3_vs_L2"', ladder)
+        self.assertIn("paired comparison requires identical test event rows", ladder)
+        self.assertIn("reference_row_ids=test_rows2", ladder)
+        self.assertIn("candidate_row_ids=test_rows3", ladder)
 
     def test_model_ladder_pairs_only_identical_l1_l2_l3_test_rows(self):
         ladder = (ROOT / "scripts" / "39_model_ladder.py").read_text(encoding="utf-8")

@@ -258,6 +258,15 @@ def main() -> None:
     by_skill.sort(key=lambda r: -r["auc"])
 
     out = {
+        "protocol": {
+            "schema_version": 1,
+            "split_unit": "user_id",
+            "checkpoint_selection": "validation_global_auc",
+            "test_evaluations": 1,
+            "target_unit": "learner_lexeme_session",
+            "target_definition": "outcome=1 iff p_recall >= 0.999",
+            "sequence_target_policy": "each_interaction_once",
+        },
         "setup": "AKT-inspired single-head log-distance-biased causal attention variant; user-disjoint train/validation/test",
         "seed": args.seed,
         "validation_size": args.validation_size,

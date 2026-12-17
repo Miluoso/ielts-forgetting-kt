@@ -281,7 +281,8 @@ main{height:100vh;padding:74px 0 78px}
 .nav button .ic svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:1.5;
   stroke-linecap:round;stroke-linejoin:round}
 .nav button.on{color:var(--acc2);font-weight:400}
-@media(max-width:560px){.line{font-size:22px}.q{font-size:.98rem}.top{padding:0 20px}.panel{right:18px}}
+@media(max-width:560px){.line{font-size:22px}.q{font-size:.98rem}.top{padding:0 20px}.panel{right:18px}.nav button{min-height:40px}}
+@media(max-width:800px){.nav button{min-height:40px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* ===== 拍照导入 · 中式表达归因（作品三） ===== */
 .pmask{position:fixed;inset:0;z-index:20;background:rgba(6,8,14,.55);display:flex;align-items:center;justify-content:center;
@@ -549,6 +550,33 @@ main{height:100vh;padding:74px 0 78px}
 .duo-note{font-size:.62rem;color:var(--ink2);line-height:1.8;margin-top:6px}
 .duo-note b{color:var(--acc);font-weight:400}
 .lock-tip{font-size:.64rem;color:var(--warn);margin-left:8px}
+/* ===== 产品体验升级 v1：层级、操作反馈与响应式布局（不触碰海洋画布） ===== */
+:root{--content-gutter:clamp(18px,3.2vw,48px)}
+main{padding-top:82px;padding-bottom:82px}
+.view{padding-left:var(--content-gutter);padding-right:var(--content-gutter);scrollbar-gutter:stable}
+.view.on{animation:view-enter .22s ease-out}
+@keyframes view-enter{from{opacity:.72;transform:translateY(3px)}to{opacity:1;transform:none}}
+.skeleton-today .center{max-width:680px}
+.skeleton-review .layout{max-width:1080px;grid-template-columns:minmax(0,1fr) 184px;gap:clamp(28px,4vw,56px)}
+.skeleton-review .stage{max-width:760px}
+.skeleton-data .layout,.skeleton-learn .learn-wrap{max-width:1080px}
+.skeleton-review .q.prompt,.quiz-box,.cloze-line{max-width:720px}
+.eyebrow{letter-spacing:.18em}.line{max-width:34ch;margin-left:auto;margin-right:auto;text-wrap:pretty}
+.today-main{min-height:48px;min-width:236px}
+.today-main,.learn-btns button,.rate button,.quiz-box .qz-opt,.quiz-box .qz-yn button,.lib-add,.chip,.mini,.nav button,.top button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.today-main:focus-visible,.chip:focus-visible,.mini:focus-visible,.rate button:focus-visible,.quiz-box button:focus-visible,.learn-btns button:focus-visible,.learn-back:focus-visible,.nd-back:focus-visible,.nd-tools button:focus-visible,.lib-card:focus-visible,.lib-add:focus-visible,.nav button:focus-visible,.top button:focus-visible,.bar input:focus-visible,.bar textarea:focus-visible,.learn-write textarea:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.rate button,.quiz-box .qz-opt,.quiz-box .qz-yn button,.learn-btns button{min-height:44px}
+.mode-sw{gap:4px;padding:3px;border-radius:12px}.mode-sw span{min-height:38px;display:inline-flex;align-items:center;padding:7px 14px}
+.kpi{padding:18px;min-height:92px}.kpi .k,.ledger-row .k{line-height:1.5}
+.data-grid{gap:clamp(24px,3.6vw,42px)}.ledger{border-radius:8px;overflow:hidden}.ledger-row{padding:15px 16px}
+.lib-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:14px}.lib-card{min-height:148px;padding:20px 18px 16px}
+.learn-grid{gap:16px}.learn-cell{min-height:148px;padding:20px 18px}.bar{min-height:48px}.bar input,.bar textarea{min-width:0}
+.search-pop,.panel{box-shadow:0 12px 36px rgba(30,26,18,.09)}
+@media(min-width:1200px){.view{padding-top:18px;padding-bottom:36px}.skeleton-review .layout{gap:64px}.skeleton-data .layout{padding-top:16px}.skeleton-today .center{padding-top:24px}}
+@media(max-width:800px){main{padding-top:68px;padding-bottom:74px}.view{padding:8px 20px 28px}.skeleton-review .layout{grid-template-columns:minmax(0,1fr);gap:22px}.skeleton-review .rail{border-left:0;border-top:1px solid var(--hair);padding:16px 0 0;position:static}.skeleton-review .rail .chip{display:inline-flex;width:auto;margin:0 7px 8px 0;min-height:38px;align-items:center}.skeleton-review .rail .meta{margin-top:12px}.skeleton-review .stage{width:100%;max-width:none}.data-grid{grid-template-columns:minmax(0,1fr);gap:26px}.kpis{margin-bottom:22px}.nav{height:66px;padding-bottom:env(safe-area-inset-bottom)}.nav button{min-width:64px;min-height:44px;padding:3px 8px;gap:4px}}
+@media(max-width:560px){.view{padding-left:16px;padding-right:16px}.top{top:14px;padding:0 16px}.search-pop{top:48px;right:12px;width:calc(100vw - 24px)}.panel{top:48px;right:12px}.skeleton-today .center{padding-top:6px}.skeleton-today .line{font-size:clamp(18px,5vw,21px)}.today-num{font-size:clamp(62px,19vw,88px)}.today-main{width:min(100%,340px);min-height:48px}.today-subs{width:100%;gap:8px}.today-subs .chip{flex:1;min-width:calc(50% - 8px);padding:10px 8px}.q.prompt{font-size:1.12rem;line-height:1.75;margin:20px auto}.mode-sw{max-width:100%}.mode-sw span{padding:7px 10px;font-size:.66rem}.answer-row{gap:8px}.rate{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rate button{min-width:0;padding:9px 8px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi{padding:14px 12px;min-height:82px}.ledger{grid-template-columns:repeat(2,minmax(0,1fr))}.learn-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.learn-cell{padding:15px 13px;min-height:132px}.lib-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.lib-card{padding:14px 12px;min-height:128px}.days{gap:6px!important}}
+@media(max-width:380px){.view{padding-left:12px;padding-right:12px}.learn-grid,.lib-grid{grid-template-columns:minmax(0,1fr)}.today-subs .chip{min-width:100%}.brow{grid-template-columns:64px minmax(0,1fr) 38px;gap:8px}.ledger{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.view.on{animation:none}}
 </style>
 </head>
 <body>

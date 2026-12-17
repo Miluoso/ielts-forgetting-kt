@@ -170,16 +170,25 @@ def replay(item_id: int, user_id: str = "default", cat_seed: float = 0.0) -> dic
             (user_id, item_id),
         ).fetchall()
 
+    # Category is an item-level prior. A newer event can supply it for replay
+    # of older rows that predate the cat_seed payload field.
+    effective_seed = float(cat_seed)
+    for row in rows:
+        payload = json.loads(row["payload"] or "{}")
+        if "cat_seed" not in payload:
+            continue
+        candidate = payload["cat_seed"]
+        if (isinstance(candidate, bool) or not isinstance(candidate, (int, float))
+                or not math.isfinite(float(candidate)) or not -5 <= candidate <= 5):
+            raise ValueError("stored cat_seed must be finite and between -5 and 5")
+        effective_seed = float(candidate)
+        break
+
     state = None
     last_ts = None
     for row in rows:
         t_days = 0.0 if last_ts is None else max(0.0, (row["ts"] - last_ts) / 86_400_000)
-        payload = json.loads(row["payload"] or "{}")
-        event_seed = payload.get("cat_seed", cat_seed)
-        if (isinstance(event_seed, bool) or not isinstance(event_seed, (int, float))
-                or not math.isfinite(float(event_seed)) or not -5 <= event_seed <= 5):
-            raise ValueError("stored cat_seed must be finite and between -5 and 5")
-        state = step(state, row["grade"] + 1, t_days, float(event_seed))
+        state = step(state, row["grade"] + 1, t_days, effective_seed)
         last_ts = row["ts"]
     if state is None:
         return {"s": None, "d": None, "iv": None, "r": None, "r_now": None, "reps": 0}

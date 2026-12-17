@@ -202,6 +202,8 @@ class BaselineValidationTests(unittest.TestCase):
         point = inference["point_estimate"]
         test_metrics = {
             "auc": point["global_auc"],
+            "brier": point["brier"],
+            "log_loss": point["log_loss"],
             "within_user_auc_pair_weighted": point["within_user_auc_pair_weighted"],
             "within_user_auc_macro": point["within_user_auc_learner_macro"],
             "n_users_eval": inference["n_users_with_both_classes"],
@@ -294,6 +296,13 @@ class BaselineValidationTests(unittest.TestCase):
         self.assertIn("sequence sampling", reason)
 
     def test_akt_artifact_without_reproducibility_manifest_is_rejected(self):
+        inference = learner_cluster_bootstrap_metrics(
+            np.asarray([0, 1, 0, 1]),
+            np.asarray([0.1, 0.8, 0.2, 0.9]),
+            np.asarray(["a", "a", "b", "b"]),
+            n_resamples=100,
+            seed=46,
+        )
         artifact = {
             "protocol": dict(AKT_PROTOCOL),
             "setup": "AKT-inspired single-head variant; user-disjoint train/validation/test",
@@ -312,15 +321,17 @@ class BaselineValidationTests(unittest.TestCase):
                 "n_pairs": 2,
                 "n_predictions": 4,
                 "eligible_users_manifest": {"count": 2, "sha256": "2" * 64},
-                "inference": learner_cluster_bootstrap_metrics(
-                    np.asarray([0, 1, 0, 1]),
-                    np.asarray([0.1, 0.8, 0.2, 0.9]),
-                    np.asarray(["a", "a", "b", "b"]),
-                    n_resamples=100,
-                    seed=46,
-                ),
+                "brier": inference["point_estimate"]["brier"],
+                "log_loss": inference["point_estimate"]["log_loss"],
+                "inference": inference,
             },
         }
+        artifact["test"].pop("inference")
+        valid, reason = validate_akt_artifact(artifact)
+        self.assertFalse(valid)
+        self.assertIn("inference diagnostics", reason)
+
+        artifact["test"]["inference"] = inference
         valid, reason = validate_akt_artifact(artifact)
         self.assertFalse(valid)
         self.assertIn("reproducibility metadata", reason)

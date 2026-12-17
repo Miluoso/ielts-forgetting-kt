@@ -29,7 +29,7 @@ class DownloadProvenanceTests(unittest.TestCase):
                 "persistent_id": "doi:10.7910/DVN/N8XJME",
                 "version_number": 3,
                 "source_file_name": "learning_traces.13m.csv.gz",
-                "source_file_size_bytes": 21,
+                "source_file_size_bytes": len(self.archive_bytes),
                 "source_file_checksum": {
                     "algorithm": "md5",
                     "value": archive_checksum,
@@ -41,11 +41,11 @@ class DownloadProvenanceTests(unittest.TestCase):
                 "confirmed_at_utc": "2026-12-17T00:00:00+00:00",
             },
             "download": {
-                "downloaded_bytes": 21,
+                "downloaded_bytes": len(self.archive_bytes),
                 "source_checksum_algorithm": "md5",
                 "source_checksum_expected": archive_checksum,
                 "source_checksum_actual": archive_checksum,
-                "downloaded_sha256": hashlib.sha256(b"synthetic-gzip-archive").hexdigest(),
+                "downloaded_sha256": hashlib.sha256(self.archive_bytes).hexdigest(),
             },
             "preprocessing_input": {
                 "file_name": self.raw_path.name,
@@ -102,6 +102,24 @@ class DownloadProvenanceTests(unittest.TestCase):
     def test_raw_csv_mutation_is_detected(self):
         self.raw_path.write_bytes(self.raw_bytes + b"tampered")
         with self.assertRaisesRegex(ValueError, "SHA-256 does not match"):
+            verify_download_manifest(self.raw_path, self.manifest_path, self.root)
+
+    def test_source_archive_mutation_is_detected(self):
+        archive = self.root / "learning_traces.13m.csv.gz"
+        archive.write_bytes(self.archive_bytes + b"tampered")
+        with self.assertRaisesRegex(ValueError, "archive checksum"):
+            verify_download_manifest(self.raw_path, self.manifest_path, self.root)
+
+    def test_dataverse_archive_size_is_verified(self):
+        self.payload["source"]["source_file_size_bytes"] = 999
+        self._write_manifest()
+        with self.assertRaisesRegex(ValueError, "Dataverse record"):
+            verify_download_manifest(self.raw_path, self.manifest_path, self.root)
+
+    def test_archive_filename_cannot_escape_manifest_directory(self):
+        self.payload["source"]["source_file_name"] = "../outside.gz"
+        self._write_manifest()
+        with self.assertRaisesRegex(ValueError, "missing or unsafe"):
             verify_download_manifest(self.raw_path, self.manifest_path, self.root)
 
     def test_preprocessed_summary_must_match_version_hashes_and_size(self):

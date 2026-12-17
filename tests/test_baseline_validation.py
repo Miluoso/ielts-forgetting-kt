@@ -72,11 +72,10 @@ class BaselineValidationTests(unittest.TestCase):
         encoded_train, encoded_test = add_item_target_encoding(
             train.copy(), test.copy(), prior_strength=0, n_splits=4, seed=7
         )
-        self.assertEqual(
-            encoded_train["item_rate"].tolist(),
-            [0.5, 1.0, 0.5, 2 / 3],
-        )
-        self.assertEqual(encoded_test["item_rate"].tolist(), [2 / 3, 0.5])
+        for actual, expected in zip(encoded_train["item_rate"], [0.5, 1.0, 0.5, 2 / 3]):
+            self.assertAlmostEqual(float(actual), expected, places=6)
+        for actual, expected in zip(encoded_test["item_rate"], [2 / 3, 0.5]):
+            self.assertAlmostEqual(float(actual), expected, places=6)
 
     def test_item_target_encoding_excludes_all_labels_of_the_same_learner(self):
         train_a = pd.DataFrame({

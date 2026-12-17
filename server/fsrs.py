@@ -58,8 +58,11 @@ def next_s(d: float, s: float, r: float, g: int) -> float:
 
 
 def forget_s(d: float, s: float, r: float) -> float:
-    return min(S_MAX, max(S_MIN, min(s, W[11] * pow(d, -W[12]) *
-                          (pow(s + 1, W[13]) - 1) * math.exp(W[14] * (1 - r)))))
+    raw = W[11] * pow(d, -W[12]) * (pow(s + 1, W[13]) - 1) * math.exp(W[14] * (1 - r))
+    # With short-term updates enabled, FSRS-5 also caps post-lapse stability
+    # at the previous S multiplied by exp(-w17*w18).
+    short_term_cap = s * math.exp(-W[17] * W[18])
+    return min(S_MAX, max(S_MIN, min(short_term_cap, raw)))
 
 
 

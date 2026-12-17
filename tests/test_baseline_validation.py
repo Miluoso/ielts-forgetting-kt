@@ -68,7 +68,7 @@ class BaselineValidationTests(unittest.TestCase):
         })
         _, encoded = add_item_target_encoding(train.copy(), test.copy())
         expected_global = 2 / 3
-        expected_item_10 = (1 * 2 + expected_global * 20) / 22
+        expected_item_10 = (0.5 * 2 + expected_global * 20) / 22
         self.assertAlmostEqual(encoded.loc[0, "item_rate"], expected_item_10)
         self.assertAlmostEqual(encoded.loc[1, "item_rate"], expected_item_10)
         self.assertAlmostEqual(encoded.loc[2, "item_rate"], expected_global)

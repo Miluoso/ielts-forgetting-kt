@@ -182,6 +182,8 @@ def main() -> None:
         test = akt.get("test", {})
         results["L4_akt"] = {
             "auc": test.get("auc"),
+            "within_user_auc": test.get("within_user_auc_pair_weighted",
+                                         test.get("within_user_auc")),
             "within_user_auc_pair_weighted": test.get("within_user_auc_pair_weighted",
                                                         test.get("within_user_auc")),
             "within_user_auc_macro": test.get("within_user_auc_macro"),

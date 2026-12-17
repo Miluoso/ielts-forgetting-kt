@@ -36,7 +36,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 
 from akt_model import TEST, TRAIN, load_split
-from metrics import within_user_auc_metrics
+from metrics import learner_cluster_bootstrap_metrics, within_user_auc_metrics
 from features import add_item_target_encoding
 from research_protocol import (
     file_manifest, git_revision, stable_id_manifest, validate_akt_artifact,
@@ -45,6 +45,7 @@ from research_protocol import (
 OUT = ROOT / "results" / "model_ladder.json"
 AKT_RESULT = ROOT / "results" / "akt_duolingo_item_hist.json"
 SEED = 42
+INFERENCE_RESAMPLES = 1000
 
 
 def build_base(df: pd.DataFrame) -> pd.DataFrame:
@@ -112,13 +113,23 @@ def prep(tr: pd.DataFrame, te: pd.DataFrame, use_window: bool, use_id: bool):
 
 def evaluate(y: np.ndarray, p: np.ndarray, uid: np.ndarray) -> dict:
     within = within_user_auc_metrics(y, p, uid)
+    inference = learner_cluster_bootstrap_metrics(
+        y,
+        p,
+        uid,
+        n_resamples=INFERENCE_RESAMPLES,
+        seed=SEED,
+        confidence_level=0.95,
+        ece_bins=10,
+    )
     return {
-        "auc": round(float(roc_auc_score(y, p)), 4),
-        "within_user_auc": round(within["pair_weighted"], 4),
-        "within_user_auc_pair_weighted": round(within["pair_weighted"], 4),
-        "within_user_auc_macro": round(within["learner_macro"], 4),
+        "auc": round(float(roc_auc_score(y, p)), 6),
+        "within_user_auc": round(within["pair_weighted"], 6),
+        "within_user_auc_pair_weighted": round(within["pair_weighted"], 6),
+        "within_user_auc_macro": round(within["learner_macro"], 6),
         "within_user_n_learners": within["n_learners"],
         "within_user_n_pairs": within["n_pairs"],
+        "inference": inference,
     }
 
 
@@ -137,15 +148,18 @@ def main() -> None:
     # ---- 层 0：平凡基线
     print("[2/5] 层 0 平凡基线 ...")
     base_rate = float(tr["outcome"].mean())
+    te_eval = te.dropna(subset=["hist_rate"])
+    y0 = te_eval["outcome"].to_numpy()
+    uid0 = te_eval["user_id"].to_numpy()
+    p_forget = np.zeros(len(y0), dtype=np.float64)
+    p_remember = np.ones(len(y0), dtype=np.float64)
     results["L0_always_forget"] = {
-        "auc": 0.5, "within_user_auc": 0.5,
-        "within_user_auc_pair_weighted": 0.5, "within_user_auc_macro": 0.5,
-        "note": "永远预测会忘（p=0）"
+        **evaluate(y0, p_forget, uid0),
+        "note": "永远预测会忘（p=0）",
     }
     results["L0_always_remember"] = {
-        "auc": 0.5, "within_user_auc": 0.5,
-        "within_user_auc_pair_weighted": 0.5, "within_user_auc_macro": 0.5,
-        "note": f"永远预测不会忘（p=1），训练集正例率 {base_rate:.4f}"
+        **evaluate(y0, p_remember, uid0),
+        "note": f"永远预测不会忘（p=1），训练集正例率 {base_rate:.4f}",
     }
     print(f"    训练集正例率 {base_rate:.4f}（多数类占比决定了朴素准确率的上限意义）")
 
@@ -228,6 +242,19 @@ def main() -> None:
                 "logistic_regression": {"max_iter": 1000, "C": 1.0},
                 "hist_gradient_boosting": {"max_iter": 300, "learning_rate": 0.08, "max_depth": 6, "random_state": SEED},
                 "test_evaluations_per_model": 1,
+                "learner_cluster_bootstrap": {
+                    "resamples": INFERENCE_RESAMPLES,
+                    "seed": SEED,
+                    "confidence_level": 0.95,
+                    "ece_bins": 10,
+                    "intervals": [
+                        "within_user_auc_pair_weighted",
+                        "within_user_auc_learner_macro",
+                        "brier",
+                        "log_loss",
+                        "ece_equal_width",
+                    ],
+                },
                 "test_evaluation_scope": "all rows after feature availability filtering",
                 "hyperparameters_prespecified": True,
             },
@@ -247,6 +274,12 @@ def main() -> None:
             "split_manifest": {
                 "train": stable_id_manifest(tr["user_id"].unique()),
                 "test": stable_id_manifest(te["user_id"].unique()),
+            },
+            "inference": {
+                "bootstrap_seed": SEED,
+                "bootstrap_resamples": INFERENCE_RESAMPLES,
+                "confidence_level": 0.95,
+                "ece_bins": 10,
             },
             "environment": {
                 "python": platform.python_version(),

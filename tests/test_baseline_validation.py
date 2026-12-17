@@ -231,7 +231,7 @@ class BaselineValidationTests(unittest.TestCase):
                 "schema_version": 1,
                 "git_revision": None,
                 "run_command": ["python", "scripts/20_akt_duolingo.py"],
-                "experiment_config": {"seed": 42},
+                "experiment_config": {"seed": 42, "bootstrap_resamples": 100},
                 "randomness": {
                     "numpy_seed": 42,
                     "torch_seed": 42,
@@ -239,6 +239,7 @@ class BaselineValidationTests(unittest.TestCase):
                     "train_sequence_cap_seed": 42,
                     "validation_sequence_cap_seed": 44,
                     "test_sequence_cap_seed": 45,
+                    "bootstrap_seed": 46,
                 },
                 "data_manifest": {
                     "train": dict(file_entry),
@@ -304,13 +305,20 @@ class BaselineValidationTests(unittest.TestCase):
                 "eligible_users_manifest": {"count": 1, "sha256": "1" * 64},
             },
             "test": {
-                "auc": 0.70,
-                "within_user_auc_pair_weighted": 0.60,
-                "within_user_auc_macro": 0.60,
-                "n_users_eval": 1,
-                "n_pairs": 1,
-                "n_predictions": 2,
-                "eligible_users_manifest": {"count": 1, "sha256": "2" * 64},
+                "auc": 1.0,
+                "within_user_auc_pair_weighted": 1.0,
+                "within_user_auc_macro": 1.0,
+                "n_users_eval": 2,
+                "n_pairs": 2,
+                "n_predictions": 4,
+                "eligible_users_manifest": {"count": 2, "sha256": "2" * 64},
+                "inference": learner_cluster_bootstrap_metrics(
+                    np.asarray([0, 1, 0, 1]),
+                    np.asarray([0.1, 0.8, 0.2, 0.9]),
+                    np.asarray(["a", "a", "b", "b"]),
+                    n_resamples=100,
+                    seed=46,
+                ),
             },
         }
         valid, reason = validate_akt_artifact(artifact)

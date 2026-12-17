@@ -48,11 +48,18 @@ class OCRServerTests(unittest.TestCase):
             response = self.client.post(
                 "/ocr",
                 data={"file": (io.BytesIO(png_bytes()), "x.png", "image/png")},
-                headers={"Origin": "null"},
+                headers={"Origin": "http://localhost:8899"},
             )
         self.assertEqual(response.status_code, 200)
         self.assertIn("recognized text", response.get_data(as_text=True))
-        self.assertEqual(response.headers.get("Access-Control-Allow-Origin"), "null")
+        self.assertEqual(
+            response.headers.get("Access-Control-Allow-Origin"), "http://localhost:8899"
+        )
+
+    def test_opaque_null_origin_gets_no_cors_permission(self):
+        response = self.client.get("/health", headers={"Origin": "null"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.headers.get("Access-Control-Allow-Origin"))
 
     def test_untrusted_origin_gets_no_cors_permission(self):
         response = self.client.get("/health", headers={"Origin": "https://evil.example"})

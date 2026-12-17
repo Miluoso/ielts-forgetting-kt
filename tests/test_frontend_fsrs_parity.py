@@ -50,6 +50,51 @@ console.log(JSON.stringify({initial,shortTerm,regular,lapse}));
                 )
             self.assertEqual(round(browser[name]["iv"]), python_state["iv"])
 
+    def test_all_four_grades_and_time_branches_match_backend(self):
+        source = APP_SOURCE.read_text(encoding="utf-8")
+        start = source.index("var FSRS_W=")
+        end = source.index("/* 每条记录的 D/S", start)
+        js_fsrs = source[start:end]
+        runner = """
+function catS0(){return 1}
+""" + js_fsrs + """
+var results=[];
+[1,2,3,4].forEach(function(initialGrade){
+  var initial=fsNext({s:null,d:null},initialGrade,0,0);
+  [1,2,3,4].forEach(function(grade){
+    [0,0.5,1,5].forEach(function(elapsed){
+      results.push({
+        initialGrade:initialGrade,
+        grade:grade,
+        elapsed:elapsed,
+        state:fsNext(initial,grade,elapsed,0)
+      });
+    });
+  });
+});
+console.log(JSON.stringify(results));
+"""
+        completed = subprocess.run(
+            ["node", "-e", runner], check=True, capture_output=True, text=True
+        )
+        browser_results = json.loads(completed.stdout.strip().splitlines()[-1])
+
+        for result in browser_results:
+            initial = step(None, result["initialGrade"], t=0.0, cat_seed=0.0)
+            expected = step(
+                initial, result["grade"], t=result["elapsed"], cat_seed=0.0
+            )
+            actual = result["state"]
+            for field in ("s", "d", "r"):
+                self.assertAlmostEqual(
+                    actual[field], expected[field], places=11,
+                    msg=(
+                        f"initial={result['initialGrade']}, grade={result['grade']}, "
+                        f"elapsed={result['elapsed']}, field={field}"
+                    ),
+                )
+            self.assertEqual(actual["iv"], expected["iv"])
+
     def test_weights_retrievability_and_interval_match(self):
         source = APP_SOURCE.read_text(encoding="utf-8")
         start = source.index("var FSRS_W=")

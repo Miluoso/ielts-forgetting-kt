@@ -34,10 +34,11 @@ import torch.nn as nn
 from sklearn.metrics import average_precision_score, brier_score_loss, log_loss, roc_auc_score
 
 from features import group_split_by_user
+from metrics import within_user_auc_metrics
 
 from akt_model import (
     AKT, GAP_EDGES, TEST, TRAIN, attach_hist_rate, attach_skill,
-    build_skill_map, load_split, make_batch, predict, to_sequences, within_user_auc,
+    build_skill_map, load_split, make_batch, predict, to_sequences,
 )
 
 OUT_MODEL_DIR = ROOT / "models"
@@ -156,16 +157,25 @@ def main() -> None:
     def evaluate_predictions(y, p, users):
         if len(np.unique(y)) < 2:
             raise ValueError("evaluation partition must contain both outcome classes")
-        wauc, n_users_eval, n_pairs = within_user_auc(y, p, users)
+        within_user = within_user_auc_metrics(y, p, users)
+        if not np.isfinite(within_user["learner_macro"]):
+            raise ValueError("evaluation partition has no learner with both outcome classes")
         return {
             "auc": float(roc_auc_score(y, p)),
             "average_precision": float(average_precision_score(y, p)),
             "log_loss": float(log_loss(y, p, labels=[0, 1])),
             "brier": float(brier_score_loss(y, p)),
-            "within_user_auc": float(wauc),
-            "n_users_eval": int(n_users_eval),
-            "n_pairs": int(n_pairs),
+            # Legacy key remains pair-weighted; explicit name avoids ambiguity.
+            "within_user_auc": float(within_user["pair_weighted"]),
+            "within_user_auc_pair_weighted": float(within_user["pair_weighted"]),
+            "within_user_auc_macro": float(within_user["learner_macro"]),
+            "n_users_eval": int(within_user["n_learners"]),
+            "n_pairs": int(within_user["n_pairs"]),
             "n_predictions": int(len(y)),
+            "within_user_auc_definition": (
+                "pair_weighted weights each learner by positive_count * negative_count; "
+                "macro gives each eligible learner equal weight"
+            ),
         }
 
     print(f"[3/4] 训练 {args.epochs} epoch；只用验证集选择 checkpoint ...")
@@ -200,19 +210,24 @@ def main() -> None:
             "epoch": ep,
             "train_loss": round(tot / max(cnt, 1), 5),
             "validation_auc": round(val_metrics["auc"], 4),
-            "validation_within_user_auc": round(val_metrics["within_user_auc"], 4),
+            "validation_within_user_auc_pair_weighted": round(val_metrics["within_user_auc_pair_weighted"], 4),
+            "validation_within_user_auc_macro": round(val_metrics["within_user_auc_macro"], 4),
         })
         print(
             f"    ep{ep:2d} loss={tot/max(cnt,1):.4f} "
             f"val_AUC={val_metrics['auc']:.4f} "
-            f"val_within_user_AUC={val_metrics['within_user_auc']:.4f} "
+            f"val_within_pair_AUC={val_metrics['within_user_auc_pair_weighted']:.4f} "
+            f"val_within_macro_AUC={val_metrics['within_user_auc_macro']:.4f} "
             f"({time.time()-t0:.0f}s)"
         )
         if val_metrics["auc"] > best["auc"]:
             best = {
                 "auc": val_metrics["auc"],
                 "epoch": ep,
-                "within_user_auc": val_metrics["within_user_auc"],
+                "within_user_auc": val_metrics["within_user_auc_pair_weighted"],
+                "within_user_auc_pair_weighted": val_metrics["within_user_auc_pair_weighted"],
+                "within_user_auc_macro": val_metrics["within_user_auc_macro"],
+                "selection_metric": "global_auc (legacy-compatible; choose primary endpoint before confirmatory retrain)",
                 "n_users_eval": val_metrics["n_users_eval"],
                 "n_pairs": val_metrics["n_pairs"],
             }

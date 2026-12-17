@@ -42,7 +42,7 @@ class LearnerClusterBootstrapTests(unittest.TestCase):
         self.assertEqual(result["n_users_with_both_classes"], 3)
         self.assertEqual(result["n_pairs"], 12)
 
-        expected = {
+        expected_point = {
             "global_auc",
             "within_user_auc_pair_weighted",
             "within_user_auc_learner_macro",
@@ -50,8 +50,17 @@ class LearnerClusterBootstrapTests(unittest.TestCase):
             "log_loss",
             "ece_equal_width",
         }
-        self.assertEqual(set(result["point_estimate"]), expected)
-        self.assertEqual(set(result["confidence_intervals"]), expected)
+        expected_intervals = expected_point - {"global_auc"}
+        self.assertEqual(set(result["point_estimate"]), expected_point)
+        self.assertEqual(set(result["confidence_intervals"]), expected_intervals)
+        self.assertEqual(len(result["calibration_bins"]), 10)
+        self.assertEqual(
+            sum(row["n"] for row in result["calibration_bins"]), len(self.y)
+        )
+        self.assertEqual(
+            result["bootstrap"]["global_auc_ci"],
+            "not_estimated_by_learner_scalar_bootstrap",
+        )
         self.assertAlmostEqual(
             result["point_estimate"]["within_user_auc_learner_macro"], 2 / 3
         )
@@ -59,7 +68,8 @@ class LearnerClusterBootstrapTests(unittest.TestCase):
             self.assertGreater(interval["valid_resamples"], 0, metric)
             self.assertLessEqual(interval["lower"], interval["upper"], metric)
             self.assertGreaterEqual(interval["lower"], 0.0, metric)
-            self.assertLessEqual(interval["upper"], 1.0, metric)
+            if metric != "log_loss":
+                self.assertLessEqual(interval["upper"], 1.0, metric)
 
     def test_seeded_intervals_are_invariant_to_row_order(self):
         first = learner_cluster_bootstrap_metrics(
@@ -96,6 +106,17 @@ class LearnerClusterBootstrapTests(unittest.TestCase):
         self.assertAlmostEqual(
             result["point_estimate"]["within_user_auc_learner_macro"], 2 / 3
         )
+
+    def test_log_loss_interval_is_not_artificially_capped_at_one(self):
+        y = np.asarray([0, 1] * 12, dtype=np.int8)
+        p = np.asarray([0.999, 0.001] * 12, dtype=np.float64)
+        users = np.repeat(["a", "b", "c"], 8)
+        result = learner_cluster_bootstrap_metrics(
+            y, p, users, n_resamples=200, seed=4
+        )
+        interval = result["confidence_intervals"]["log_loss"]
+        self.assertGreater(result["point_estimate"]["log_loss"], 1.0)
+        self.assertGreater(interval["upper"], 1.0)
 
     def test_invalid_inputs_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "probabilities"):

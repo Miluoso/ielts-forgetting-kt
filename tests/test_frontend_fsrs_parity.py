@@ -6,7 +6,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from server.fsrs import R, W, interval
+from server.fsrs import R, W, interval, step
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_SOURCE = ROOT / "assets" / "app_v10_source.html"

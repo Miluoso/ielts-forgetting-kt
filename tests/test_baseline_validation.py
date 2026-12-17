@@ -111,8 +111,14 @@ class BaselineValidationTests(unittest.TestCase):
     def test_sequence_window_parameters_are_validated(self):
         with self.assertRaisesRegex(ValueError, "stride"):
             sequence_window_slices(100, max_len=50, stride=60, min_len=10)
-        with self.assertRaisesRegex(ValueError, "stride"):
-            sequence_window_slices(100, max_len=50, stride=50, min_len=10)
+
+    def test_max_stride_keeps_one_context_token_and_all_targets(self):
+        windows = sequence_window_slices(111, max_len=50, stride=50, min_len=10)
+        targets = []
+        for start, end, target_start in windows:
+            targets.extend(range(start + target_start, end))
+        self.assertEqual(targets, list(range(1, 111)))
+        self.assertEqual(len(targets), len(set(targets)))
 
     def test_akt_training_selects_on_validation_and_tests_only_after_restore(self):
         script = (ROOT / "scripts" / "20_akt_duolingo.py").read_text(encoding="utf-8")

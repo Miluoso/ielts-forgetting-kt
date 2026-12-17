@@ -11,7 +11,7 @@ from unittest.mock import patch
 from server import evidence_bus as eb
 from server.agents.scheduler import Scheduler
 from server.contracts import Event
-from server.fsrs import s0
+from server.fsrs import s0, step
 
 
 def make_event(event_type="grade", event_key=None, severity="major", payload=None):
@@ -80,6 +80,27 @@ class EvidenceBusTests(unittest.TestCase):
         eb.emit(event, "u_one")
         state = eb.replay(0, "u_one")
         self.assertAlmostEqual(state["s"], s0(3, -1.5), places=12)
+
+
+    def test_later_category_seed_can_rebuild_legacy_item_history(self):
+        first_ts = 1_730_000_000_000
+        legacy = Event(
+            item_id=0, event_type="grade", severity="major",
+            source_agent="test", payload={}, ts=first_ts,
+        )
+        current = Event(
+            item_id=0, event_type="grade", source_agent="frontend",
+            payload={"g": 2, "cat_seed": -1.5},
+            ts=first_ts + 2 * 86_400_000,
+            event_key="u_one:0:later-category-seed",
+        )
+        eb.emit(legacy, "u_one")
+        eb.emit(current, "u_one")
+        actual = eb.replay(0, "u_one")
+        expected = step(None, 1, cat_seed=-1.5)
+        expected = step(expected, 3, t=2.0, cat_seed=-1.5)
+        self.assertAlmostEqual(actual["s"], expected["s"], places=12)
+        self.assertAlmostEqual(actual["d"], expected["d"], places=12)
 
     def test_additive_migration_preserves_legacy_rows(self):
         legacy_path = Path(self.tmp.name) / "legacy.sqlite3"

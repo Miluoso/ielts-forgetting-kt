@@ -27,6 +27,7 @@ AKT_PROTOCOL = {
     "uncertainty_method": "percentile_cluster_bootstrap",
     "uncertainty_unit": "user_id",
     "calibration_bins": 10,
+    "confidence_level": 0.95,
 }
 
 
@@ -170,7 +171,13 @@ def validate_akt_artifact(payload: Any) -> tuple[bool, str]:
     if isinstance(bootstrap_seed, bool) or not isinstance(bootstrap_seed, Integral):
         return False, "test bootstrap seed is invalid"
     confidence_level = bootstrap.get("confidence_level")
-    if not _probability(confidence_level) or not 0.5 < confidence_level < 1.0:
+    if (
+        not _probability(confidence_level)
+        or not 0.5 < confidence_level < 1.0
+        or not math.isclose(
+            float(confidence_level), AKT_PROTOCOL["confidence_level"], abs_tol=1e-12
+        )
+    ):
         return False, "test bootstrap confidence level is invalid"
     if bootstrap.get("ece_bins") != AKT_PROTOCOL["calibration_bins"]:
         return False, "test calibration bin count is incompatible"
@@ -293,6 +300,8 @@ def validate_akt_artifact(payload: Any) -> tuple[bool, str]:
         return False, "reproducibility.randomness is missing"
     if randomness.get("bootstrap_seed") != bootstrap_seed:
         return False, "bootstrap seed does not match reproducibility metadata"
+    if bootstrap_seed != payload["seed"] + 4:
+        return False, "bootstrap seed does not follow the declared experiment seed policy"
 
     for manifest_name, required in (
         ("data_manifest", ("train", "test", "typology")),
@@ -326,9 +335,6 @@ def validate_akt_artifact(payload: Any) -> tuple[bool, str]:
         if not isinstance(environment.get(key), str) or not environment[key]:
             return False, f"reproducibility.environment.{key} is missing"
 
-    randomness = reproducibility.get("randomness")
-    if not isinstance(randomness, dict):
-        return False, "reproducibility.randomness is missing"
     for key in (
         "numpy_seed", "torch_seed", "validation_split_seed",
         "train_sequence_cap_seed", "validation_sequence_cap_seed",

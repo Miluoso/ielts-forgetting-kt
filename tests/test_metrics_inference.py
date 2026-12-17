@@ -316,6 +316,19 @@ class LearnerClusterBootstrapTests(unittest.TestCase):
                 n_resamples=20,
             )
 
+        single_class_y = np.zeros(8, dtype=np.int8)
+        single_class_users = np.repeat(["a", "b"], 4)
+        with self.assertRaisesRegex(ValueError, "at least one learner with both outcome classes"):
+            paired_learner_cluster_bootstrap_differences(
+                single_class_y,
+                np.linspace(0.1, 0.8, 8),
+                np.linspace(0.2, 0.9, 8),
+                single_class_users,
+                reference_row_ids=np.arange(8),
+                candidate_row_ids=np.arange(8),
+                n_resamples=20,
+            )
+
     def test_paired_cluster_bootstrap_rejects_duplicate_row_ids(self):
         y = np.tile(np.asarray([0, 1, 0, 1], dtype=np.int8), 2)
         reference = np.linspace(0.1, 0.9, len(y))

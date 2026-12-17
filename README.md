@@ -119,6 +119,8 @@ Duolingo `learning_traces.13m`（Settles & Meeder, 2016, ACL；MIT 开源）。�
 
 **学习者内 AUC 口径**：旧 `within_user_auc` 是 pair-weighted 版本，即每位学习者按其正负样本对数加权；它不等于给每位学习者相同权重的 macro AUC。新实验会并列报告 `within_user_auc_pair_weighted` 与 `within_user_auc_macro`，并注明符合条件的学习者数及样本对数。两种口径不可互换。
 
+**新协议的推断与校准输出（尚无新训练数值）**：held-out test 将按完整学习者簇进行 percentile bootstrap，报告学习者内两种 AUC、Brier、log-loss、10 等宽箱 ECE 的 95% 区间及 reliability bins。当前这套 bootstrap 不给全局 AUC 计算置信区间，也未给模型间差值计算成对区间；不能把学习者内区间替代全局 AUC 推断。原始数据未提供，尚无任何新区间或校准结果可供引用。
+
 **序列增益的量化（旧实验快照，待重算）**：历史文档曾报告层 2 到层 4 的学习者内 AUC 增量为 +0.0066；该差值不再作为有效测试结论。完整模型比较必须在统一的 train/validation/test 学习者切分和目标掩码下重跑。
 
 「五」节的四档前沿为同一配置在序列长度 80、样本 4,000 条下的结果，与本表（长度 150）口径不同，数值不可直接比较。

@@ -16,7 +16,7 @@ from typing import Any, Iterable
 
 
 AKT_PROTOCOL = {
-    "schema_version": 3,
+    "schema_version": 4,
     "split_unit": "user_id",
     "checkpoint_selection": "validation_global_auc",
     "test_evaluations": 1,
@@ -391,10 +391,14 @@ def validate_akt_artifact(payload: Any) -> tuple[bool, str]:
         return False, "bootstrap seed does not follow the declared experiment seed policy"
 
     for manifest_name, required in (
-        ("data_manifest", ("train", "test", "typology")),
+        ("data_manifest", (
+            "raw", "download_manifest", "processed_summary",
+            "train", "test", "typology",
+        )),
         ("code_manifest", (
-            "training_script", "model_module", "features_module",
-            "metrics_module", "protocol_module", "requirements",
+            "training_script", "download_script", "preprocess_script",
+            "model_module", "features_module", "metrics_module",
+            "protocol_module", "requirements",
         )),
     ):
         manifest = reproducibility.get(manifest_name)
@@ -403,6 +407,21 @@ def validate_akt_artifact(payload: Any) -> tuple[bool, str]:
         for key in required:
             if not _valid_file_manifest(manifest.get(key)):
                 return False, f"reproducibility.{manifest_name}.{key} is invalid"
+
+    source_provenance = reproducibility.get("source_provenance")
+    data_manifest = reproducibility.get("data_manifest")
+    if not isinstance(source_provenance, dict) or source_provenance.get("verified") is not True:
+        return False, "canonical raw-data provenance is missing or unverified"
+    if source_provenance.get("persistent_id") != "doi:10.7910/DVN/N8XJME":
+        return False, "raw-data provenance does not match the canonical Duolingo DOI"
+    raw_manifest = data_manifest.get("raw") if isinstance(data_manifest, dict) else None
+    download_manifest = data_manifest.get("download_manifest") if isinstance(data_manifest, dict) else None
+    if not isinstance(raw_manifest, dict) or not isinstance(download_manifest, dict):
+        return False, "raw data or download provenance manifest is missing"
+    if source_provenance.get("raw_file_sha256") != raw_manifest.get("sha256"):
+        return False, "verified raw-data SHA-256 does not match the result data manifest"
+    if source_provenance.get("download_manifest_sha256") != download_manifest.get("sha256"):
+        return False, "download manifest SHA-256 does not match the verified preprocessing source"
 
     split_manifest = reproducibility.get("split_manifest")
     if not isinstance(split_manifest, dict):

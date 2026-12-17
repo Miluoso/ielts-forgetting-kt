@@ -338,6 +338,7 @@ def main() -> None:
             "uncertainty_method": "percentile_cluster_bootstrap",
             "uncertainty_unit": "user_id",
             "calibration_bins": 10,
+            "confidence_level": 0.95,
         },
         "setup": "AKT-inspired single-head log-distance-biased causal attention variant; user-disjoint train/validation/test",
         "seed": args.seed,

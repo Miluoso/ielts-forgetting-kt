@@ -369,8 +369,8 @@ def paired_learner_cluster_bootstrap_differences(
     """Paired learner-cluster bootstrap for candidate-minus-reference deltas.
 
     Inputs must be row-aligned: labels, learner IDs and event order must match
-    exactly. When event row IDs are available, pass both ordered ID arrays;
-    they are checked for exact equality before any bootstrap draw. Each draw
+    exactly. Explicit unique, non-missing event row IDs are mandatory and
+    must match exactly in the same order before any bootstrap draw. Each draw
     resamples whole learners once and applies the same draw to both vectors.
 
     Confidence intervals are returned for within-user AUC and calibration
@@ -451,6 +451,8 @@ def paired_learner_cluster_bootstrap_differences(
     negative_by_user = row_count_by_user - positive_by_user
     pairs_by_user = positive_by_user * negative_by_user
     eligible = pairs_by_user > 0
+    if not eligible.any():
+        raise ValueError("paired learner bootstrap requires at least one learner with both outcome classes")
 
     def model_sufficient_statistics(probabilities: np.ndarray) -> dict:
         rank_frame = pd.DataFrame({"y": y, "p": probabilities, "user": codes})

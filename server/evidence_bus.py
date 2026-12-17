@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 import sqlite3
 import threading
@@ -164,7 +165,7 @@ def replay(item_id: int, user_id: str = "default", cat_seed: float = 0.0) -> dic
     user_id = _validate_user_id(user_id)
     with _lock, _transaction() as connection:
         rows = connection.execute(
-            """SELECT grade, feeds_fsrs, ts FROM events
+            """SELECT grade, feeds_fsrs, ts, payload FROM events
                WHERE user_id=? AND item_id=? AND feeds_fsrs=1 ORDER BY ts, id""",
             (user_id, item_id),
         ).fetchall()
@@ -173,7 +174,12 @@ def replay(item_id: int, user_id: str = "default", cat_seed: float = 0.0) -> dic
     last_ts = None
     for row in rows:
         t_days = 0.0 if last_ts is None else max(0.0, (row["ts"] - last_ts) / 86_400_000)
-        state = step(state, row["grade"] + 1, t_days, cat_seed)
+        payload = json.loads(row["payload"] or "{}")
+        event_seed = payload.get("cat_seed", cat_seed)
+        if (isinstance(event_seed, bool) or not isinstance(event_seed, (int, float))
+                or not math.isfinite(float(event_seed)) or not -5 <= event_seed <= 5):
+            raise ValueError("stored cat_seed must be finite and between -5 and 5")
+        state = step(state, row["grade"] + 1, t_days, float(event_seed))
         last_ts = row["ts"]
     if state is None:
         return {"s": None, "d": None, "iv": None, "r": None, "r_now": None, "reps": 0}

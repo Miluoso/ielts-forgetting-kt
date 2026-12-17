@@ -202,7 +202,7 @@
 | 名词 | 英文 | 一句话定义 | 陷阱 |
 |---|---|---|---|
 | AUC | Area Under ROC Curve | 随机取一正一负，正例得分更高的概率 | 含学习者级特征时会退化成「认出谁在学」 |
-| **学习者内 AUC** | within-user AUC | 只在同一学习者内部比较样本对的分辨力 | 本项目唯一认可的验收指标 |
+| **学习者内 AUC** | within-user AUC | 在每位学习者内部比较正负预测排序；必须区分 pair-weighted 与 learner-macro 两种聚合 | 不能只写一个含糊的 within-user AUC |
 | 校准 | calibration | 预测概率是否等于实际频率 | 排序准不代表概率能用 |
 | **分布外** | out-of-distribution | 输入落在训练分布之外 | 短序列输入会让模型低估 |
 | 经验风险 | empirical risk | 直接从数据统计的条件频率，不含模型 | 绝对值可信，但不个性化 |

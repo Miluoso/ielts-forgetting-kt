@@ -179,7 +179,8 @@ def main() -> None:
         for i in range(0, len(idx), args.batch):
             b = [tr_seqs[j] for j in idx[i:i + args.batch]]
             skill, prev, gap, hist, cat, correct, mask, target_mask = make_batch(
-                b, n_skills, n_gap, device, n_hist, n_cat
+                b, n_skills, n_gap, device, n_hist, n_cat,
+                return_target_mask=True,
             )
             logits = model(skill, prev, gap, hist, cat if args.use_cat else None)
             loss_mask = target_mask

@@ -105,9 +105,9 @@ def main() -> None:
                 frame["category"].astype(str).map(cmap).fillna(n_cat).astype(np.int64)
             )
     if args.use_hist:
-        tr = attach_hist_rate(tr)
-        va = attach_hist_rate(va)
-        te = attach_hist_rate(te)
+        tr = attach_hist_rate(tr, unknown_skill_id=n_skills)
+        va = attach_hist_rate(va, unknown_skill_id=n_skills)
+        te = attach_hist_rate(te, unknown_skill_id=n_skills)
 
     print(
         f"    学习者 train/validation/test={len(train_users):,}/"

@@ -56,7 +56,7 @@ def main() -> None:
     ap.add_argument("--keep-short-gap", action="store_true",
                     help="保留同会话重复（默认剔除），用于敏感性对比")
     ap.add_argument("--keep-partial", action="store_true",
-                    help="保留部分正确样本（默认剔除）")
+                    help="保留部分正确的 session；这些行仍标记 outcome=0（非全对），不是单次遗忘标签")
     args = ap.parse_args()
 
     for d in ("data/raw", "data/interim", "data/processed", "figures"):
@@ -76,10 +76,12 @@ def main() -> None:
         df = df[df["is_short_gap"] == 0]
     n_short = n_before_short - len(df)
 
+    n_partial_total = int(df["is_partial"].sum())
     n_before_partial = len(df)
     if not args.keep_partial:
         df = df[df["is_partial"] == 0]
     n_partial = n_before_partial - len(df)
+    n_partial_kept = n_partial_total - n_partial
 
     n_before_gap = len(df)
     df = df[~(df["elapsed_days"] > 3650)]
@@ -121,6 +123,18 @@ def main() -> None:
         "source": args.source,
         "config": {"keep_short_gap": args.keep_short_gap, "keep_partial": args.keep_partial,
                    "test_size": args.test_size, "seed": args.seed},
+        "target_definition": (
+            "perfect_lexeme_session_vs_incorrect_session"
+            if not args.keep_partial
+            else "perfect_lexeme_session_vs_not_perfect_session"
+        ),
+        "target_unit": "one learner-lexeme session aggregate (not one delayed recall attempt)",
+        "partial_rows": {
+            "input": int(n_partial_total),
+            "kept": int(n_partial_kept),
+            "removed": int(n_partial),
+            "when_kept": "coded outcome=0 because the session was not perfectly correct",
+        },
         "cleaning": {"dup_removed": int(n_dup), "short_gap_removed": int(n_short),
                      "partial_removed": int(n_partial), "bad_gap_removed": int(n_badgap)},
         "rows_total": int(len(df)),

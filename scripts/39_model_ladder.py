@@ -32,7 +32,8 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 
-from akt_model import TEST, TRAIN, load_split, within_user_auc
+from akt_model import TEST, TRAIN, load_split
+from metrics import within_user_auc_metrics
 from features import add_item_target_encoding
 
 OUT = ROOT / "results" / "model_ladder.json"
@@ -103,9 +104,13 @@ def prep(tr: pd.DataFrame, te: pd.DataFrame, use_window: bool, use_id: bool):
 
 
 def evaluate(y: np.ndarray, p: np.ndarray, uid: np.ndarray) -> dict:
+    within = within_user_auc_metrics(y, p, uid)
     return {
         "auc": round(float(roc_auc_score(y, p)), 4),
-        "within_user_auc": round(float(within_user_auc(y, p, uid)[0]), 4),
+        "within_user_auc_pair_weighted": round(within["pair_weighted"], 4),
+        "within_user_auc_macro": round(within["learner_macro"], 4),
+        "within_user_n_learners": within["n_learners"],
+        "within_user_n_pairs": within["n_pairs"],
     }
 
 
@@ -169,14 +174,17 @@ def main() -> None:
         akt = json.loads(akt_path.read_text(encoding="utf-8"))
         test = akt.get("test", {})
         results["L4_akt"] = {
-            "auc": test.get("auc"), "within_user_auc": test.get("within_user_auc"),
-            "note": "AKT 在隔离测试学习者上的最终评估；checkpoint 仅由验证集选择",
+            "auc": test.get("auc"),
+            "within_user_auc_pair_weighted": test.get("within_user_auc_pair_weighted",
+                                                        test.get("within_user_auc")),
+            "within_user_auc_macro": test.get("within_user_auc_macro"),
+            "note": "AKT-inspired 变体在隔离测试学习者上的最终评估；checkpoint 仅由验证集选择",
         }
         if test.get("auc") is not None:
-            print(f"    AKT held-out test AUC {test.get('auc')}  "
-                  f"学习者内 {test.get('within_user_auc')}")
-            print(f"    相对层 3 的增量：AUC {test.get('auc', 0) - results['L3_time_window']['auc']:+.4f}"
-                  f"  学习者内 {test.get('within_user_auc', 0) - results['L3_time_window']['within_user_auc']:+.4f}")
+            print(f"    AKT-inspired held-out test AUC {test.get('auc')}  "
+                  f"pair-weighted within-user={results['L4_akt']['within_user_auc_pair_weighted']}  "
+                  f"learner-macro={results['L4_akt']['within_user_auc_macro']}")
+            print(f"    相对层 3 的增量：AUC {test.get('auc', 0) - results['L3_time_window']['auc']:+.4f}")
 
     out = {
         "positive_rate": round(base_rate, 4),

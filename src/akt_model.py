@@ -217,7 +217,7 @@ class AKT(nn.Module):
 
 
 def make_batch(seqs: list[dict], n_skills: int, n_gap: int, device, n_hist: int = 6,
-               n_cat: int = 1):
+               n_cat: int = 1, return_target_mask: bool = False):
     L = max(len(s["skill"]) for s in seqs)
     B = len(seqs)
     # n_skills is a dedicated UNK token; n_skills+1 is PAD.
@@ -242,7 +242,8 @@ def make_batch(seqs: list[dict], n_skills: int, n_gap: int, device, n_hist: int 
         if not 1 <= target_start < n:
             raise ValueError("each sequence must contain at least one target after its context")
         target_mask[i, target_start:n] = True
-    return skill, prev, gap, hist, cat, correct, mask, target_mask
+    batch = (skill, prev, gap, hist, cat, correct, mask)
+    return batch + (target_mask,) if return_target_mask else batch
 
 
 def predict(model, seqs, n_skills, n_gap, device, batch: int = 128, n_hist: int = 6, n_cat: int = 1):
@@ -251,7 +252,7 @@ def predict(model, seqs, n_skills, n_gap, device, batch: int = 128, n_hist: int 
     with torch.no_grad():
         for i in range(0, len(seqs), batch):
             b = seqs[i:i + batch]
-            skill, prev, gap, hist, cat, correct, mask, target_mask = make_batch(b, n_skills, n_gap, device, n_hist, n_cat)
+            skill, prev, gap, hist, cat, correct, mask, target_mask = make_batch(b, n_skills, n_gap, device, n_hist, n_cat, return_target_mask=True)
             p = torch.sigmoid(model(skill, prev, gap, hist, cat if model.use_cat else None))
             m = target_mask
             ys.append(correct[m].cpu().numpy())

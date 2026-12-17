@@ -8,7 +8,7 @@ import pandas as pd
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from features import add_item_target_encoding
+from features import add_item_target_encoding, encode_with_unknown, sequence_window_slices
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("baseline_module", ROOT / "scripts" / "03_baseline.py")
@@ -84,6 +84,25 @@ class BaselineValidationTests(unittest.TestCase):
             encoded_a["item_rate"].tolist(),
             encoded_b["item_rate"].tolist(),
         )
+
+
+    def test_unseen_items_get_a_dedicated_unknown_id(self):
+        ids = encode_with_unknown(pd.Series(["known-a", "new-item", "known-b"]),
+                                  {"known-a": 0, "known-b": 1})
+        self.assertEqual(ids.tolist(), [0, 2, 1])
+        self.assertNotEqual(ids[1], 0)
+
+    def test_overlapping_sequence_windows_predict_each_event_once(self):
+        windows = sequence_window_slices(310, max_len=150, stride=75, min_len=10)
+        targets = []
+        for start, end, target_start in windows:
+            targets.extend(range(start + target_start, end))
+        self.assertEqual(targets, list(range(1, 310)))
+        self.assertEqual(len(targets), len(set(targets)))
+
+    def test_sequence_window_parameters_are_validated(self):
+        with self.assertRaisesRegex(ValueError, "stride"):
+            sequence_window_slices(100, max_len=50, stride=60, min_len=10)
 
 
 if __name__ == "__main__":

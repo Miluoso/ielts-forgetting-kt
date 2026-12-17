@@ -75,10 +75,19 @@ def attach_skill(df: pd.DataFrame, freq: pd.Series, smap: dict, mode: str = "ite
     return df
 
 
-def attach_hist_rate(df: pd.DataFrame) -> pd.DataFrame:
-    """该学习者在该 skill 上的历史正确率（严格只用当前位置之前的信息），分 5 桶。"""
+def attach_hist_rate(
+    df: pd.DataFrame,
+    unknown_skill_id: int | None = None,
+) -> pd.DataFrame:
+    """Attach causal learner history; unseen items do not share one UNK history."""
     df = df.sort_values(["user_id", "t_days"], kind="mergesort").copy()
-    g = df.groupby(["user_id", "skill_id"], sort=False)
+    group_key = df["skill_id"].astype(str)
+    if unknown_skill_id is not None:
+        unknown = df["skill_id"] == unknown_skill_id
+        group_key = group_key.copy()
+        group_key.loc[unknown] = "unknown-item:" + df.loc[unknown, "item_id"].astype(str)
+    df["_history_group"] = group_key
+    g = df.groupby(["user_id", "_history_group"], sort=False)
     seen = g.cumcount()
     prev_ok = g["outcome"].cumsum() - df["outcome"]
     rate = np.where(seen > 0, prev_ok / np.maximum(seen, 1), np.nan)
@@ -86,7 +95,7 @@ def attach_hist_rate(df: pd.DataFrame) -> pd.DataFrame:
     valid = ~np.isnan(rate)
     bucket[valid] = np.clip(np.floor(rate[valid] * 5).astype(np.int64), 0, 4) + 1
     df["hist_bucket"] = bucket
-    return df
+    return df.drop(columns=["_history_group"])
 
 
 def to_sequences(df: pd.DataFrame, max_len: int, stride: int, min_len: int) -> list[dict]:

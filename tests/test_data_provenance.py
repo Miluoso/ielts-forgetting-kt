@@ -21,7 +21,10 @@ class DownloadProvenanceTests(unittest.TestCase):
         self.manifest_path = self.root / "duolingo_download_manifest.json"
         self.raw_bytes = b"synthetic,duolingo,trace\n1,2,3\n"
         self.raw_path.write_bytes(self.raw_bytes)
-        archive_checksum = hashlib.md5(b"synthetic-gzip-archive").hexdigest()
+        self.archive_bytes = b"synthetic-gzip-archive"
+        self.archive_path = self.root / "learning_traces.13m.csv.gz"
+        self.archive_path.write_bytes(self.archive_bytes)
+        archive_checksum = hashlib.md5(self.archive_bytes).hexdigest()
         raw_sha = hashlib.sha256(self.raw_bytes).hexdigest()
         self.payload = {
             "schema_version": 1,
@@ -114,6 +117,11 @@ class DownloadProvenanceTests(unittest.TestCase):
         self.payload["source"]["source_file_size_bytes"] = 999
         self._write_manifest()
         with self.assertRaisesRegex(ValueError, "Dataverse record"):
+            verify_download_manifest(self.raw_path, self.manifest_path, self.root)
+
+    def test_missing_source_archive_is_rejected(self):
+        self.archive_path.unlink()
+        with self.assertRaisesRegex(FileNotFoundError, "downloaded Dataverse archive is missing"):
             verify_download_manifest(self.raw_path, self.manifest_path, self.root)
 
     def test_archive_filename_cannot_escape_manifest_directory(self):

@@ -267,6 +267,17 @@ class BaselineValidationTests(unittest.TestCase):
         valid, reason = validate_akt_artifact(artifact)
         self.assertTrue(valid, reason)
 
+        artifact["test"]["eligible_users_manifest"]["count"] = 7
+        valid, reason = validate_akt_artifact(artifact)
+        self.assertFalse(valid)
+        self.assertIn("eligible-learner manifest", reason)
+
+        artifact["test"]["eligible_users_manifest"]["count"] = 8
+        artifact["reproducibility"]["evaluation_sampling"]["test"]["evaluated_sequences"] = 4
+        valid, reason = validate_akt_artifact(artifact)
+        self.assertFalse(valid)
+        self.assertIn("sequence sampling", reason)
+
     def test_akt_artifact_without_reproducibility_manifest_is_rejected(self):
         artifact = {
             "protocol": dict(AKT_PROTOCOL),
@@ -320,6 +331,8 @@ class BaselineValidationTests(unittest.TestCase):
         self.assertIn('default="item_hist"', training)
         self.assertIn('akt_duolingo_item_hist.json', ladder)
         self.assertNotIn('akt_duolingo_final.json', ladder)
+        self.assertIn('"reproducibility": {', ladder)
+        self.assertIn('"test_evaluations_per_model": 1', ladder)
 
     def test_akt_uses_separate_unknown_and_padding_skill_ids(self):
         model = (ROOT / "src" / "akt_model.py").read_text(encoding="utf-8")

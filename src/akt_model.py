@@ -29,91 +29,11 @@ TRAIN = ROOT / "data" / "processed" / "train_duolingo.parquet"
 TEST = ROOT / "data" / "processed" / "test_duolingo.parquet"
 TYPOLOGY = ROOT / "results" / "error_typology.csv"
 
-# 间隔分桶边界（天）。首位是「无历史」
-GAP_EDGES = np.array([0, 1, 3, 7, 14, 30, 90, 365, 10**9])
-FREQ_BINS = [0, 10, 100, 1000, 10000, 10**9]
-FREQ_LABELS = ["<10", "10-1e2", "1e2-1e3", "1e3-1e4", ">1e4"]
-
-
-def gap_bucket(gap_days: np.ndarray) -> np.ndarray:
-    idx = np.digitize(gap_days, GAP_EDGES)
-    out = np.clip(idx, 0, len(GAP_EDGES) - 1).astype(np.int64)
-    out[gap_days <= 0] = 0
-    return out
-
-
-def load_split(path: Path) -> pd.DataFrame:
-    df = pd.read_parquet(
-        path, columns=["user_id", "item_id", "t_days", "outcome", "gap_days", "history_seen"]
-    )
-    typ = pd.read_csv(TYPOLOGY, usecols=["lexeme_id", "category"], dtype={"lexeme_id": str})
-    df = df.merge(typ, left_on="item_id", right_on="lexeme_id", how="left")
-    df["category"] = df["category"].fillna("other")
-    return df
-
-
-def build_skill_map(tr: pd.DataFrame, mode: str = "item") -> tuple[dict, int]:
-    """mode="item"：直接用 item_id（推荐）；mode="category"：语法类别 × 人气档（62 个）。"""
-    if mode == "item":
-        skills = sorted(tr["item_id"].unique())
-        return {s: i for i, s in enumerate(skills)}, len(skills)
-    freq = tr["item_id"].value_counts()
-    bucket = pd.cut(tr["item_id"].map(freq), bins=FREQ_BINS, labels=FREQ_LABELS).astype(str)
-    skills = sorted((tr.assign(fb=bucket)["category"] + "|" + bucket).unique())
-    return {s: i for i, s in enumerate(skills)}, len(skills)
-
-
-def attach_skill(df: pd.DataFrame, freq: pd.Series, smap: dict, mode: str = "item") -> pd.DataFrame:
-    if mode == "item":
-        df["skill_id"] = df["item_id"].map(smap).fillna(0).astype(np.int64)
-        return df
-    bucket = pd.cut(df["item_id"].map(freq), bins=FREQ_BINS, labels=FREQ_LABELS).astype(str)
-    key = df["category"] + "|" + bucket
-    df["skill_id"] = key.map(smap).fillna(0).astype(np.int64)
-    return df
-
-
-def attach_hist_rate(df: pd.DataFrame) -> pd.DataFrame:
-    """该学习者在该 skill 上的历史正确率（严格只用当前位置之前的信息），分 5 桶。"""
-    df = df.sort_values(["user_id", "t_days"], kind="mergesort").copy()
-    g = df.groupby(["user_id", "skill_id"], sort=False)
-    seen = g.cumcount()
-    prev_ok = g["outcome"].cumsum() - df["outcome"]
-    rate = np.where(seen > 0, prev_ok / np.maximum(seen, 1), np.nan)
-    bucket = np.full(len(df), 0, dtype=np.int64)
-    valid = ~np.isnan(rate)
-    bucket[valid] = np.clip(np.floor(rate[valid] * 5).astype(np.int64), 0, 4) + 1
-    df["hist_bucket"] = bucket
-    return df
-
-
-def to_sequences(df: pd.DataFrame, max_len: int, stride: int, min_len: int) -> list[dict]:
-    """按学习者切窗口。长序列切成多个重叠窗口，短于 min_len 的丢弃。"""
-    df = df.sort_values(["user_id", "t_days"], kind="mergesort")
-    has_hist = "hist_bucket" in df.columns
-    has_cat = "cat_id" in df.columns
-    seqs = []
-    for uid, g in df.groupby("user_id", sort=False):
-        if len(g) < min_len:
-            continue
-        skill = g["skill_id"].to_numpy(np.int64)
-        correct = g["outcome"].to_numpy(np.int64)
-        gapb = gap_bucket(g["gap_days"].to_numpy(np.float64))
-        histb = g["hist_bucket"].to_numpy(np.int64) if has_hist else np.zeros(len(g), np.int64)
-        catb = g["cat_id"].to_numpy(np.int64) if has_cat else np.zeros(len(g), np.int64)
-        n = len(g)
-        starts = range(0, max(1, n - 1), stride) if n > max_len else [0]
-        for s in starts:
-            e = min(s + max_len, n)
-            if e - s < min_len:
-                break
-            seqs.append({
-                "skill": skill[s:e], "correct": correct[s:e],
-                "gap": gapb[s:e], "hist": histb[s:e], "cat": catb[s:e], "user": uid,
-            })
-            if e >= n:
-                break
-    return seqs
+# Data construction is separated so its contracts can be tested without torch.
+from akt_data import (
+    GAP_EDGES, TEST, TRAIN, attach_hist_rate, attach_skill,
+    build_skill_map, gap_bucket, load_split, split_users_for_validation, to_sequences,
+)
 
 
 class AKT(nn.Module):
@@ -136,7 +56,12 @@ class AKT(nn.Module):
         # 而普通因果 mask 只挡住未来，并不保证「越远越低」。这一项才是两者的分界。
         # decay=0 退化为普通点积注意力，用于对照实验。
         self.decay = float(decay)
-        self.skill_emb = nn.Embedding(n_skills + 1, d, padding_idx=n_skills)
+        self.unknown_skill_id = n_skills
+        self.padding_skill_id = n_skills + 1
+        self.skill_emb = nn.Embedding(n_skills + 2, d, padding_idx=self.padding_skill_id)
+        # UNK has its own neutral embedding; padding is a different reserved index.
+        with torch.no_grad():
+            self.skill_emb.weight[self.unknown_skill_id].zero_()
         # 只在需要时创建：use_cat=False 时若也建这个层，会让旧权重加载时缺 key
         if use_cat:
             self.cat_emb = nn.Embedding(n_cat + 1, d, padding_idx=n_cat)
@@ -152,6 +77,7 @@ class AKT(nn.Module):
         self.drop = nn.Dropout(dropout)
         self.scale = d ** 0.5
         self.last_attention = None
+        self.last_valid_mask = None
 
     def forward(self, skill, prev_correct, gap_bucket_idx, hist_bucket_idx=None, cat_idx=None):
         B, L = skill.shape
@@ -185,6 +111,7 @@ class AKT(nn.Module):
         att = att.masked_fill(~causal, float("-inf"))
         att = torch.softmax(att, dim=-1)
         self.last_attention = att.detach()
+        self.last_valid_mask = skill.ne(self.padding_skill_id).detach()
 
         h = torch.matmul(att, v)
         return self.out(torch.cat([s, h], dim=-1)).squeeze(-1)
@@ -197,16 +124,18 @@ class AKT(nn.Module):
         """
         if self.last_attention is None:
             raise RuntimeError("先跑一次 forward")
-        a = self.last_attention[0].cpu().numpy()
-        L = a.shape[0]
+        a = self.last_attention.cpu().numpy()
+        valid = self.last_valid_mask.cpu().numpy()
         bad = tot = 0
-        for i in range(2, L):
-            row = a[i, :i]                       # 有效历史（不含自己）
-            for k in range(len(row) - 1):
-                # row 是时间顺序，越靠右越近
-                tot += 1
-                if row[-1 - k] < row[-2 - k]:    # 近的 < 更远的 → 违反单调
-                    bad += 1
+        for batch_idx in range(a.shape[0]):
+            length = int(valid[batch_idx].sum())
+            for i in range(2, length):
+                row = a[batch_idx, i, :i]       # 仅比较真实历史，不含自己
+                for k in range(len(row) - 1):
+                    # row 是时间顺序，越靠右越近
+                    tot += 1
+                    if row[-1 - k] < row[-2 - k]:
+                        bad += 1
         return {"violation_rate": round(float(bad / max(tot, 1)), 4), "pairs": tot}
 
 
@@ -214,7 +143,7 @@ def make_batch(seqs: list[dict], n_skills: int, n_gap: int, device, n_hist: int 
                n_cat: int = 1):
     L = max(len(s["skill"]) for s in seqs)
     B = len(seqs)
-    skill = torch.full((B, L), n_skills, dtype=torch.long, device=device)
+    skill = torch.full((B, L), n_skills + 1, dtype=torch.long, device=device)
     correct = torch.zeros((B, L), dtype=torch.long, device=device)
     prev = torch.zeros((B, L), dtype=torch.long, device=device)
     gap = torch.full((B, L), n_gap, dtype=torch.long, device=device)
@@ -233,6 +162,20 @@ def make_batch(seqs: list[dict], n_skills: int, n_gap: int, device, n_hist: int 
     return skill, prev, gap, hist, cat, correct, mask
 
 
+def make_target_mask(seqs: list[dict], valid_mask: torch.Tensor) -> torch.Tensor:
+    """Return one boolean target mask per event, excluding overlap context."""
+    target = torch.zeros_like(valid_mask)
+    for i, seq in enumerate(seqs):
+        scores = seq.get("score_mask")
+        if scores is None:
+            scores = np.arange(len(seq["skill"])) > 0
+        n = min(len(scores), target.shape[1])
+        target[i, :n] = torch.as_tensor(
+            np.asarray(scores[:n], dtype=np.bool_), device=valid_mask.device
+        )
+    return target & valid_mask
+
+
 def predict(model, seqs, n_skills, n_gap, device, batch: int = 128, n_hist: int = 6):
     model.eval()
     ys, ps, users, skills = [], [], [], []
@@ -241,8 +184,7 @@ def predict(model, seqs, n_skills, n_gap, device, batch: int = 128, n_hist: int 
             b = seqs[i:i + batch]
             skill, prev, gap, hist, cat, correct, mask = make_batch(b, n_skills, n_gap, device, n_hist)
             p = torch.sigmoid(model(skill, prev, gap, hist, cat if model.use_cat else None))
-            m = mask.clone()
-            m[:, 0] = False
+            m = make_target_mask(b, mask)
             ys.append(correct[m].cpu().numpy())
             ps.append(p[m].cpu().numpy())
             skills.append(skill[m].cpu().numpy())

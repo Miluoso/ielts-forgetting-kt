@@ -397,20 +397,23 @@ def paired_learner_cluster_bootstrap_differences(
             raise ValueError(f"{name} predictions must be finite probabilities in [0, 1]")
     if pd.isna(users).any():
         raise ValueError("users must contain non-missing learner IDs")
-    if (reference_row_ids is None) != (candidate_row_ids is None):
-        raise ValueError("both reference and candidate row IDs must be supplied together")
-    if reference_row_ids is not None:
-        reference_ids = np.asarray(reference_row_ids)
-        candidate_ids = np.asarray(candidate_row_ids)
-        if (
-            reference_ids.ndim != 1
-            or candidate_ids.ndim != 1
-            or len(reference_ids) != len(y_raw)
-            or len(candidate_ids) != len(y_raw)
-        ):
-            raise ValueError("paired row IDs must be one-dimensional and match prediction length")
-        if not np.array_equal(reference_ids, candidate_ids):
-            raise ValueError("paired model comparison requires identical row IDs in identical order")
+    if reference_row_ids is None or candidate_row_ids is None:
+        raise ValueError("paired model comparison requires explicit row IDs")
+    reference_ids = np.asarray(reference_row_ids)
+    candidate_ids = np.asarray(candidate_row_ids)
+    if (
+        reference_ids.ndim != 1
+        or candidate_ids.ndim != 1
+        or len(reference_ids) != len(y_raw)
+        or len(candidate_ids) != len(y_raw)
+    ):
+        raise ValueError("paired row IDs must be one-dimensional and match prediction length")
+    if pd.isna(reference_ids).any() or pd.isna(candidate_ids).any():
+        raise ValueError("paired row IDs must not contain missing values")
+    if not pd.Index(reference_ids).is_unique or not pd.Index(candidate_ids).is_unique:
+        raise ValueError("paired row IDs must be unique within each model")
+    if not np.array_equal(reference_ids, candidate_ids):
+        raise ValueError("paired model comparison requires identical row IDs in identical order")
     if (
         isinstance(n_resamples, bool)
         or not isinstance(n_resamples, (int, np.integer))

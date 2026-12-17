@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from metrics import (
     learner_cluster_bootstrap_metrics,
     paired_learner_cluster_bootstrap_differences,
+    within_user_auc_metrics,
 )
 
 
@@ -162,14 +163,109 @@ class LearnerClusterBootstrapTests(unittest.TestCase):
         self.assertLess(result["point_difference"]["brier"], 0.0)
         self.assertLess(result["point_difference"]["log_loss"], 0.0)
         self.assertLess(result["point_difference"]["ece_equal_width"], 0.0)
+
+        reference_within = within_user_auc_metrics(y, reference, users)
+        candidate_within = within_user_auc_metrics(y, candidate, users)
+        self.assertAlmostEqual(
+            result["point_difference"]["within_user_auc_pair_weighted"],
+            candidate_within["pair_weighted"] - reference_within["pair_weighted"],
+            places=12,
+        )
+        self.assertAlmostEqual(
+            result["point_difference"]["within_user_auc_learner_macro"],
+            candidate_within["learner_macro"] - reference_within["learner_macro"],
+            places=12,
+        )
+        self.assertAlmostEqual(
+            result["point_difference"]["brier"],
+            brier_score_loss(y, candidate) - brier_score_loss(y, reference),
+            places=12,
+        )
+        self.assertAlmostEqual(
+            result["point_difference"]["log_loss"],
+            log_loss(y, candidate, labels=[0, 1]) - log_loss(y, reference, labels=[0, 1]),
+            places=12,
+        )
+
+        def ece(labels, probabilities, bins=10):
+            bucket = np.minimum((probabilities * bins).astype(int), bins - 1)
+            value = 0.0
+            for bucket_id in range(bins):
+                mask = bucket == bucket_id
+                if mask.any():
+                    value += mask.mean() * abs(
+                        labels[mask].mean() - probabilities[mask].mean()
+                    )
+            return float(value)
+
+        self.assertAlmostEqual(
+            result["point_difference"]["ece_equal_width"],
+            ece(y, candidate) - ece(y, reference),
+            places=12,
+        )
         for interval in result["confidence_intervals"].values():
-            self.assertGreater(interval["valid_resamples"], 0)
+            self.assertGreaterEqual(interval["valid_resamples"], 128)
             self.assertLessEqual(interval["lower"], interval["upper"])
         self.assertEqual(
             result["bootstrap"]["global_auc_ci"],
             "not_estimated_by_paired_learner_scalar_bootstrap",
         )
         self.assertNotIn("global_auc", result["confidence_intervals"])
+
+    def test_paired_bootstrap_is_row_order_invariant(self):
+        y = np.tile(np.asarray([0, 0, 1, 1], dtype=np.int8), 4)
+        reference = np.tile(np.asarray([0.9, 0.8, 0.2, 0.1]), 4)
+        candidate = np.tile(np.asarray([0.7, 0.6, 0.3, 0.2]), 4)
+        users = np.repeat(["a", "b", "c", "d"], 4)
+        row_ids = np.arange(len(y))
+        permutation = np.asarray([15, 3, 8, 0, 12, 4, 9, 1, 13, 6, 2, 10, 5, 14, 7, 11])
+        first = paired_learner_cluster_bootstrap_differences(
+            y, reference, candidate, users,
+            reference_row_ids=row_ids,
+            candidate_row_ids=row_ids.copy(),
+            n_resamples=160,
+            seed=53,
+        )
+        second = paired_learner_cluster_bootstrap_differences(
+            y[permutation],
+            reference[permutation],
+            candidate[permutation],
+            users[permutation],
+            reference_row_ids=row_ids[permutation],
+            candidate_row_ids=row_ids[permutation].copy(),
+            n_resamples=160,
+            seed=53,
+        )
+        for metric in first["point_difference"]:
+            self.assertAlmostEqual(
+                first["point_difference"][metric],
+                second["point_difference"][metric],
+                places=12,
+            )
+        for metric, interval in first["confidence_intervals"].items():
+            other = second["confidence_intervals"][metric]
+            self.assertEqual(interval["valid_resamples"], other["valid_resamples"])
+            self.assertAlmostEqual(interval["lower"], other["lower"], places=12)
+            self.assertAlmostEqual(interval["upper"], other["upper"], places=12)
+
+    def test_identical_predictions_have_zero_paired_difference_and_interval(self):
+        row_ids = np.arange(len(self.y))
+        result = paired_learner_cluster_bootstrap_differences(
+            self.y,
+            self.p,
+            self.p.copy(),
+            self.users,
+            reference_row_ids=row_ids,
+            candidate_row_ids=row_ids.copy(),
+            n_resamples=160,
+            seed=61,
+        )
+        for value in result["point_difference"].values():
+            self.assertAlmostEqual(value, 0.0, places=12)
+        for interval in result["confidence_intervals"].values():
+            self.assertEqual(interval["valid_resamples"], 160)
+            self.assertAlmostEqual(interval["lower"], 0.0, places=12)
+            self.assertAlmostEqual(interval["upper"], 0.0, places=12)
 
     def test_paired_cluster_bootstrap_rejects_unaligned_rows(self):
         y = np.tile(np.asarray([0, 1, 0, 1], dtype=np.int8), 2)
@@ -185,7 +281,36 @@ class LearnerClusterBootstrapTests(unittest.TestCase):
             )
         with self.assertRaisesRegex(ValueError, "equal non-zero lengths"):
             paired_learner_cluster_bootstrap_differences(
-                y, reference[:-1], candidate, users, n_resamples=20
+                y, reference[:-1], candidate, users,
+                reference_row_ids=np.arange(len(y)),
+                candidate_row_ids=np.arange(len(y)),
+                n_resamples=20,
+            )
+        with self.assertRaisesRegex(ValueError, "explicit row IDs"):
+            paired_learner_cluster_bootstrap_differences(
+                y, reference, candidate, users, n_resamples=20
+            )
+        duplicate_ids = np.asarray([0, 0, 1, 2, 3, 4, 5, 6])
+        with self.assertRaisesRegex(ValueError, "must be unique"):
+            paired_learner_cluster_bootstrap_differences(
+                y,
+                reference,
+                candidate,
+                users,
+                reference_row_ids=duplicate_ids,
+                candidate_row_ids=duplicate_ids.copy(),
+                n_resamples=20,
+            )
+        missing_ids = np.asarray([0, 1, 2, 3, 4, 5, 6, None], dtype=object)
+        with self.assertRaisesRegex(ValueError, "missing values"):
+            paired_learner_cluster_bootstrap_differences(
+                y,
+                reference,
+                candidate,
+                users,
+                reference_row_ids=missing_ids,
+                candidate_row_ids=missing_ids.copy(),
+                n_resamples=20,
             )
 
     def test_invalid_inputs_are_rejected(self):

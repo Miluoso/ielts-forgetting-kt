@@ -110,23 +110,23 @@ def learner_cluster_bootstrap_metrics(
     p,
     users,
     *,
-    n_resamples: int = 500,
+    n_resamples: int = 1000,
     seed: int = 42,
     confidence_level: float = 0.95,
     ece_bins: int = 10,
 ) -> dict:
-    """Estimate metric uncertainty by resampling whole learners, not rows.
+    """Estimate learner-cluster uncertainty for within-user AUC and calibration.
 
-    Each bootstrap draw samples the observed learner clusters with replacement.
-    Repeated draws of a learner receive multiplicity weights, so their rows are
-    replicated without materializing a potentially huge bootstrap dataframe.
+    Whole learners are sampled with replacement. Per-learner sufficient
+    statistics make each resample O(n_learners * ece_bins), rather than
+    rescanning every response for every draw.
 
-    Reported confidence intervals cover global AUC, pair-weighted and
-    learner-macro within-user AUC, Brier score, log loss, and equal-width-bin
-    expected calibration error (ECE). ECE's bin count is recorded because it
-    is part of the metric definition.
+    Global AUC is reported as a point estimate only: its cross-learner pair
+    structure is not reducible to learner-level scalar sufficient statistics.
+    No global-AUC confidence interval is fabricated by this bootstrap.
     """
     import pandas as pd
+    from sklearn.metrics import roc_auc_score
 
     y_raw = np.asarray(y)
     p = np.asarray(p, dtype=np.float64)
@@ -164,7 +164,7 @@ def learner_cluster_bootstrap_metrics(
     if len(unique_users) < 2:
         raise ValueError("learner-cluster bootstrap requires at least two learners")
 
-    # Canonicalize cluster order so row order does not change the seeded draws.
+    # Canonicalize cluster order so row order does not change seeded draws.
     canonical_order = sorted(
         range(len(unique_users)),
         key=lambda i: (type(unique_users[i]).__name__, repr(unique_users[i])),
@@ -181,7 +181,7 @@ def learner_cluster_bootstrap_metrics(
     pairs_by_user = positive_by_user * negative_by_user
     eligible = pairs_by_user > 0
 
-    rank_frame = pd.DataFrame({"user": codes, "y": y, "p": p})
+    rank_frame = pd.DataFrame({"y": y, "p": p, "user": codes})
     rank_frame["rank"] = rank_frame.groupby("user", sort=False)["p"].rank(
         method="average"
     )
@@ -196,26 +196,29 @@ def learner_cluster_bootstrap_metrics(
         - positive_by_user[eligible] * (positive_by_user[eligible] + 1.0) / 2.0
     ) / pairs_by_user[eligible]
 
-    # Sort predictions once. Each resample then computes weighted AUC without
-    # repeating the O(n log n) sort.
-    sorted_indices = np.argsort(p, kind="mergesort")
-    sorted_y = y[sorted_indices]
-    sorted_codes = codes[sorted_indices]
-    sorted_p = p[sorted_indices]
-    tie_starts = np.r_[
-        0,
-        np.flatnonzero(sorted_p[1:] != sorted_p[:-1]) + 1,
-    ]
-
     clipped = np.clip(p, 1e-7, 1.0 - 1e-7)
-    brier_rows = np.square(p - y)
-    log_loss_rows = -(
-        y * np.log(clipped) + (1 - y) * np.log1p(-clipped)
+    brier_by_user = np.bincount(
+        codes, weights=np.square(p - y), minlength=n_users
     )
+    log_loss_by_user = np.bincount(
+        codes,
+        weights=-(y * np.log(clipped) + (1 - y) * np.log1p(-clipped)),
+        minlength=n_users,
+    )
+
     bin_ids = np.minimum((p * ece_bins).astype(np.int64), ece_bins - 1)
+    flat_bins = codes * ece_bins + bin_ids
+    bin_count = np.bincount(
+        flat_bins, minlength=n_users * ece_bins
+    ).reshape(n_users, ece_bins)
+    bin_positive = np.bincount(
+        flat_bins, weights=y, minlength=n_users * ece_bins
+    ).reshape(n_users, ece_bins)
+    bin_probability = np.bincount(
+        flat_bins, weights=p, minlength=n_users * ece_bins
+    ).reshape(n_users, ece_bins)
 
     metric_names = (
-        "global_auc",
         "within_user_auc_pair_weighted",
         "within_user_auc_learner_macro",
         "brier",
@@ -224,26 +227,9 @@ def learner_cluster_bootstrap_metrics(
     )
 
     def summarize(cluster_counts: np.ndarray) -> dict:
-        row_weights = cluster_counts[codes].astype(np.float64)
-        total_weight = float(row_weights.sum())
-        if total_weight <= 0:
+        row_weights = float(np.dot(cluster_counts, row_count_by_user))
+        if row_weights <= 0:
             return {name: None for name in metric_names}
-
-        sorted_weights = cluster_counts[sorted_codes].astype(np.float64)
-        positive_ties = np.add.reduceat(sorted_weights * sorted_y, tie_starts)
-        negative_ties = np.add.reduceat(sorted_weights * (1 - sorted_y), tie_starts)
-        positive_total = float(positive_ties.sum())
-        negative_total = float(negative_ties.sum())
-        if positive_total > 0 and negative_total > 0:
-            negative_before = np.cumsum(negative_ties) - negative_ties
-            global_auc = float(
-                np.dot(
-                    positive_ties,
-                    negative_before + 0.5 * negative_ties,
-                ) / (positive_total * negative_total)
-            )
-        else:
-            global_auc = None
 
         eligible_counts = cluster_counts[eligible].astype(np.float64)
         eligible_total = float(eligible_counts.sum())
@@ -263,32 +249,29 @@ def learner_cluster_bootstrap_metrics(
         else:
             pair_weighted = None
 
-        brier = float(np.dot(row_weights, brier_rows) / total_weight)
+        brier = float(np.dot(cluster_counts, brier_by_user) / row_weights)
         log_loss_value = float(
-            np.dot(row_weights, log_loss_rows) / total_weight
+            np.dot(cluster_counts, log_loss_by_user) / row_weights
         )
 
-        bin_weights = np.bincount(
-            bin_ids, weights=row_weights, minlength=ece_bins
+        bin_weights = np.asarray(cluster_counts @ bin_count, dtype=np.float64)
+        bin_positive_totals = np.asarray(
+            cluster_counts @ bin_positive, dtype=np.float64
         )
-        bin_positive = np.bincount(
-            bin_ids, weights=row_weights * y, minlength=ece_bins
-        )
-        bin_probability = np.bincount(
-            bin_ids, weights=row_weights * p, minlength=ece_bins
+        bin_probability_totals = np.asarray(
+            cluster_counts @ bin_probability, dtype=np.float64
         )
         nonempty = bin_weights > 0
         ece = float(
             np.sum(
-                (bin_weights[nonempty] / total_weight)
+                (bin_weights[nonempty] / row_weights)
                 * np.abs(
-                    bin_positive[nonempty] / bin_weights[nonempty]
-                    - bin_probability[nonempty] / bin_weights[nonempty]
+                    bin_positive_totals[nonempty] / bin_weights[nonempty]
+                    - bin_probability_totals[nonempty] / bin_weights[nonempty]
                 )
             )
         )
         return {
-            "global_auc": global_auc,
             "within_user_auc_pair_weighted": pair_weighted,
             "within_user_auc_learner_macro": learner_macro,
             "brier": brier,
@@ -297,15 +280,34 @@ def learner_cluster_bootstrap_metrics(
         }
 
     point = summarize(np.ones(n_users, dtype=np.int64))
+    point["global_auc"] = (
+        float(roc_auc_score(y, p)) if len(np.unique(y)) == 2 else None
+    )
+
+    calibration_bins = []
+    for bin_index in range(ece_bins):
+        count = int(bin_count[:, bin_index].sum())
+        calibration_bins.append({
+            "bin": bin_index,
+            "n": count,
+            "mean_probability": (
+                float(bin_probability[:, bin_index].sum() / count)
+                if count else None
+            ),
+            "observed_rate": (
+                float(bin_positive[:, bin_index].sum() / count)
+                if count else None
+            ),
+        })
+
     rng = np.random.default_rng(int(seed))
     distributions = {name: [] for name in metric_names}
-
     for _ in range(int(n_resamples)):
         sampled_users = rng.integers(0, n_users, size=n_users)
         multiplicities = np.bincount(sampled_users, minlength=n_users)
-        sampled_metrics = summarize(multiplicities)
+        sample_metrics = summarize(multiplicities)
         for name in metric_names:
-            value = sampled_metrics[name]
+            value = sample_metrics[name]
             if value is not None and np.isfinite(value):
                 distributions[name].append(float(value))
 
@@ -332,15 +334,18 @@ def learner_cluster_bootstrap_metrics(
     return {
         "bootstrap": {
             "unit": "user_id",
+            "method": "percentile_cluster_bootstrap",
             "resamples": int(n_resamples),
             "seed": int(seed),
             "confidence_level": float(confidence_level),
             "ece_bins": int(ece_bins),
             "ece_bin_strategy": "equal_width",
+            "global_auc_ci": "not_estimated_by_learner_scalar_bootstrap",
         },
         "n_users": int(n_users),
         "n_users_with_both_classes": int(eligible.sum()),
         "n_pairs": int(pairs_by_user.sum()),
         "point_estimate": point,
         "confidence_intervals": intervals,
+        "calibration_bins": calibration_bins,
     }

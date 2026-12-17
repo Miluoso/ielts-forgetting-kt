@@ -180,13 +180,16 @@ def sequence_window_slices(
         raise ValueError("length must be non-negative")
     if max_len < 2:
         raise ValueError("max_len must be at least 2")
-    if not 1 <= stride < max_len:
-        raise ValueError("stride must be between 1 and max_len-1")
+    if not 1 <= stride <= max_len:
+        raise ValueError("stride must be between 1 and max_len")
     if not 2 <= min_len <= max_len:
         raise ValueError("min_len must be between 2 and max_len")
     if length < min_len:
         return []
 
+    # A caller requesting non-overlapping chunks still needs one previous item
+    # as context to predict the first item of the next chunk.
+    effective_stride = min(stride, max_len - 1)
     windows: list[tuple[int, int, int]] = []
     start = 0
     while start < length - 1:
@@ -200,7 +203,7 @@ def sequence_window_slices(
         if end >= length:
             break
 
-        next_start = start + stride
+        next_start = start + effective_stride
         if length - next_start < min_len:
             next_start = length - max_len
         if next_start <= start:

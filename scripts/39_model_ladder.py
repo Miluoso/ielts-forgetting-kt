@@ -19,6 +19,7 @@ HLR 走的是 p_recall 连续值口径，结果在 38 号脚本，不并入这�
 from __future__ import annotations
 
 import json
+import platform
 import sys
 from pathlib import Path
 
@@ -28,6 +29,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import numpy as np
 import pandas as pd
+import sklearn
+import torch
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
@@ -35,9 +38,12 @@ from sklearn.metrics import roc_auc_score
 from akt_model import TEST, TRAIN, load_split
 from metrics import within_user_auc_metrics
 from features import add_item_target_encoding
-from research_protocol import validate_akt_artifact
+from research_protocol import (
+    file_manifest, git_revision, stable_id_manifest, validate_akt_artifact,
+)
 
 OUT = ROOT / "results" / "model_ladder.json"
+AKT_RESULT = ROOT / "results" / "akt_duolingo_item_hist.json"
 SEED = 42
 
 
@@ -177,7 +183,7 @@ def main() -> None:
           f"  学习者内 {results['L3_time_window']['within_user_auc'] - results['L2_item_id']['within_user_auc']:+.4f}")
 
     # ---- 层 4：仅接纳明确标注为新协议产出的 AKT-inspired artifact
-    akt_path = ROOT / "results" / "akt_duolingo_final.json"
+    akt_path = AKT_RESULT
     if akt_path.exists():
         akt = json.loads(akt_path.read_text(encoding="utf-8"))
         valid_artifact, reason = validate_akt_artifact(akt)
@@ -197,7 +203,7 @@ def main() -> None:
                 "within_user_auc_macro": test["within_user_auc_macro"],
                 "n_users_eval": test["n_users_eval"],
                 "n_pairs": test["n_pairs"],
-                "note": "AKT-inspired 变体；协议元数据已验证，checkpoint 仅由 learner-disjoint validation 选择",
+                "note": "AKT-inspired 变体；协议与复现元数据已验证，checkpoint 仅由 learner-disjoint validation 选择",
             }
             print(f"    AKT-inspired held-out test AUC {test['auc']}  "
                   f"pair-weighted within-user={test['within_user_auc_pair_weighted']}  "
@@ -206,7 +212,7 @@ def main() -> None:
     else:
         results["L4_akt"] = {
             "status": "not_evaluated",
-            "note": "未找到新协议 AKT-inspired 结果；请先运行 scripts/20_akt_duolingo.py",
+            "note": "未找到默认 tag=item_hist 的新协议 AKT-inspired 结果；请先运行 scripts/20_akt_duolingo.py --tag item_hist",
         }
 
     out = {

@@ -120,8 +120,23 @@ def main() -> None:
         stratified[str(b)] = {str(i): {"forget_rate": float(r["forget_rate"]), "n": int(r["n"])}
                               for i, r in c.iterrows()}
 
+    event_time_utc = {
+        "start": (
+            pd.to_datetime(float(df["event_ts"].min()), unit="s", utc=True).isoformat()
+            if len(df) else None
+        ),
+        "end": (
+            pd.to_datetime(float(df["event_ts"].max()), unit="s", utc=True).isoformat()
+            if len(df) else None
+        ),
+        "stored_field": "event_ts",
+        "stored_unit": "Unix seconds (UTC)",
+        "relative_feature_clock": "t_days is measured from each learner's first event",
+    }
+
     summary = {
         "source": args.source,
+        "event_time_utc": event_time_utc,
         "config": {"keep_short_gap": args.keep_short_gap, "keep_partial": args.keep_partial,
                    "test_size": args.test_size, "seed": args.seed},
         "target_definition": (

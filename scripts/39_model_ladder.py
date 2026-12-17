@@ -218,6 +218,44 @@ def main() -> None:
     out = {
         "positive_rate": round(base_rate, 4),
         "ladder": results,
+        "reproducibility": {
+            "schema_version": 1,
+            "git_revision": git_revision(ROOT),
+            "run_command": [sys.executable, *sys.argv],
+            "experiment_config": {
+                "seed": SEED,
+                "item_target_encoding": {"method": "user_group_k_fold_cross_fit", "n_splits": 5, "seed": SEED},
+                "logistic_regression": {"max_iter": 1000, "C": 1.0},
+                "hist_gradient_boosting": {"max_iter": 300, "learning_rate": 0.08, "max_depth": 6, "random_state": SEED},
+                "test_evaluation_scope": "all rows after feature availability filtering",
+            },
+            "data_manifest": {
+                "train": file_manifest(TRAIN, ROOT),
+                "test": file_manifest(TEST, ROOT),
+                "typology": file_manifest(ROOT / "results" / "error_typology.csv", ROOT),
+            },
+            "code_manifest": {
+                "training_script": file_manifest(ROOT / "scripts" / "39_model_ladder.py", ROOT),
+                "model_module": file_manifest(ROOT / "src" / "akt_model.py", ROOT),
+                "features_module": file_manifest(ROOT / "src" / "features.py", ROOT),
+                "metrics_module": file_manifest(ROOT / "src" / "metrics.py", ROOT),
+                "protocol_module": file_manifest(ROOT / "src" / "research_protocol.py", ROOT),
+                "requirements": file_manifest(ROOT / "requirements.txt", ROOT),
+            },
+            "split_manifest": {
+                "train": stable_id_manifest(tr["user_id"].unique()),
+                "test": stable_id_manifest(te["user_id"].unique()),
+            },
+            "environment": {
+                "python": platform.python_version(),
+                "platform": platform.platform(),
+                "numpy": np.__version__,
+                "pandas": pd.__version__,
+                "scikit_learn": sklearn.__version__,
+                "pytorch": str(torch.__version__),
+                "device": "cpu",
+            },
+        },
         "note": ("层 0–3 用 HistGradientBoosting / 逻辑回归，层 4 仅在严格验证 protocol metadata 后接纳 AKT-inspired variant。"
                  "训练集 item_rate 使用按 user_id 分组的 cross-fitting；每个训练学习者的标签不参与自身 item_rate，测试 item_rate 只由完整训练集拟合。旧 AKT JSON 不符合新协议时会被显式跳过。"
                  "时间窗特征由相邻间隔反推（近似滚动窗口），见脚本注释。"),

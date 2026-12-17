@@ -2134,9 +2134,9 @@ function apiCheck(){
 function apiSyncGrade(i,g){
   if(!apiOnline)return;
   var sev=g===0?'major':(g===1?'minor':'style');
-  var ts=Date.now();
+  var ts=Date.now(),ci=catOf(itemAt(i).t),catSeed=(catS0(ci)-1)/.12;
   var body={item_id:i,event_type:'grade',severity:sev,source_agent:'frontend',
-            payload:{g:g,t:ts},ts:ts,event_key:UID+':'+i+':'+ts};
+            payload:{g:g,t:ts,cat_seed:catSeed},ts:ts,event_key:UID+':'+i+':'+ts};
   fetch(API_BASE+'/api/emit?user_id='+encodeURIComponent(UID),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(function(){});
 }
 /* 口语讲解：把中式表达错送进证据总线 */

@@ -281,7 +281,8 @@ main{height:100vh;padding:74px 0 78px}
 .nav button .ic svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:1.5;
   stroke-linecap:round;stroke-linejoin:round}
 .nav button.on{color:var(--acc2);font-weight:400}
-@media(max-width:560px){.line{font-size:22px}.q{font-size:.98rem}.top{padding:0 20px}.panel{right:18px}}
+@media(max-width:560px){.line{font-size:22px}.q{font-size:.98rem}.top{padding:0 20px}.panel{right:18px}.nav button{min-height:40px}}
+@media(max-width:800px){.nav button{min-height:40px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* ===== 拍照导入 · 中式表达归因（作品三） ===== */
 .pmask{position:fixed;inset:0;z-index:20;background:rgba(6,8,14,.55);display:flex;align-items:center;justify-content:center;
@@ -552,7 +553,7 @@ main{height:100vh;padding:74px 0 78px}
 </style>
 </head>
 <body>
-<canvas id="sea"></canvas>
+<canvas id="sea" aria-hidden="true"></canvas>
 
 <div class="top">
   <div class="tools">
@@ -747,7 +748,7 @@ var PHRASES=[{"t":"重点短语","g":"in advance","cn":"事先","b":"","w":""},{
 function isPhrase(i){return i>=PHRASE_BASE}
 function itemAt(i){if(i>=IELTS_BASE)return IELTSX[i-IELTS_BASE];if(i>=CET_BASE)return CET6[i-CET_BASE];if(i>=PHRASE_BASE)return PHRASES[i-PHRASE_BASE];return BANK[i]}
 var KEY_PHREC='kt_phrase_rec',phrec=[];
-function phSave(){try{localStorage.setItem(KEY_PHREC,JSON.stringify(phrec))}catch(e){}}
+function phSave(){try{localStorage.setItem(KEY_PHREC,JSON.stringify(phrec));return true}catch(e){return false}}
 function phLoad(){phrec=jGetArr(KEY_PHREC)}
 function recOf(i){return isPhrase(i)?phrec:rec}
 
@@ -818,10 +819,17 @@ var KEY_PHOTO='kt_photo',photoState={mode:'idle',items:[],enhance:true};
 function setEnhance(on){photoState.enhance=!!on;var seg=document.getElementById('pEnhSeg');
   if(seg){var s=seg.querySelectorAll('span');if(s[0])s[0].classList.toggle('on',!!on);if(s[1])s[1].classList.toggle('on',!on)}}
 function loadPhoto(){return jGetArr(KEY_PHOTO)}
-function savePhoto(a){try{localStorage.setItem(KEY_PHOTO,JSON.stringify(a))}catch(e){}}
+function savePhoto(a){try{localStorage.setItem(KEY_PHOTO,JSON.stringify(a));return true}catch(e){return false}}
 /* 把用户导入的句子并入 BANK（索引自动续在末尾，rec 存索引，全系统无缝复用） */
 function mergePhotoIntoBank(){
  loadPhoto().forEach(function(n){BANK.push({t:n.t,b:n.b,g:n.g,w:n.w,cn:n.cn,photo:1})});
+}
+/* 重建导入词条时始终从内置词库快照开始，避免清空/恢复后索引残留或重复追加。 */
+function rebuildPhotoBank(){
+  if(!Array.isArray(BANK_BASE))return;
+  BANK.length=0;
+  Array.prototype.push.apply(BANK,BANK_BASE);
+  mergePhotoIntoBank();
 }
 function openPhoto(){renderPhotoBody();document.getElementById('pmask').classList.add('on')}
 function closePhoto(){document.getElementById('pmask').classList.remove('on')}
@@ -904,13 +912,13 @@ function loadPdfJs(cb){
  sc.onerror=function(){done(false)};
  document.head.appendChild(sc);
 }
-function pdfPagesToItems(file,done){
+function pdfPagesToItems(file,done,maxPages){
  loadPdfJs(function(ok){
    if(!ok){done([]);return}
    var fr=new FileReader();
    fr.onload=function(){
      window.pdfjsLib.getDocument({data:new Uint8Array(fr.result)}).promise.then(function(pdf){
-       var out=[],n=Math.min(pdf.numPages,30),i=1;   /* 单次最多 30 页，避免超大文件卡死 */
+       var pageCap=Math.max(0,Math.min(30,maxPages==null?30:maxPages)),out=[],n=Math.min(pdf.numPages,pageCap),i=1;   /* 总导入页数最多 30 */
        function next(){
          if(i>n){done(out);return}
          pdf.getPage(i).then(function(page){
@@ -932,16 +940,30 @@ function pdfPagesToItems(file,done){
    fr.readAsArrayBuffer(file);
  });
 }
+var MAX_IMAGE_FILE_BYTES=8*1024*1024,MAX_PDF_FILE_BYTES=20*1024*1024,MAX_IMPORT_ITEMS=30;
 function pFileReady(files){
- var imgs=[],pdfs=[];
+ var imageFiles=[],pdfs=[];
+ if(!files||!files.length){pstatus('请选择图片或 PDF');return}
+ if(files.length>MAX_IMPORT_ITEMS){pstatus('一次最多导入 '+MAX_IMPORT_ITEMS+' 个文件');return}
+ /* 先完整校验，再创建 blob URL，避免中途遇到坏文件时泄漏已创建的 URL。 */
  for(var i=0;i<files.length;i++){
-   var f=files[i];
-   if(/^image\//.test(f.type))imgs.push({file:f,img:URL.createObjectURL(f),raw:'',good:'',cn:'',attr:null,srcType:'hand'});
-   else if(/\.pdf$/i.test(f.name)||f.type==='application/pdf')pdfs.push(f);
+   var f=files[i],isPdf=/\.pdf$/i.test(f.name)||f.type==='application/pdf';
+   if(isPdf){
+     if(f.size>MAX_PDF_FILE_BYTES){pstatus('PDF 单个文件不能超过 20 MB');return}
+     pdfs.push(f);
+   }else if(['image/jpeg','image/png','image/webp'].indexOf(f.type)>=0){
+     if(f.size>MAX_IMAGE_FILE_BYTES){pstatus('图片单个文件不能超过 8 MB');return}
+     imageFiles.push(f);
+   }else{
+     pstatus('仅支持 JPEG、PNG、WebP 图片和 PDF');return;
+   }
  }
- if(!imgs.length&&!pdfs.length){pstatus('请选择图片或 PDF');return}
+ if(!imageFiles.length&&!pdfs.length){pstatus('请选择图片或 PDF');return}
+ var imgs=imageFiles.map(function(f){
+   return {file:f,img:URL.createObjectURL(f),raw:'',good:'',cn:'',attr:null,srcType:'hand'};
+ });
  function finish(pdfItems){
-   var all=imgs.concat(pdfItems);
+   var all=imgs.concat(pdfItems).slice(0,MAX_IMPORT_ITEMS);
    photoState.mode='edit';photoState.items=all;
    renderPhotoBody();
    pstatus('已载入 '+all.length+' 页。点「批量识别」，引擎现在才加载；也可直接在原文框里手动输入。');
@@ -950,17 +972,31 @@ function pFileReady(files){
  var collected=[],k=0;
  function stepPdf(){
    if(k>=pdfs.length){finish(collected);return}
+   var remaining=Math.max(0,MAX_IMPORT_ITEMS-imgs.length-collected.length);
+   if(!remaining){finish(collected);return}
    pdfPagesToItems(pdfs[k],function(items){
      collected=collected.concat(items);k++;stepPdf();
-   });
+   },remaining);
  }
  stepPdf();
 }
+
+function pReleasePhotoUrls(items){
+ (items||[]).forEach(function(it){
+   if(it&&typeof it.img==='string'&&it.img.indexOf('blob:')===0){
+     try{URL.revokeObjectURL(it.img)}catch(e){}
+     it.img='';
+   }
+ });
+}
 function pRemove(i){
+ var item=photoState.items[i];
+ pReleasePhotoUrls(item?[item]:[]);
  photoState.items.splice(i,1);
  if(!photoState.items.length){photoState.mode='idle';photoState.items=[];}
  renderPhotoBody();if(photoState.mode==='edit')pstatus('已删除，剩 '+photoState.items.length+' 张。');
 }
+
 function pSyncItem(i){
  var it=photoState.items[i],r=document.getElementById('pRaw'+i),g=document.getElementById('pGood'+i),c=document.getElementById('pCn'+i);
  if(!it)return;
@@ -1098,7 +1134,7 @@ function pOcrBrowserRun(){
 }
 function pSave(){
  pSyncAll();
- var added=[];
+ var added=[],bankStart=BANK.length;
  photoState.items.forEach(function(it){
    var raw=(it.raw||'').trim();if(!raw)return;
    var a=it.attr||attributePhoto(raw),good=(it.good||'').trim()||a.hits[0].fix;
@@ -1109,7 +1145,11 @@ function pSave(){
    added.push({t:a.cat,b:raw,g:good,w:w,cn:cn,src:src,ts:Date.now()});
  });
  if(!added.length){pstatus('没有可入库的内容，请先识别或输入文字。');return}
- savePhoto(loadPhoto().concat(added));
+ if(!savePhoto(loadPhoto().concat(added))){
+   BANK.splice(bankStart,added.length);
+   pstatus('本机存储空间不足，内容没有入库。请先导出备份或清理不需要的记录。');
+   return;
+ }
  buildQueue();updateToday();renderCats();
  /* 新导入的句子优先排到队首，立刻可复习 */
  var start=BANK.length-added.length;
@@ -1117,9 +1157,10 @@ function pSave(){
  while(queue.length>12)queue.pop();
  pos=0;load();
  if(typeof renderBars==='function'){renderBars();renderCurve()}
+ pReleasePhotoUrls(photoState.items);
  photoState={mode:'idle',items:[],enhance:photoState.enhance};renderPhotoBody();closePhoto();go(1);
 }
-function pReset(){photoState={mode:'idle',items:[],enhance:photoState.enhance};renderPhotoBody()}
+function pReset(){pReleasePhotoUrls(photoState.items);photoState={mode:'idle',items:[],enhance:photoState.enhance};renderPhotoBody()}
 function catOf(t){for(var i=0;i<CATS.length;i++)if(CATS[i].names.indexOf(t)>=0)return i;return 0}
 /* 类别化初始稳定性：易忘类（观点/搭配）s0 更低 → 天生衰减更快。
    系数跨度 0.72~1.10 ≈ 实测 2.5 倍遗忘率差异的方向与量级。 */
@@ -1135,13 +1176,17 @@ function prescribe(ci,risk){
   return {lv:'产出',act:a.make,n:'3-5 句'};
 }
 
+/* 安全存储访问：浏览器拒绝 localStorage 时不让启动脚本中断。 */
+function storageGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function storageSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
+function storageRemove(k){try{localStorage.removeItem(k);return true}catch(e){return false}}
 /* 安全读 storage：类型不符或内容损坏时回落到空值，避免 .length / 属性访问崩溃 */
-function jGetArr(k){try{var v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
-function jGetObj(k){try{var v=JSON.parse(localStorage.getItem(k)||'{}');return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}}catch(e){return {}}}
+function jGetArr(k){try{var v=JSON.parse(storageGet(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
+function jGetObj(k){try{var v=JSON.parse(storageGet(k)||'{}');return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}}catch(e){return {}}}
 var KEY='kt_v2', CK='kt_checkin', rec=[], checkins=[];
 rec=jGetArr(KEY);
 checkins=jGetArr(CK);
-function save(){localStorage.setItem(KEY,JSON.stringify(rec))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(rec));return true}catch(e){return false}}
 
 var V=[document.getElementById('v0'),document.getElementById('v1'),document.getElementById('v2'),document.getElementById('v3'),document.getElementById('v4')];
 var cur=0, learnOn=false;
@@ -1196,20 +1241,30 @@ function toggleTheme(){
 }
 function clearData(){
   if(!confirm('清除全部本地学习数据（含照片、短语、AI 缓存、授权与匿名 ID）？不可撤销。'))return;
-  DATA_KEYS.forEach(function(k){localStorage.removeItem(k)});
-  localStorage.removeItem('kt_ai_cloud');localStorage.removeItem('kt_uid');
-  rec=[];checkins=[];queue=[];phrec=[];photoState.items=[];
+  var clearOk=true;
+  DATA_KEYS.forEach(function(k){if(!storageRemove(k))clearOk=false});
+  if(!storageRemove('kt_ai_cloud'))clearOk=false;
+  if(!storageRemove('kt_uid'))clearOk=false;
+  pReleasePhotoUrls(photoState.items);
+  photoState={mode:'idle',items:[],enhance:photoState.enhance};
+  rec=[];checkins=[];queue=[];phrec=[];card=null;pos=0;
+  rebuildPhotoBank();
   AI_ALLOW_CLOUD=false;AI_STATE='rule';
   var _chk=document.getElementById('aiCloudChk');if(_chk)_chk.checked=false;
-  closeMenu();
-  document.getElementById('todayStat').textContent='cleared. start again.';
-  document.getElementById('rxHint').textContent='';
+  closeMenu();closePhoto();
+  renderCats();buildQueue();updateToday();renderCheck();renderKpis();
+  renderBars();renderCurve();renderHeatmap();renderPhotoBody();
+  if(cur===3)renderLib();
+  if(!clearOk){
+    var stat=document.getElementById('todayStat');
+    if(stat)stat.textContent='浏览器拒绝清除部分本地数据，请检查存储权限';
+  }
 }
 /* 一键备份 / 恢复（E-57）：导出全部本地学习数据为 JSON，可原样导回。 */
 var DATA_KEYS=['kt_v2','kt_checkin','kt_phrase_rec','kt_photo','kt_ai_cache'];
 function exportData(){
   var out={app:'ielts-forgetting-kt',version:1,exported:new Date().toISOString(),data:{}};
-  DATA_KEYS.forEach(function(k){out.data[k]=localStorage.getItem(k)});
+  DATA_KEYS.forEach(function(k){out.data[k]=storageGet(k)});
   var blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);
   a.download='ielts-forgetting-kt-'+todayStr()+'.json';
@@ -1217,23 +1272,61 @@ function exportData(){
   setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
   closeMenu();
 }
+function validateBackupValue(key,value){
+  if(value===null)return null;
+  if(typeof value!=='string'||value.length>12*1024*1024)throw new Error('invalid data');
+  var parsed=JSON.parse(value);
+  var arrayKeys=['kt_v2','kt_checkin','kt_phrase_rec','kt_photo'];
+  if(arrayKeys.indexOf(key)>=0&&!Array.isArray(parsed))throw new Error('invalid data shape');
+  if(key==='kt_ai_cache'&&(!parsed||typeof parsed!=='object'||Array.isArray(parsed)))throw new Error('invalid data shape');
+  return value;
+}
 function importData(ev){
   var f=ev.target.files&&ev.target.files[0];if(!f)return;
-  var r=new FileReader();
+  if(f.size>50*1024*1024){alert('backup file exceeds 50 MB');ev.target.value='';return}
+  var r=new FileReader(),previous={};
+  DATA_KEYS.forEach(function(k){previous[k]=storageGet(k)});
   r.onload=function(){
     try{
       var j=JSON.parse(r.result);
-      if(!j||j.app!=='ielts-forgetting-kt'||!j.data)throw new Error('bad file');
-      DATA_KEYS.forEach(function(k){if(j.data[k]!=null)localStorage.setItem(k,j.data[k])});
+      if(!j||j.app!=='ielts-forgetting-kt'||j.version!==1||!j.data||
+         typeof j.data!=='object'||Array.isArray(j.data))throw new Error('bad file');
+      var incoming={};
+      DATA_KEYS.forEach(function(k){
+        var value=Object.prototype.hasOwnProperty.call(j.data,k)?j.data[k]:null;
+        incoming[k]=validateBackupValue(k,value);
+      });
+      /* 先验证全部字段，再提交；文件里为 null/缺失的键代表清空，而不是沿用旧数据。 */
+      DATA_KEYS.forEach(function(k){
+        if(incoming[k]===null)localStorage.removeItem(k);
+        else localStorage.setItem(k,incoming[k]);
+      });
       rec=jGetArr(KEY);
       checkins=jGetArr(CK);
-      phrec=jGetArr(KEY_PHREC);
-      queue=[];closeMenu();
-      renderCats();updateToday();renderCheck();renderKpis();renderHeatmap();
+      phLoad();
+      rebuildPhotoBank();
+      queue=[];card=null;pos=0;
+      renderCats();buildQueue();updateToday();renderCheck();renderKpis();
+      renderBars();renderCurve();renderHeatmap();
+      renderPhotoBody();
+      if(cur===3)renderLib();
+      closeMenu();
       document.getElementById('todayStat').textContent='restored · '+rec.length+' records';
-    }catch(e){alert('import failed: invalid backup file')}
+    }catch(e){
+      DATA_KEYS.forEach(function(k){
+        try{
+          if(previous[k]===null)localStorage.removeItem(k);
+          else localStorage.setItem(k,previous[k]);
+        }catch(restoreError){}
+      });
+      rec=jGetArr(KEY);checkins=jGetArr(CK);phLoad();
+      queue=[];card=null;pos=0;
+      rebuildPhotoBank();
+      alert('import failed: invalid or incompatible backup file');
+    }
     ev.target.value='';
   };
+  r.onerror=function(){alert('import failed: unable to read file');ev.target.value=''};
   r.readAsText(f);
 }
 
@@ -1445,11 +1538,15 @@ function applyObjLock(){
 }
 function next(){pos++;if(pos>=queue.length){buildQueue();return}load()}
 function rate(g){
-  /* g:0..3 → FSRS 1..4；按该句历史重建 D/S，再算新间隔 */
-  var fg=g+1, st=memoryState(card), t=st.last?Math.max(0,(Date.now()-st.last)/DAY):0;
-  var n=fsNext(st,fg,t,catOf(BANK[card].t));
-  rec.push({i:card,g:g,t:Date.now(),s:n.s,d:n.d,iv:n.iv});save();
-  var days=Math.max(1,Math.round(n.iv));
+  /* 五种题型统一经过 writeGrade：先持久化，再异步同步证据总线。 */
+  if(card==null)return;
+  var st=memoryState(card),t=st.last?Math.max(0,(Date.now()-st.last)/DAY):0;
+  var n=fsNext(st,g+1,t,catOf(BANK[card].t));
+  var days=writeGrade(card,g);
+  if(days===null){
+    document.getElementById('note').textContent='本机存储空间不足，评分未保存';
+    return;
+  }
   document.getElementById('note').textContent=g===0?'again soon':('~'+days+' d · R '+(n.r*100).toFixed(0)+'%');
   setTimeout(next,1000)
 }
@@ -1564,7 +1661,15 @@ function memoryStateAt(i,upto){
 function todayStr(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function checkIn(){
   var t=todayStr();if(checkins.indexOf(t)>=0)return;
-  checkins.push(t);localStorage.setItem(CK,JSON.stringify(checkins));renderCheck()
+  checkins.push(t);
+  try{
+    localStorage.setItem(CK,JSON.stringify(checkins));
+    renderCheck();
+  }catch(e){
+    checkins.pop();
+    var stat=document.getElementById('todayStat');
+    if(stat)stat.textContent='本机存储空间不足，打卡未保存';
+  }
 }
 function renderCheck(){
   var days=[],base=new Date();
@@ -1884,14 +1989,20 @@ updateToday=function(){
 /* ============ AI 层：本机 Ollama + 公共 Puter + 规则兜底（用时才探测，8秒超时） ============ */
 var AI_STATE='rule',AI_CACHE_KEY='kt_ai_cache';
 /* 云端 AI 显式授权：默认关闭，勾选后才允许笔记原文出网（隐私最小默认，P1） */
-var AI_ALLOW_CLOUD=localStorage.getItem('kt_ai_cloud')==='1';
+var AI_ALLOW_CLOUD=storageGet('kt_ai_cloud')==='1';
 function isCloudAllowed(){return AI_ALLOW_CLOUD}
 function setCloudAI(on){
-  AI_ALLOW_CLOUD=!!on;
-  if(on)localStorage.setItem('kt_ai_cloud','1');
-  else{localStorage.removeItem('kt_ai_cloud');AI_STATE='rule'}
+  var next=!!on;
+  var persisted=next?storageSet('kt_ai_cloud','1'):storageRemove('kt_ai_cloud');
+  if(!persisted){
+    var box=document.getElementById('aiCloudChk');if(box)box.checked=AI_ALLOW_CLOUD;
+    if(typeof toast==='function')toast('本机存储不可用，授权设置未更改');
+    return;
+  }
+  AI_ALLOW_CLOUD=next;
+  if(!next)AI_STATE='rule';
   var box=document.getElementById('aiCloudChk');if(box)box.checked=AI_ALLOW_CLOUD;
-  if(typeof toast==='function')toast(on?'云端 AI 已开启（笔记将发往第三方）':'云端 AI 已关闭，仅本地生成');
+  if(typeof toast==='function')toast(next?'云端 AI 已开启（笔记将发往第三方）':'云端 AI 已关闭，仅本地生成');
 }
 function aiCache(){return jGetObj(AI_CACHE_KEY)}
 function aiGet(noteId,tool){var c=aiCache();return c[noteId]&&c[noteId][tool]}
@@ -1970,8 +2081,8 @@ function aiBuild(noteId,tool){
    设计约束：本层不碰任何界面元素，只发数据 + 读账本，四栏风格不变。 */
 var API_BASE='http://127.0.0.1:8765', apiOnline=false, _apiChecked=false;
 /* 匿名设备 ID：首次生成随机 UUID 并落本地，用于后端按用户隔离；不发真实身份（P2） */
-var UID=localStorage.getItem('kt_uid')||('u_'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4));
-localStorage.setItem('kt_uid',UID);
+var UID=storageGet('kt_uid')||('u_'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4));
+storageSet('kt_uid',UID);
 function apiCheck(){
   if(_apiChecked){cbApiDone();return}
   _apiChecked=true;
@@ -1985,8 +2096,9 @@ function apiCheck(){
 function apiSyncGrade(i,g){
   if(!apiOnline)return;
   var sev=g===0?'major':(g===1?'minor':'style');
+  var ts=Date.now();
   var body={item_id:i,event_type:'grade',severity:sev,source_agent:'frontend',
-            payload:{g:g,t:Date.now()},ts:Date.now()};
+            payload:{g:g,t:ts},ts:ts,event_key:UID+':'+i+':'+ts};
   fetch(API_BASE+'/api/emit?user_id='+encodeURIComponent(UID),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(function(){});
 }
 /* 口语讲解：把中式表达错送进证据总线 */
@@ -2152,14 +2264,35 @@ function renderQuiz(n){
 }
 function quizNext(total){var pages=Math.max(1,Math.ceil(total/4));quizPage=(quizPage+1)%pages;renderNote()}
 function qzShow(id){var e=document.getElementById(id);if(e)e.style.display=e.style.display==='none'?'':'none'}
-function qzJudge(btn,correct,i){btn.className=correct?'ok':'no';writeGrade(i,correct?2:0,correct?'判断正确':'判断有误，已记入遗忘曲线')}
-function rateNote(nid,i,g){var days=writeGrade(i,g,'');noteMsg=['已记 · 再次','已记 · 困难','已记 · 良好','已记 · 简单'][g]+(g?' · ~'+days+' d':'');renderNote()}
+function qzJudge(btn,correct,i){
+  btn.className=correct?'ok':'no';
+  var days=writeGrade(i,correct?2:0,correct?'判断正确':'判断有误');
+  if(days===null){
+    var row=btn.closest('.qz-row');
+    if(row){
+      var msg=document.createElement('div');msg.className='duo-note';
+      msg.textContent='本机存储空间不足，评分未保存';
+      row.appendChild(msg);
+    }
+  }
+}
+function rateNote(nid,i,g){
+  var days=writeGrade(i,g,'');
+  if(days===null){noteMsg='本机存储空间不足，评分未保存';renderNote();return}
+  noteMsg=['已记 · 再次','已记 · 困难','已记 · 良好','已记 · 简单'][g]+(g?' · ~'+days+' d':'');
+  renderNote();
+}
 function writeGrade(i,g,msg){
   var fg=g+1,st=memoryState(i),t=st.last?Math.max(0,(Date.now()-st.last)/DAY):0;
   var nn=fsNext(st,fg,t,catOf(itemAt(i).t));
-  recOf(i).push({i:i,g:g,t:Date.now(),s:nn.s,d:nn.d,iv:nn.iv});
-  if(isPhrase(i))phSave();else save();
-  apiSyncGrade(i,g);   /* 后端在线时同步进证据总线；离线静默跳过 */
+  var target=recOf(i),entry={i:i,g:g,t:Date.now(),s:nn.s,d:nn.d,iv:nn.iv};
+  target.push(entry);
+  var stored=isPhrase(i)?phSave():save();
+  if(!stored){
+    target.pop();
+    return null;
+  }
+  apiSyncGrade(i,g);   /* 仅在本地持久化成功后同步到后端 */
   return Math.max(1,Math.round(nn.iv));
 }
 
@@ -2266,11 +2399,12 @@ function judgeDictation(){
   var good=it.g||it.b||'';
   var r=dictationRatio(mine,good),g=ratioToGrade(r);
   var days=writeGrade(i,g);        /* 同一账本、同一 FSRS；g 由默写还原度自动得出 */
-  learnSeen++;
+  if(days!==null)learnSeen++;
   var stage=document.getElementById('learnStage');
+  var savedNote=days===null?'本机存储空间不足，本次评分未保存':'还原度 · 下次约 '+days+' 天';
   stage.innerHTML='<div class="learn-judge">'+
     '<div class="grade">'+GRADETXT[g]+'</div>'+
-    '<div class="ratio">'+Math.round(r*100)+'% <small>还原度 · 下次约 '+days+' 天</small></div>'+
+    '<div class="ratio">'+Math.round(r*100)+'% <small>'+esc(savedNote)+'</small></div>'+
     '<div class="cmp">'+compareWords(mine,good)+'</div>'+
     '<div class="std"><b>地道 · </b>'+esc(good)+'</div>'+
     (it.w?'<div class="std"><b>为什么 · </b>'+esc(it.w)+'</div>':'')+
@@ -2303,6 +2437,7 @@ function startDictVoice(){
   }catch(e){var b=document.querySelector('.learn-write .lw-row button');if(b)b.textContent='语音输入'}
 }
 
+var BANK_BASE=BANK.slice();
 mergePhotoIntoBank();phLoad();
 var _chk=document.getElementById('aiCloudChk');if(_chk)_chk.checked=isCloudAllowed();
 renderCats();updateToday();renderCheck();renderKpis();renderHeatmap();

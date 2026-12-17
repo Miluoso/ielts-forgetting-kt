@@ -1,142 +1,225 @@
-"""证据总线 + SQLite 事件库（E-19 事件溯源、E-21 持久化）。
+"""SQLite evidence ledger with atomic writes and idempotent event ingestion."""
 
-初心归位的核心：所有 Agent 的判错都归一化成 Event 写进这里，
-掌握度可由事件重放重建。成本事件只记看板，不喂 FSRS。
-设了 userId 维度（E-40 RAG 按用户过滤），单用户时是默认值。
-"""
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import threading
+from contextlib import contextmanager
+import os
 from pathlib import Path
+from typing import Iterator
 
 from .contracts import Event
 from .fsrs import R, step
 
-DB_PATH = Path(__file__).resolve().parent / "evidence.sqlite3"
+def database_path_from_env() -> Path:
+    """Return the configured local SQLite path, defaulting beside this module."""
+    configured = os.environ.get("EVIDENCE_DB_PATH", "").strip()
+    return Path(configured).expanduser() if configured else Path(__file__).resolve().parent / "evidence.sqlite3"
+
+
+DB_PATH = database_path_from_env()
 _lock = threading.Lock()
+_USER_ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
+
+
+def _validate_user_id(user_id: str) -> str:
+    if not isinstance(user_id, str) or not _USER_ID_RE.fullmatch(user_id):
+        raise ValueError("invalid user_id")
+    return user_id
 
 
 def _conn() -> sqlite3.Connection:
-    c = sqlite3.connect(str(DB_PATH))
-    c.row_factory = sqlite3.Row
-    return c
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(str(DB_PATH), timeout=10.0)
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA busy_timeout=10000")
+    return connection
+
+
+@contextmanager
+def _transaction() -> Iterator[sqlite3.Connection]:
+    connection = _conn()
+    try:
+        with connection:
+            yield connection
+    finally:
+        connection.close()
 
 
 def init_db() -> None:
-    with _lock, _conn() as c:
-        c.execute("""
-            CREATE TABLE IF NOT EXISTS events (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id TEXT NOT NULL DEFAULT 'default',
-                item_id INTEGER NOT NULL,
-                event_type TEXT NOT NULL,
-                severity TEXT NOT NULL,
-                source_agent TEXT NOT NULL,
-                grade INTEGER NOT NULL,
-                feeds_fsrs INTEGER NOT NULL,
-                payload TEXT NOT NULL,
-                ts INTEGER NOT NULL
-            )
-        """)
-        c.execute("CREATE INDEX IF NOT EXISTS ix_ev_user_item ON events(user_id, item_id, ts)")
-        # 会话压缩（E-20）：按 token 阈值的当前会话状态；与长期记忆老化分开
-        c.execute("""
-            CREATE TABLE IF NOT EXISTS session_state (
-                user_id TEXT PRIMARY KEY,
-                compacted TEXT NOT NULL DEFAULT '[]',
-                token_count INTEGER NOT NULL DEFAULT 0,
-                updated_ts INTEGER NOT NULL
-            )
-        """)
-        # 成本账本（E-59）：Token/调用量，只进看板
-        c.execute("""
-            CREATE TABLE IF NOT EXISTS cost_ledger (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id TEXT NOT NULL DEFAULT 'default',
-                agent TEXT NOT NULL,
-                tokens INTEGER NOT NULL DEFAULT 0,
-                usd REAL NOT NULL DEFAULT 0.0,
-                ts INTEGER NOT NULL
-            )
-        """)
+    with _lock:
+        connection = _conn()
+        try:
+            connection.execute("PRAGMA journal_mode=WAL")
+            with connection:
+                connection.execute("""
+                    CREATE TABLE IF NOT EXISTS events (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id TEXT NOT NULL DEFAULT 'default',
+                        item_id INTEGER NOT NULL,
+                        event_type TEXT NOT NULL,
+                        severity TEXT NOT NULL,
+                        source_agent TEXT NOT NULL,
+                        grade INTEGER NOT NULL,
+                        feeds_fsrs INTEGER NOT NULL,
+                        payload TEXT NOT NULL,
+                        ts INTEGER NOT NULL,
+                        event_key TEXT
+                    )
+                """)
+                columns = {
+                    row["name"] for row in connection.execute("PRAGMA table_info(events)")
+                }
+                if "event_key" not in columns:
+                    connection.execute("ALTER TABLE events ADD COLUMN event_key TEXT")
+                # Correct legacy review markers written by the previous version:
+                # they were mistakenly treated as successful FSRS reviews.
+                connection.execute(
+                    "UPDATE events SET feeds_fsrs=0 WHERE event_type='review_pass'"
+                )
+                connection.execute(
+                    "CREATE INDEX IF NOT EXISTS ix_ev_user_item "
+                    "ON events(user_id, item_id, ts, id)"
+                )
+                connection.execute(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uq_ev_user_event_key "
+                    "ON events(user_id, event_key) WHERE event_key IS NOT NULL"
+                )
+                connection.execute("""
+                    CREATE TABLE IF NOT EXISTS session_state (
+                        user_id TEXT PRIMARY KEY,
+                        compacted TEXT NOT NULL DEFAULT '[]',
+                        token_count INTEGER NOT NULL DEFAULT 0,
+                        updated_ts INTEGER NOT NULL
+                    )
+                """)
+                connection.execute("""
+                    CREATE TABLE IF NOT EXISTS cost_ledger (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id TEXT NOT NULL DEFAULT 'default',
+                        agent TEXT NOT NULL,
+                        tokens INTEGER NOT NULL DEFAULT 0,
+                        usd REAL NOT NULL DEFAULT 0.0,
+                        ts INTEGER NOT NULL
+                    )
+                """)
+        finally:
+            connection.close()
 
 
 def emit(event: Event, user_id: str = "default") -> int:
-    """任何 Agent 的判错统一入口。返回事件 id。"""
-    with _lock, _conn() as c:
-        cur = c.execute(
-            """INSERT INTO events
-               (user_id,item_id,event_type,severity,source_agent,grade,feeds_fsrs,payload,ts)
-               VALUES (?,?,?,?,?,?,?,?,?)""",
-            (user_id, event.item_id, event.event_type, event.severity,
-             event.source_agent, event.grade, int(event.feeds_fsrs),
-             json.dumps(event.payload, ensure_ascii=False), event.ts),
-        )
-        eid = int(cur.lastrowid)
-        if event.event_type == "cost":
-            c.execute(
-                "INSERT INTO cost_ledger(user_id,agent,tokens,usd,ts) VALUES (?,?,?,?,?)",
-                (user_id, event.source_agent,
-                 event.payload.get("tokens", 0), event.payload.get("usd", 0.0), event.ts),
+    """Append one event; repeated event_key submissions return the original ID."""
+    user_id = _validate_user_id(user_id)
+    with _lock, _transaction() as connection:
+        if event.event_key:
+            existing = connection.execute(
+                "SELECT id FROM events WHERE user_id=? AND event_key=?",
+                (user_id, event.event_key),
+            ).fetchone()
+            if existing:
+                return int(existing["id"])
+
+        try:
+            cursor = connection.execute(
+                """INSERT INTO events
+                   (user_id,item_id,event_type,severity,source_agent,grade,feeds_fsrs,payload,ts,event_key)
+                   VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    user_id, event.item_id, event.event_type, event.severity,
+                    event.source_agent, event.grade, int(event.feeds_fsrs),
+                    json.dumps(event.payload, ensure_ascii=False, allow_nan=False),
+                    event.ts, event.event_key,
+                ),
             )
-    return eid
+        except sqlite3.IntegrityError:
+            if event.event_key:
+                existing = connection.execute(
+                    "SELECT id FROM events WHERE user_id=? AND event_key=?",
+                    (user_id, event.event_key),
+                ).fetchone()
+                if existing:
+                    return int(existing["id"])
+            raise
+
+        event_id = int(cursor.lastrowid)
+        if event.event_type == "cost":
+            connection.execute(
+                "INSERT INTO cost_ledger(user_id,agent,tokens,usd,ts) VALUES (?,?,?,?,?)",
+                (
+                    user_id,
+                    event.source_agent,
+                    int(event.payload.get("tokens", 0)),
+                    float(event.payload.get("usd", 0.0)),
+                    event.ts,
+                ),
+            )
+        return event_id
 
 
 def replay(item_id: int, user_id: str = "default", cat_seed: float = 0.0) -> dict:
-    """由事件重放重建掌握度（可审计）。返回当前 D/S/R 与事件数。"""
-    with _lock, _conn() as c:
-        rows = c.execute(
+    """Rebuild D/S/R from memory-feeding events only."""
+    user_id = _validate_user_id(user_id)
+    with _lock, _transaction() as connection:
+        rows = connection.execute(
             """SELECT grade, feeds_fsrs, ts FROM events
                WHERE user_id=? AND item_id=? AND feeds_fsrs=1 ORDER BY ts, id""",
             (user_id, item_id),
         ).fetchall()
+
     state = None
     last_ts = None
-    for r in rows:
-        # grade 0..3 → FSRS 1..4；用相邻事件时间差作 t（天）
-        t_days = 0.0 if last_ts is None else max(0.0, (r["ts"] - last_ts) / 86_400_000)
-        state = step(state, r["grade"] + 1, t_days, cat_seed)
-        last_ts = r["ts"]
+    for row in rows:
+        t_days = 0.0 if last_ts is None else max(0.0, (row["ts"] - last_ts) / 86_400_000)
+        state = step(state, row["grade"] + 1, t_days, cat_seed)
+        last_ts = row["ts"]
     if state is None:
-        return {"s": None, "d": None, "iv": None, "r": None, "reps": 0}
-    t_now = 0.0 if last_ts is None else max(0.0, (_now() - last_ts) / 86_400_000)
+        return {"s": None, "d": None, "iv": None, "r": None, "r_now": None, "reps": 0}
+    t_now = max(0.0, (_now() - last_ts) / 86_400_000)
     return {**state, "r_now": R(t_now, state["s"]), "reps": len(rows)}
 
 
 def list_events(item_id: int | None = None, user_id: str = "default", limit: int = 100) -> list[dict]:
-    with _lock, _conn() as c:
+    user_id = _validate_user_id(user_id)
+    safe_limit = max(1, min(1000, int(limit)))
+    with _lock, _transaction() as connection:
         if item_id is None:
-            rows = c.execute(
+            rows = connection.execute(
                 "SELECT * FROM events WHERE user_id=? ORDER BY ts DESC, id DESC LIMIT ?",
-                (user_id, limit),
+                (user_id, safe_limit),
             ).fetchall()
         else:
-            rows = c.execute(
-                "SELECT * FROM events WHERE user_id=? AND item_id=? ORDER BY ts DESC, id DESC LIMIT ?",
-                (user_id, item_id, limit),
+            rows = connection.execute(
+                "SELECT * FROM events WHERE user_id=? AND item_id=? "
+                "ORDER BY ts DESC, id DESC LIMIT ?",
+                (user_id, item_id, safe_limit),
             ).fetchall()
     return [
-        {**dict(r), "payload": json.loads(r["payload"]),
-         "feeds_fsrs": bool(r["feeds_fsrs"])}
-        for r in rows
+        {**dict(row), "payload": json.loads(row["payload"]),
+         "feeds_fsrs": bool(row["feeds_fsrs"])}
+        for row in rows
     ]
 
 
 def cost_summary(user_id: str = "default") -> dict:
-    with _lock, _conn() as c:
-        r = c.execute(
+    user_id = _validate_user_id(user_id)
+    with _lock, _transaction() as connection:
+        row = connection.execute(
             "SELECT COALESCE(SUM(tokens),0) t, COALESCE(SUM(usd),0) u, COUNT(*) n "
-            "FROM cost_ledger WHERE user_id=?", (user_id,)
+            "FROM cost_ledger WHERE user_id=?",
+            (user_id,),
         ).fetchone()
-    return {"tokens": r["t"], "usd": round(r["u"], 4), "calls": r["n"]}
+    return {"tokens": row["t"], "usd": round(row["u"], 4), "calls": row["n"]}
 
 
 def compact_session(user_id: str, compacted: list, token_count: int) -> None:
-    """会话压缩：只影响当前会话上下文，不碰长期记忆老化。"""
-    with _lock, _conn() as c:
-        c.execute(
+    user_id = _validate_user_id(user_id)
+    if token_count < 0:
+        raise ValueError("token_count must be non-negative")
+    with _lock, _transaction() as connection:
+        connection.execute(
             """INSERT INTO session_state(user_id,compacted,token_count,updated_ts)
                VALUES (?,?,?,?)
                ON CONFLICT(user_id) DO UPDATE SET
@@ -147,11 +230,14 @@ def compact_session(user_id: str, compacted: list, token_count: int) -> None:
 
 
 def get_session(user_id: str = "default") -> dict:
-    with _lock, _conn() as c:
-        r = c.execute("SELECT * FROM session_state WHERE user_id=?", (user_id,)).fetchone()
-    if not r:
+    user_id = _validate_user_id(user_id)
+    with _lock, _transaction() as connection:
+        row = connection.execute(
+            "SELECT * FROM session_state WHERE user_id=?", (user_id,)
+        ).fetchone()
+    if not row:
         return {"compacted": [], "token_count": 0}
-    return {"compacted": json.loads(r["compacted"]), "token_count": r["token_count"]}
+    return {"compacted": json.loads(row["compacted"]), "token_count": row["token_count"]}
 
 
 def _now() -> int:

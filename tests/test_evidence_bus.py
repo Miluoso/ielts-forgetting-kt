@@ -1,0 +1,104 @@
+from __future__ import annotations
+
+import os
+import sqlite3
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from server import evidence_bus as eb
+from server.agents.scheduler import Scheduler
+from server.contracts import Event
+
+
+def make_event(event_type="grade", event_key=None, severity="major", payload=None):
+    return Event(item_id=0, event_type=event_type, severity=severity, source_agent="test",
+                 payload=payload or {}, ts=int(time.time() * 1000), event_key=event_key)
+
+
+class EvidenceBusTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.original_db_path = eb.DB_PATH
+        eb.DB_PATH = Path(self.tmp.name) / "events.sqlite3"
+        eb.init_db()
+
+    def tearDown(self):
+        eb.DB_PATH = self.original_db_path
+        self.tmp.cleanup()
+
+    def test_database_path_env_override(self):
+        configured = Path(self.tmp.name) / "configured" / "events.sqlite3"
+        with patch.dict(os.environ, {"EVIDENCE_DB_PATH": str(configured)}):
+            self.assertEqual(eb.database_path_from_env(), configured)
+
+    def test_user_id_isolation(self):
+        eb.emit(make_event(), "u_one")
+        self.assertEqual(eb.replay(0, "u_one")["reps"], 1)
+        self.assertEqual(eb.replay(0, "u_two")["reps"], 0)
+
+    def test_event_key_is_idempotent_per_user(self):
+        event = make_event(event_key="u_one:0:1730000000000")
+        first = eb.emit(event, "u_one")
+        second = eb.emit(event, "u_one")
+        other_user = eb.emit(event, "u_two")
+        self.assertEqual(first, second)
+        self.assertNotEqual(first, other_user)
+        self.assertEqual(eb.replay(0, "u_one")["reps"], 1)
+        self.assertEqual(eb.replay(0, "u_two")["reps"], 1)
+
+    def test_cost_and_review_markers_do_not_change_memory(self):
+        eb.emit(make_event("cost", payload={"tokens": 12, "usd": 0.02}), "u_one")
+        eb.emit(make_event("review_pass"), "u_one")
+        self.assertEqual(eb.replay(0, "u_one")["reps"], 0)
+        self.assertEqual(eb.cost_summary("u_one")["tokens"], 12)
+
+    def test_scheduler_does_not_treat_cost_event_as_studied_item(self):
+        eb.emit(make_event("cost", payload={"tokens": 1, "usd": 0.01}), "u_one")
+        queue = Scheduler().build([0], "u_one")
+        self.assertEqual(len(queue), 1)
+        self.assertEqual(queue[0].item_id, 0)
+        self.assertAlmostEqual(queue[0].risk, 0.44)
+
+    def test_user_id_is_validated(self):
+        with self.assertRaises(ValueError):
+            eb.replay(0, "bad user id")
+
+    def test_additive_migration_preserves_legacy_rows(self):
+        legacy_path = Path(self.tmp.name) / "legacy.sqlite3"
+        connection = sqlite3.connect(legacy_path)
+        connection.execute("""
+            CREATE TABLE events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id TEXT NOT NULL DEFAULT 'default',
+                item_id INTEGER NOT NULL,
+                event_type TEXT NOT NULL,
+                severity TEXT NOT NULL,
+                source_agent TEXT NOT NULL,
+                grade INTEGER NOT NULL,
+                feeds_fsrs INTEGER NOT NULL,
+                payload TEXT NOT NULL,
+                ts INTEGER NOT NULL
+            )
+        """)
+        connection.execute(
+            "INSERT INTO events(user_id,item_id,event_type,severity,source_agent,grade,feeds_fsrs,payload,ts) "
+            "VALUES ('u_one',0,'grade','major','test',0,1,'{}',1730000000000)"
+        )
+        connection.commit()
+        connection.close()
+        eb.DB_PATH = legacy_path
+        eb.init_db()
+        connection = sqlite3.connect(legacy_path)
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(events)")}
+        count = connection.execute("SELECT COUNT(*) FROM events").fetchone()[0]
+        connection.close()
+        self.assertIn("event_key", columns)
+        self.assertEqual(count, 1)
+        self.assertEqual(eb.replay(0, "u_one")["reps"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -91,7 +91,7 @@ class Supervisor:
         steps += 1
         seen.append("grade")
 
-        report, undo = self.critic.verify(report)
+        report, _ = self.critic.verify(report)
         steps += 1
         seen.append("verify")
 
@@ -115,8 +115,7 @@ class Supervisor:
                                 "answer_fp": fingerprint(answer),
                                 "user_fp": fingerprint(user_answer)})
             res.events_written.append(self.memory.record(ev, user_id))
-        if undo is not None:
-            res.events_written.append(self.memory.record(undo, user_id))
+        # Reviews are resolved before commit; do not fabricate a positive FSRS event.
         return res
 
     def run_explain(self, spec: TaskSpec, sentence: str, user_id: str = "default") -> RunResult:

@@ -363,7 +363,7 @@ pip install -r requirements-ocr.txt
 python tools/ocr_server.py
 ```
 
-仅监听 `127.0.0.1:8080`。测试样本一页中英混排文本，6 行全部识别正确。未安装该组件时网页使用 Tesseract 浏览器端 OCR，中文识别率较低。识别结果进入校对界面逐条确认后才入库，未确认的文本不生成复习卡片。
+仅监听 `127.0.0.1:8080`。默认 CORS 只放行 `http://localhost:8899`、`http://127.0.0.1:8899` 与项目 GitHub Pages；opaque 的 `Origin: null`（`file://` / sandbox）默认拒绝。使用本地 OCR 服务时请通过 `python -m http.server 8899` 打开网页；确有需要时可显式设置 `OCR_ALLOWED_ORIGINS="null,http://localhost:8899,http://127.0.0.1:8899,https://miluoso.github.io"`，但这会允许任何具有 opaque origin 的页面，不建议在浏览不可信网页时开启。测试样本一页中英混排文本，6 行全部识别正确。未安装该组件时网页使用 Tesseract 浏览器端 OCR，中文识别率较低。识别结果进入校对界面逐条确认后才入库，未确认的文本不生成复习卡片。
 
 网页导入同时支持图片与 PDF：PDF 在本地逐页拆图后走同一 OCR 流程，文件不上传。手写内容在浏览器中先做灰度与 Otsu 二值化增强再识别。导入项标注来源（照片或 PDF 页码），便于回溯。
 
@@ -373,7 +373,7 @@ python tools/ocr_server.py
 
 生成功能（导图、挖空、出题）默认只用本地规则法，笔记原文不出设备。本机 `localhost` 环境可调用本地 Ollama；公网部署下，只有用户在设置面板主动勾选「允许云端 AI」后才会加载 Puter 公共模型并把英文句子发往第三方，未勾选则不加载该脚本。任一路径失败以规则法兜底，8 秒超时回退。
 
-可选后端的事件库只写类别、严重度、评分与原文的 SHA-256 前 16 位指纹，不存句子与答案原文。CORS 只放行本地来源与 `file://` 的空来源。
+可选后端的事件库只写类别、严重度、评分与原文的 SHA-256 前 16 位指纹，不存句子与答案原文。CORS 默认只放行明确的本机 HTTP 来源和项目 GitHub Pages；`Origin: null`（`file://` / sandbox）需开发者显式 opt-in。
 
 设置面板提供全量备份导出／导入与一键清除（5 类 key 加授权开关与匿名 ID）。完整数据流、第三方清单与清除方式见 [PRIVACY.md](PRIVACY.md)。
 

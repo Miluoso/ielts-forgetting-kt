@@ -1,113 +1,120 @@
-"""三个结构化契约：Agent 之间只传 schema，不传自由文本。
+"""Structured contracts shared by the optional local learning backend."""
 
-设计约束（DESIGN.md 0.1）：设计是最高闸门；本模块只定义数据结构，
-不产生任何界面元素，不改变四栏布局、配色、字体。
-
-初心约束（DESIGN.md 0.2）：每个契约都必须能落到证据总线。
-Event 是所有 Agent 输出的共同归宿——任何环节判出的错都归一化成 Event，
-由 FSRS 更新掌握度。写不进 Event 的功能不进产品。
-"""
 from __future__ import annotations
 
+import json
+import math
 from datetime import datetime, timezone
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 def _now_ms() -> int:
     return int(datetime.now(timezone.utc).timestamp() * 1000)
 
 
-class TaskSpec(BaseModel):
-    """意图路由的结构化产物（E-35）。固定 schema，下游不脑补。"""
+class ContractModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    task_type: Literal[
-        "grade",        # 判题：判一句对不对
-        "recall",       # 复习：出变式题
-        "schedule",     # 排期：算今日队列
-        "explain",      # 讲解：口语输出纠错
-        "verify",       # 校验：critic 二次过
-        "cost",         # 成本：Token/账本可视化
-    ]
-    item_id: int | None = Field(default=None, description="词库条目 ID；排期任务可为空")
+
+class TaskSpec(ContractModel):
+    task_type: Literal["grade", "recall", "schedule", "explain", "verify", "cost"]
+    item_id: int | None = Field(default=None, ge=0, le=1_000_000)
     item_type: Literal["cloze", "judge", "speak", "none"] = "none"
-    difficulty: float = Field(default=0.5, ge=0.0, le=1.0, description="ZPD 难度，够得着优先")
+    difficulty: float = Field(default=0.5, ge=0.0, le=1.0)
     count: int = Field(default=1, ge=1, le=50)
-    # 约束快照（E-36）：把"不能做什么"冻结进 spec，不散在 prompt 里
     constraints: dict[str, Any] = Field(default_factory=dict)
-    ts: int = Field(default_factory=_now_ms)
+    ts: int = Field(default_factory=_now_ms, gt=0)
 
 
-class ErrorSpan(BaseModel):
-    """一处错误的位置与归因（E-08）。"""
-
-    start: int
-    end: int
-    text: str
+class ErrorSpan(ContractModel):
+    start: int = Field(ge=0)
+    end: int = Field(ge=0)
+    text: str = Field(max_length=10_000)
     severity: Literal["major", "minor", "style"] = "minor"
-    label: str = ""
-
-
-class EvalReport(BaseModel):
-    """判题官的结构化评测单（E-08）。
-
-    关键是 confidence（E-69）：高置信才自动写证据，低置信升级复核，
-    防止和事佬幻觉与假阳性污染遗忘账本（E-01/E-02/E-11）。
-    """
-
-    item_id: int
-    task_id: str = ""
-    correct: bool
-    score: float = Field(default=0.0, ge=0.0, le=1.0)
-    spans: list[ErrorSpan] = Field(default_factory=list)
-    labels: list[str] = Field(default_factory=list)
-    confidence: float = Field(default=0.9, ge=0.0, le=1.0)
-    needs_review: bool = False
-    source_agent: str = "grader"
-    ts: int = Field(default_factory=_now_ms)
+    label: str = Field(default="", max_length=80)
 
     @model_validator(mode="after")
-    def _derive_review(self) -> "EvalReport":
-        # E-69：置信度阈值分级，低于 0.9 交复核
+    def validate_range(self) -> "ErrorSpan":
+        if self.end < self.start:
+            raise ValueError("end must be greater than or equal to start")
+        return self
+
+
+class EvalReport(ContractModel):
+    item_id: int = Field(ge=0, le=1_000_000)
+    task_id: str = Field(default="", max_length=128)
+    correct: bool
+    score: float = Field(default=0.0, ge=0.0, le=1.0)
+    spans: list[ErrorSpan] = Field(default_factory=list, max_length=100)
+    labels: list[str] = Field(default_factory=list, max_length=50)
+    confidence: float = Field(default=0.9, ge=0.0, le=1.0)
+    needs_review: bool = False
+    source_agent: str = Field(default="grader", min_length=1, max_length=64)
+    ts: int = Field(default_factory=_now_ms, gt=0)
+
+    @model_validator(mode="after")
+    def derive_review(self) -> "EvalReport":
         if self.confidence < 0.9:
             self.needs_review = True
         return self
 
 
-class Event(BaseModel):
-    """证据总线的货币（E-19 事件溯源）。
-
-    任何 Agent 判出的错都归一化成 Event，写进同一个掌握度账本。
-    掌握度可由事件重放重建（可审计、可回滚、可纠错）。
-    """
-
-    item_id: int
+class Event(ContractModel):
+    item_id: int = Field(ge=0, le=1_000_000)
     event_type: Literal[
-        "grade",         # 复习题判错
-        "speak",         # 口语输出错（讲解员判出）
-        "chinglish",     # 中式表达错
-        "variant_fail",  # 变式没答对（防假掌握）
-        "review_pass",   # 复核通过，撤销一条误报
-        "cost",          # 成本事件，只进看板不进 FSRS
+        "grade", "speak", "chinglish", "variant_fail", "review_pass", "cost"
     ]
     severity: Literal["major", "minor", "style"] = "minor"
-    source_agent: str
+    source_agent: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.:-]+$")
     payload: dict[str, Any] = Field(default_factory=dict)
-    ts: int = Field(default_factory=_now_ms)
+    ts: int = Field(default_factory=_now_ms, gt=0)
+    event_key: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=180,
+        pattern=r"^[A-Za-z0-9_.:-]+$",
+    )
+
+    @field_validator("payload")
+    @classmethod
+    def validate_payload_size(cls, value: dict[str, Any]) -> dict[str, Any]:
+        try:
+            encoded = json.dumps(value, ensure_ascii=False, allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("payload must contain JSON-safe values") from exc
+        if len(encoded.encode("utf-8")) > 16 * 1024:
+            raise ValueError("payload exceeds 16 KiB")
+        return value
+
+    @model_validator(mode="after")
+    def validate_event_payload(self) -> "Event":
+        if self.event_type == "grade" and self.source_agent == "frontend":
+            grade = self.payload.get("g")
+            if type(grade) is not int or not 0 <= grade <= 3:
+                raise ValueError("frontend grade events require payload.g in 0..3")
+
+        if self.event_type == "cost":
+            tokens = self.payload.get("tokens", 0)
+            usd = self.payload.get("usd", 0.0)
+            if type(tokens) is not int or not 0 <= tokens <= 100_000_000:
+                raise ValueError("cost tokens must be an integer between 0 and 100,000,000")
+            if (isinstance(usd, bool) or not isinstance(usd, (int, float))
+                    or not math.isfinite(float(usd)) or not 0 <= usd <= 1_000_000):
+                raise ValueError("cost usd must be finite and between 0 and 1,000,000")
+        return self
 
     @property
     def feeds_fsrs(self) -> bool:
-        """是否喂给遗忘曲线。成本事件只可视化，不改记忆状态。"""
-        return self.event_type != "cost"
+        # A review_pass is an audit/correction marker, not a new successful review.
+        return self.event_type in {"grade", "speak", "chinglish", "variant_fail"}
 
     @property
     def grade(self) -> int:
-        """Event → FSRS 评分 0..3（与前端 writeGrade 的 g 对齐）。
-
-        主错=0（Again），次错=1（Hard），仅风格问题=2（Good），
-        复核通过=3（Easy）。这样"只要有错就可以进入遗忘曲线"有统一落点。
-        """
+        # The browser stores 0..3; preserve the exact four-level rating in SQLite.
+        if self.event_type == "grade" and self.source_agent == "frontend":
+            return self.payload["g"]
         if self.event_type == "review_pass":
             return 3
         if self.severity == "major":

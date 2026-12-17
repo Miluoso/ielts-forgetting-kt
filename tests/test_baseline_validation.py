@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import hashlib
 import importlib.util
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -11,7 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from features import add_item_target_encoding, encode_with_unknown, sequence_window_slices
 from metrics import within_user_auc_metrics
 from loaders import duolingo_session_labels
-from research_protocol import AKT_PROTOCOL, validate_akt_artifact
+from research_protocol import (
+    AKT_PROTOCOL, file_manifest, stable_id_manifest, validate_akt_artifact,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("baseline_module", ROOT / "scripts" / "03_baseline.py")
@@ -186,30 +190,130 @@ class BaselineValidationTests(unittest.TestCase):
         self.assertIn("protocol metadata", reason)
 
     def test_audited_akt_artifact_passes_protocol_gate(self):
+        file_entry = {"path": "fixture.bin", "size_bytes": 123, "sha256": "a" * 64}
+        id_entry = {"count": 10, "sha256": "b" * 64}
+        artifact = {
+            "protocol": dict(AKT_PROTOCOL),
+            "setup": "AKT-inspired single-head variant; user-disjoint train/validation/test",
+            "seed": 42,
+            "train_users": 80,
+            "validation_users": 10,
+            "test_users": 10,
+            "train_sequences": 3,
+            "validation_sequences": 4,
+            "test_sequences": 5,
+            "best_validation": {"auc": 0.71, "epoch": 3},
+            "test": {
+                "auc": 0.70,
+                "within_user_auc_pair_weighted": 0.61,
+                "within_user_auc_macro": 0.59,
+                "n_users_eval": 8,
+                "n_pairs": 500,
+                "n_predictions": 1000,
+            },
+            "reproducibility": {
+                "schema_version": 1,
+                "git_revision": None,
+                "run_command": ["python", "scripts/20_akt_duolingo.py"],
+                "experiment_config": {"seed": 42},
+                "randomness": {
+                    "numpy_seed": 42,
+                    "torch_seed": 42,
+                    "validation_split_seed": 43,
+                    "train_sequence_cap_seed": 42,
+                    "validation_sequence_cap_seed": 44,
+                    "test_sequence_cap_seed": 45,
+                },
+                "data_manifest": {
+                    "train": dict(file_entry),
+                    "test": dict(file_entry),
+                    "typology": dict(file_entry),
+                },
+                "code_manifest": {
+                    key: dict(file_entry) for key in (
+                        "training_script", "model_module", "features_module",
+                        "metrics_module", "protocol_module", "requirements",
+                    )
+                },
+                "split_manifest": {
+                    "train": {"count": 80, "sha256": "c" * 64},
+                    "validation": {"count": 10, "sha256": "d" * 64},
+                    "test": {"count": 10, "sha256": "e" * 64},
+                },
+                "evaluation_sampling": {
+                    "train": {
+                        "available_sequences": 3, "evaluated_sequences": 3,
+                        "cap": 40000, "seed": 42, "strategy": "all_sequences",
+                    },
+                    "validation": {
+                        "available_sequences": 4, "evaluated_sequences": 4,
+                        "cap": 12000, "seed": 44, "strategy": "all_sequences",
+                    },
+                    "test": {
+                        "available_sequences": 5, "evaluated_sequences": 5,
+                        "cap": 12000, "seed": 45, "strategy": "all_sequences",
+                    },
+                },
+                "environment": {
+                    "python": "3.11", "platform": "test-platform", "numpy": "2.0",
+                    "pandas": "2.2", "scikit_learn": "1.5", "pytorch": "2.5",
+                    "device": "cpu",
+                },
+            },
+        }
+        valid, reason = validate_akt_artifact(artifact)
+        self.assertTrue(valid, reason)
+
+    def test_akt_artifact_without_reproducibility_manifest_is_rejected(self):
         artifact = {
             "protocol": dict(AKT_PROTOCOL),
             "setup": "AKT-inspired single-head variant; user-disjoint train/validation/test",
             "train_users": 80,
             "validation_users": 10,
             "test_users": 10,
-            "best_validation": {"auc": 0.71, "epoch": 3},
-            "test": {
-                "auc": 0.70,
-                "within_user_auc_pair_weighted": 0.61,
-                "within_user_auc_macro": 0.59,
-                "n_users_eval": 100,
-                "n_pairs": 500,
-                "n_predictions": 1000,
-            },
+            "best_validation": {"auc": 0.71},
+            "test": {"auc": 0.70},
         }
-        valid, _ = validate_akt_artifact(artifact)
-        self.assertTrue(valid)
+        valid, reason = validate_akt_artifact(artifact)
+        self.assertFalse(valid)
+        self.assertIn("reproducibility metadata", reason)
+
+    def test_file_manifest_is_streamed_and_records_sha256(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "data.bin"
+            payload = b"reproducible research input"
+            source.write_bytes(payload)
+            manifest = file_manifest(source, root)
+        self.assertEqual(manifest["path"], "data.bin")
+        self.assertEqual(manifest["size_bytes"], len(payload))
+        self.assertEqual(manifest["sha256"], hashlib.sha256(payload).hexdigest())
+
+    def test_split_id_hash_is_order_invariant_and_does_not_expose_ids(self):
+        left = stable_id_manifest([101, 202, 202, 303])
+        right = stable_id_manifest([303, 101, 202])
+        self.assertEqual(left, right)
+        self.assertEqual(left["count"], 3)
+        self.assertNotIn("101", str(left))
+        self.assertNotEqual(
+            stable_id_manifest([1])["sha256"],
+            stable_id_manifest(["1"])["sha256"],
+        )
 
     def test_akt_training_artifact_declares_protocol(self):
         script = (ROOT / "scripts" / "20_akt_duolingo.py").read_text(encoding="utf-8")
         for field in AKT_PROTOCOL:
             self.assertIn(f'"{field}"', script)
-        self.assertIn('"protocol": {', script)
+        self.assertIn('"reproducibility": {', script)
+        for key in ("data_manifest", "code_manifest", "split_manifest", "evaluation_sampling", "environment"):
+            self.assertIn(f'"{key}"', script)
+
+    def test_model_ladder_reads_akt_training_default_tag(self):
+        training = (ROOT / "scripts" / "20_akt_duolingo.py").read_text(encoding="utf-8")
+        ladder = (ROOT / "scripts" / "39_model_ladder.py").read_text(encoding="utf-8")
+        self.assertIn('default="item_hist"', training)
+        self.assertIn('akt_duolingo_item_hist.json', ladder)
+        self.assertNotIn('akt_duolingo_final.json', ladder)
 
     def test_akt_uses_separate_unknown_and_padding_skill_ids(self):
         model = (ROOT / "src" / "akt_model.py").read_text(encoding="utf-8")

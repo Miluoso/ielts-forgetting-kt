@@ -36,6 +36,7 @@ import pandas as pd
 
 from features import add_sequence_features, group_split_by_user
 from loaders import load_duolingo
+from research_protocol import file_manifest, verify_download_manifest
 
 GAP_BINS = [0, 0.25, 1, 2, 3, 7, 14, 30, 60, 90, 180, 365, 3650]
 
@@ -54,6 +55,11 @@ def main() -> None:
     ap.add_argument("--nrows", type=int, default=None)
     ap.add_argument("--test-size", type=float, default=0.2)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument(
+        "--allow-unverified-source",
+        action="store_true",
+        help="仅用于探索性旧数据；允许没有 Dataverse 下载 manifest 的原始 CSV（结果将明确标记未验证）",
+    )
     ap.add_argument("--keep-short-gap", action="store_true",
                     help="保留同会话重复（默认剔除），用于敏感性对比")
     ap.add_argument("--keep-partial", action="store_true",
@@ -63,8 +69,40 @@ def main() -> None:
     for d in ("data/raw", "data/interim", "data/processed", "figures"):
         (ROOT / d).mkdir(parents=True, exist_ok=True)
 
+    raw_path = ROOT / "data" / "raw" / "learning_traces.13m.csv"
+    download_manifest_path = ROOT / "data" / "raw" / "duolingo_download_manifest.json"
+    try:
+        verified_source = verify_download_manifest(
+            raw_path, download_manifest_path, ROOT
+        )
+        source_provenance = {
+            "verified": True,
+            "persistent_id": verified_source["persistent_id"],
+            "version_number": verified_source["version_number"],
+            "raw_file_sha256": verified_source["raw_file"]["sha256"],
+            "raw_file_size_bytes": verified_source["raw_file"]["size_bytes"],
+            "download_manifest_sha256": verified_source["download_manifest"]["sha256"],
+        }
+    except (FileNotFoundError, ValueError) as exc:
+        if not args.allow_unverified_source:
+            raise SystemExit(
+                f"原始数据 provenance 未通过验证：{exc}。"
+                "请先运行 scripts/00_download.py，审阅 Dataverse Terms 后下载；"
+                "旧数据如仅作探索，可显式传入 --allow-unverified-source。"
+            )
+        raw_manifest = file_manifest(raw_path, ROOT)
+        source_provenance = {
+            "verified": False,
+            "reason": str(exc),
+            "persistent_id": None,
+            "version_number": None,
+            "raw_file_sha256": raw_manifest["sha256"],
+            "raw_file_size_bytes": raw_manifest["size_bytes"],
+            "download_manifest_sha256": None,
+        }
+
     t0 = time.time()
-    df = load_duolingo(str(ROOT / "data/raw/learning_traces.13m.csv"),
+    df = load_duolingo(str(raw_path),
                        nrows=args.nrows, max_users=args.max_users, seed=args.seed)
     print(f"[load] {len(df):,} 行, {df['user_id'].nunique():,} 学习者, {time.time()-t0:.1f}s")
 
@@ -136,6 +174,7 @@ def main() -> None:
 
     summary = {
         "source": args.source,
+        "source_provenance": source_provenance,
         "event_time_utc": event_time_utc,
         "config": {"keep_short_gap": args.keep_short_gap, "keep_partial": args.keep_partial,
                    "test_size": args.test_size, "seed": args.seed},

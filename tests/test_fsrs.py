@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import math
 import unittest
 
-from server.fsrs import R, W, interval, step
+from server.fsrs import R, S_MAX, W, interval, same_day_s, step
 
 
 class FSRSTests(unittest.TestCase):
@@ -36,6 +37,24 @@ class FSRSTests(unittest.TestCase):
         self.assertGreater(updated["s"], 0)
         self.assertGreaterEqual(updated["d"], 1)
         self.assertLessEqual(updated["d"], 10)
+
+
+    def test_subday_review_uses_fsrs5_short_term_formula(self):
+        state = step(None, 3)
+        expected_s = state["s"] * math.exp(W[17] * (2 - 3 + W[18]))
+        updated = step(state, 2, t=0.5)
+        self.assertAlmostEqual(updated["s"], expected_s, places=12)
+        self.assertAlmostEqual(updated["r"], R(0.5, state["s"]), places=12)
+
+    def test_same_day_formula_is_capped(self):
+        updated = same_day_s(S_MAX, 4)
+        self.assertLessEqual(updated, S_MAX)
+        self.assertGreater(updated, 0)
+
+    def test_review_r_is_retrievability_before_the_update(self):
+        state = step(None, 3)
+        updated = step(state, 3, t=1.25)
+        self.assertAlmostEqual(updated["r"], R(1.25, state["s"]), places=12)
 
 
 if __name__ == "__main__":

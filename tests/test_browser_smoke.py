@@ -77,6 +77,66 @@ class BrowserSmokeTests(unittest.TestCase):
             self.assertEqual(page_errors, [], "uncaught browser JavaScript errors")
             browser.close()
 
+    def test_touch_navigation_has_no_horizontal_overflow_on_narrow_screens(self):
+        page_errors = []
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            context = browser.new_context(
+                viewport={"width": 390, "height": 844},
+                is_mobile=True,
+                has_touch=True,
+            )
+            page = context.new_page()
+            page.on("pageerror", lambda error: page_errors.append(str(error)))
+            page.goto(BASE_URL, wait_until="domcontentloaded")
+            page.locator(".nav button").first.wait_for(state="visible")
+
+            for width in [320, 360, 390, 768]:
+                page.set_viewport_size({"width": width, "height": 844})
+                for action, view_id in [
+                    ("go(0)", "v0"),
+                    ("go(1)", "v1"),
+                    ("go(3)", "v3"),
+                    ("go(2)", "v2"),
+                ]:
+                    page.locator(f'.nav button[onclick="{action}"]').tap()
+                    page.locator(f"#{view_id}.on").wait_for(state="attached")
+                    metrics = page.evaluate("""
+                      (() => {
+                        const root = document.documentElement;
+                        const nav = document.querySelector(".nav");
+                        const navRect = nav.getBoundingClientRect();
+                        const buttons = Array.from(nav.querySelectorAll("button")).map((button) => {
+                          const r = button.getBoundingClientRect();
+                          return {left: r.left, right: r.right, width: r.width, height: r.height};
+                        });
+                        return {
+                          viewport: root.clientWidth,
+                          documentWidth: root.scrollWidth,
+                          navLeft: navRect.left,
+                          navRight: navRect.right,
+                          buttons
+                        };
+                      })()
+                    """)
+                    self.assertLessEqual(
+                        metrics["documentWidth"], width + 1,
+                        f"horizontal document overflow at {width}px in {view_id}: {metrics}",
+                    )
+                    self.assertGreaterEqual(metrics["navLeft"], -1, metrics)
+                    self.assertLessEqual(metrics["navRight"], width + 1, metrics)
+                    for index, button in enumerate(metrics["buttons"]):
+                        self.assertGreaterEqual(button["height"], 40, metrics)
+                        self.assertGreater(button["width"], 0, metrics)
+                        if index:
+                            self.assertGreaterEqual(
+                                button["left"], metrics["buttons"][index - 1]["right"] - 1,
+                                f"navigation buttons overlap at {width}px: {metrics}",
+                            )
+
+            self.assertEqual(page_errors, [], "uncaught browser JavaScript errors")
+            browser.close()
+
     def test_desktop_and_mobile_viewports_remain_operable(self):
         page_errors = []
         with sync_playwright() as p:

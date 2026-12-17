@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 import numpy as np
+from sklearn.metrics import brier_score_loss, log_loss
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -117,6 +118,22 @@ class LearnerClusterBootstrapTests(unittest.TestCase):
         interval = result["confidence_intervals"]["log_loss"]
         self.assertGreater(result["point_estimate"]["log_loss"], 1.0)
         self.assertGreater(interval["upper"], 1.0)
+
+    def test_brier_and_log_loss_match_float64_reference_at_extremes(self):
+        y = np.asarray([0, 1, 0, 1, 1, 0, 1, 0], dtype=np.int8)
+        p = np.asarray(
+            [0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0],
+            dtype=np.float64,
+        )
+        users = np.asarray(["a"] * 4 + ["b"] * 4)
+        result = learner_cluster_bootstrap_metrics(
+            y, p, users, n_resamples=120, seed=21
+        )
+        point = result["point_estimate"]
+        self.assertAlmostEqual(point["brier"], brier_score_loss(y, p), places=12)
+        self.assertAlmostEqual(
+            point["log_loss"], log_loss(y, p, labels=[0, 1]), places=12
+        )
 
     def test_invalid_inputs_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "probabilities"):

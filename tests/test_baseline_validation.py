@@ -10,6 +10,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from features import add_item_target_encoding, encode_with_unknown, sequence_window_slices
 from metrics import within_user_auc_metrics
+from loaders import duolingo_session_labels
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("baseline_module", ROOT / "scripts" / "03_baseline.py")
@@ -139,6 +140,19 @@ class BaselineValidationTests(unittest.TestCase):
         self.assertIn("n_skills + 2, d, padding_idx=n_skills + 1", model)
         self.assertIn("skill = torch.full((B, L), n_skills + 1", model)
 
+
+    def test_duolingo_target_is_perfect_session_not_single_recall(self):
+        outcome, partial, rating = duolingo_session_labels(
+            [0.0, 0.5, 0.9, 0.9995, 1.0]
+        )
+        self.assertEqual(outcome.tolist(), [0, 0, 0, 1, 1])
+        self.assertEqual(partial.tolist(), [0, 1, 1, 0, 0])
+        self.assertEqual(rating.tolist(), [1, 2, 2, 3, 3])
+
+    def test_duolingo_session_labels_reject_invalid_values(self):
+        for values in ([float("nan")], [float("inf")], [-0.01], [1.01], [[0.5]]):
+            with self.subTest(values=values), self.assertRaises(ValueError):
+                duolingo_session_labels(values)
 
     def test_within_user_auc_reports_pair_weighted_and_learner_macro(self):
         y = [1, 1, 1, 0, 0, 0, 1, 0, 1, 1]

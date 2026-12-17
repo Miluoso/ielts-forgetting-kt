@@ -27,11 +27,12 @@ except ImportError:
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 MAX_IMAGE_PIXELS = 25_000_000
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
+# Opaque "null" origins (file:// and sandboxed documents) are opt-in only.
 ALLOWED_ORIGINS = {
     origin.strip()
     for origin in os.environ.get(
         "OCR_ALLOWED_ORIGINS",
-        "null,http://localhost:8899,http://127.0.0.1:8899,https://miluoso.github.io",
+        "http://localhost:8899,http://127.0.0.1:8899,https://miluoso.github.io",
     ).split(",")
     if origin.strip()
 }

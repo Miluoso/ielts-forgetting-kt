@@ -167,14 +167,16 @@ def main() -> None:
     akt_path = ROOT / "results" / "akt_duolingo_final.json"
     if akt_path.exists():
         akt = json.loads(akt_path.read_text(encoding="utf-8"))
-        b = akt.get("best", {})
+        test = akt.get("test", {})
         results["L4_akt"] = {
-            "auc": b.get("auc"), "within_user_auc": b.get("within_user_auc"),
-            "note": "序列模型，18,319 个知识点，注入技能历史；详见 20 号脚本",
+            "auc": test.get("auc"), "within_user_auc": test.get("within_user_auc"),
+            "note": "AKT 在隔离测试学习者上的最终评估；checkpoint 仅由验证集选择",
         }
-        print(f"    AKT AUC {b.get('auc')}  学习者内 {b.get('within_user_auc')}")
-        print(f"    相对层 3 的增量：AUC {b.get('auc', 0) - results['L3_time_window']['auc']:+.4f}"
-              f"  学习者内 {b.get('within_user_auc', 0) - results['L3_time_window']['within_user_auc']:+.4f}")
+        if test.get("auc") is not None:
+            print(f"    AKT held-out test AUC {test.get('auc')}  "
+                  f"学习者内 {test.get('within_user_auc')}")
+            print(f"    相对层 3 的增量：AUC {test.get('auc', 0) - results['L3_time_window']['auc']:+.4f}"
+                  f"  学习者内 {test.get('within_user_auc', 0) - results['L3_time_window']['within_user_auc']:+.4f}")
 
     out = {
         "positive_rate": round(base_rate, 4),

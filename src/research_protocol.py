@@ -212,6 +212,8 @@ def validate_akt_artifact(payload: Any) -> tuple[bool, str]:
         ("global_auc", "auc"),
         ("within_user_auc_pair_weighted", "within_user_auc_pair_weighted"),
         ("within_user_auc_learner_macro", "within_user_auc_macro"),
+        ("brier", "brier"),
+        ("log_loss", "log_loss"),
     ):
         if not math.isclose(
             float(point[inference_key]), float(test[test_key]), rel_tol=0.0, abs_tol=1e-5

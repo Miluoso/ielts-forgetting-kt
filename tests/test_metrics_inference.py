@@ -1,0 +1,118 @@
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from metrics import learner_cluster_bootstrap_metrics
+
+
+class LearnerClusterBootstrapTests(unittest.TestCase):
+    def setUp(self):
+        self.y = np.asarray([
+            0, 0, 1, 1,       # learner a: AUC 1
+            0, 1, 0, 1,       # learner b: AUC 0
+            0, 0, 1, 1,       # learner c: AUC 1
+            0, 0, 0,          # learner d: single class; excluded within-user
+        ], dtype=np.int8)
+        self.p = np.asarray([
+            0.1, 0.2, 0.8, 0.9,
+            0.8, 0.2, 0.7, 0.3,
+            0.05, 0.4, 0.6, 0.95,
+            0.1, 0.2, 0.3,
+        ], dtype=np.float64)
+        self.users = np.asarray([
+            "a", "a", "a", "a",
+            "b", "b", "b", "b",
+            "c", "c", "c", "c",
+            "d", "d", "d",
+        ])
+
+    def test_reports_learner_cluster_intervals_and_calibration(self):
+        result = learner_cluster_bootstrap_metrics(
+            self.y, self.p, self.users, n_resamples=200, seed=13
+        )
+        self.assertEqual(result["bootstrap"]["unit"], "user_id")
+        self.assertEqual(result["n_users"], 4)
+        self.assertEqual(result["n_users_with_both_classes"], 3)
+        self.assertEqual(result["n_pairs"], 12)
+
+        expected = {
+            "global_auc",
+            "within_user_auc_pair_weighted",
+            "within_user_auc_learner_macro",
+            "brier",
+            "log_loss",
+            "ece_equal_width",
+        }
+        self.assertEqual(set(result["point_estimate"]), expected)
+        self.assertEqual(set(result["confidence_intervals"]), expected)
+        self.assertAlmostEqual(
+            result["point_estimate"]["within_user_auc_learner_macro"], 2 / 3
+        )
+        for metric, interval in result["confidence_intervals"].items():
+            self.assertGreater(interval["valid_resamples"], 0, metric)
+            self.assertLessEqual(interval["lower"], interval["upper"], metric)
+            self.assertGreaterEqual(interval["lower"], 0.0, metric)
+            self.assertLessEqual(interval["upper"], 1.0, metric)
+
+    def test_seeded_intervals_are_invariant_to_row_order(self):
+        first = learner_cluster_bootstrap_metrics(
+            self.y, self.p, self.users, n_resamples=120, seed=77
+        )
+        permutation = np.asarray([14, 2, 6, 0, 10, 4, 9, 1, 12, 8, 5, 3, 13, 7, 11])
+        second = learner_cluster_bootstrap_metrics(
+            self.y[permutation],
+            self.p[permutation],
+            self.users[permutation],
+            n_resamples=120,
+            seed=77,
+        )
+        self.assertEqual(first["bootstrap"], second["bootstrap"])
+        self.assertEqual(first["n_users"], second["n_users"])
+        for metric in first["point_estimate"]:
+            self.assertAlmostEqual(
+                first["point_estimate"][metric],
+                second["point_estimate"][metric],
+                places=12,
+            )
+        for metric in first["confidence_intervals"]:
+            a = first["confidence_intervals"][metric]
+            b = second["confidence_intervals"][metric]
+            self.assertEqual(a["valid_resamples"], b["valid_resamples"])
+            self.assertAlmostEqual(a["lower"], b["lower"], places=12)
+            self.assertAlmostEqual(a["upper"], b["upper"], places=12)
+
+    def test_single_class_users_are_excluded_from_within_user_metrics(self):
+        result = learner_cluster_bootstrap_metrics(
+            self.y, self.p, self.users, n_resamples=80, seed=5
+        )
+        self.assertEqual(result["n_users_with_both_classes"], 3)
+        self.assertAlmostEqual(
+            result["point_estimate"]["within_user_auc_learner_macro"], 2 / 3
+        )
+
+    def test_invalid_inputs_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "probabilities"):
+            learner_cluster_bootstrap_metrics(
+                self.y, np.full(len(self.y), 1.2), self.users, n_resamples=10
+            )
+        with self.assertRaisesRegex(ValueError, "missing"):
+            users = self.users.astype(object)
+            users[0] = None
+            learner_cluster_bootstrap_metrics(
+                self.y, self.p, users, n_resamples=10
+            )
+        with self.assertRaisesRegex(ValueError, "at least two learners"):
+            learner_cluster_bootstrap_metrics(
+                self.y[:4], self.p[:4], self.users[:4], n_resamples=10
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import platform
 import sys
 import time
 from pathlib import Path
@@ -29,12 +30,15 @@ sys.path.insert(0, str(ROOT / ".pydeps"))
 sys.path.insert(0, str(ROOT / "src"))
 
 import numpy as np
+import pandas as pd
+import sklearn
 import torch
 import torch.nn as nn
 from sklearn.metrics import average_precision_score, brier_score_loss, log_loss, roc_auc_score
 
 from features import group_split_by_user
 from metrics import within_user_auc_metrics
+from research_protocol import file_manifest, git_revision, stable_id_manifest
 
 from akt_model import (
     AKT, GAP_EDGES, TEST, TRAIN, attach_hist_rate, attach_skill,
@@ -137,9 +141,47 @@ def main() -> None:
         selected = np.sort(rng.choice(len(seqs), limit, replace=False))
         return [seqs[int(i)] for i in selected]
 
-    tr_seqs = cap(tr_seqs, args.max_train_seqs, args.seed)
-    va_seqs = cap(va_seqs, args.max_eval_seqs, args.seed + 2)
-    te_seqs = cap(te_seqs, args.max_eval_seqs, args.seed + 3)
+    available_sequences = {
+        "train": len(tr_seqs),
+        "validation": len(va_seqs),
+        "test": len(te_seqs),
+    }
+    sequence_caps = {
+        "train": args.max_train_seqs,
+        "validation": args.max_eval_seqs,
+        "test": args.max_eval_seqs,
+    }
+    sequence_seeds = {
+        "train": args.seed,
+        "validation": args.seed + 2,
+        "test": args.seed + 3,
+    }
+    tr_seqs = cap(tr_seqs, sequence_caps["train"], sequence_seeds["train"])
+    va_seqs = cap(va_seqs, sequence_caps["validation"], sequence_seeds["validation"])
+    te_seqs = cap(te_seqs, sequence_caps["test"], sequence_seeds["test"])
+
+    def sampling_manifest(split):
+        available = available_sequences[split]
+        evaluated = len({
+            "train": tr_seqs,
+            "validation": va_seqs,
+            "test": te_seqs,
+        }[split])
+        return {
+            "available_sequences": available,
+            "evaluated_sequences": evaluated,
+            "cap": sequence_caps[split],
+            "seed": sequence_seeds[split],
+            "strategy": (
+                "all_sequences" if available == evaluated
+                else "seeded_random_without_replacement_sorted_indices"
+            ),
+        }
+
+    evaluation_sampling = {
+        split: sampling_manifest(split)
+        for split in ("train", "validation", "test")
+    }
     print(
         f"    训练/验证/测试序列 {len(tr_seqs):,}/"
         f"{len(va_seqs):,}/{len(te_seqs):,}"
@@ -259,10 +301,11 @@ def main() -> None:
 
     out = {
         "protocol": {
-            "schema_version": 1,
+            "schema_version": 2,
             "split_unit": "user_id",
             "checkpoint_selection": "validation_global_auc",
             "test_evaluations": 1,
+            "test_evaluation_policy": "all_sequences_or_seeded_sequence_cap",
             "target_unit": "learner_lexeme_session",
             "target_definition": "outcome=1 iff p_recall >= 0.999",
             "sequence_target_policy": "each_interaction_once",
@@ -296,6 +339,50 @@ def main() -> None:
         "test": {
             k: (round(v, 6) if isinstance(v, float) else v)
             for k, v in test_metrics.items()
+        },
+        "reproducibility": {
+            "schema_version": 1,
+            "git_revision": git_revision(ROOT),
+            "run_command": [sys.executable, *sys.argv],
+            "experiment_config": vars(args).copy(),
+            "randomness": {
+                "numpy_seed": args.seed,
+                "torch_seed": args.seed,
+                "validation_split_seed": args.seed + 1,
+                "train_sequence_cap_seed": args.seed,
+                "validation_sequence_cap_seed": args.seed + 2,
+                "test_sequence_cap_seed": args.seed + 3,
+                "torch_deterministic_algorithms": torch.are_deterministic_algorithms_enabled(),
+            },
+            "data_manifest": {
+                "train": file_manifest(TRAIN, ROOT),
+                "test": file_manifest(TEST, ROOT),
+                "typology": file_manifest(ROOT / "results" / "error_typology.csv", ROOT),
+            },
+            "code_manifest": {
+                "training_script": file_manifest(ROOT / "scripts" / "20_akt_duolingo.py", ROOT),
+                "model_module": file_manifest(ROOT / "src" / "akt_model.py", ROOT),
+                "features_module": file_manifest(ROOT / "src" / "features.py", ROOT),
+                "metrics_module": file_manifest(ROOT / "src" / "metrics.py", ROOT),
+                "protocol_module": file_manifest(ROOT / "src" / "research_protocol.py", ROOT),
+                "requirements": file_manifest(ROOT / "requirements.txt", ROOT),
+            },
+            "split_manifest": {
+                "train": stable_id_manifest(train_users),
+                "validation": stable_id_manifest(val_users),
+                "test": stable_id_manifest(test_users),
+            },
+            "evaluation_sampling": evaluation_sampling,
+            "environment": {
+                "python": platform.python_version(),
+                "platform": platform.platform(),
+                "numpy": np.__version__,
+                "pandas": pd.__version__,
+                "scikit_learn": sklearn.__version__,
+                "pytorch": str(torch.__version__),
+                "device": str(device),
+                "torch_num_threads": str(torch.get_num_threads()),
+            },
         },
         "history": history,
         "by_skill": by_skill[:12],

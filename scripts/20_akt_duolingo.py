@@ -48,6 +48,18 @@ from akt_model import (
 OUT_MODEL_DIR = ROOT / "models"
 
 
+def eligible_user_manifest(y: np.ndarray, users: np.ndarray) -> dict:
+    """Hash only learners with both classes, matching within-user AUC eligibility."""
+    class_mask: dict[object, int] = {}
+    for user, label in zip(users, y):
+        value = int(label)
+        if value not in (0, 1):
+            raise ValueError("evaluation labels must be binary")
+        class_mask[user] = class_mask.get(user, 0) | (1 << value)
+    eligible = [user for user, mask in class_mask.items() if mask == 3]
+    return stable_id_manifest(eligible)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--epochs", type=int, default=10)
@@ -272,6 +284,7 @@ def main() -> None:
                 "selection_metric": "global_auc (legacy-compatible; choose primary endpoint before confirmatory retrain)",
                 "n_users_eval": val_metrics["n_users_eval"],
                 "n_pairs": val_metrics["n_pairs"],
+                "eligible_users_manifest": eligible_user_manifest(y_val, users_val),
             }
             best_state = {
                 key: value.detach().cpu().clone()
@@ -289,6 +302,7 @@ def main() -> None:
         model, te_seqs, n_skills, n_gap, device, n_hist=n_hist, n_cat=n_cat
     )
     test_metrics = evaluate_predictions(y, p, users)
+    test_metrics["eligible_users_manifest"] = eligible_user_manifest(y, users)
     inv = {v: k for k, v in smap.items()}
     by_skill = []
     for sid in np.unique(skills):

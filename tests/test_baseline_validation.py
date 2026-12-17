@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from features import add_item_target_encoding, encode_with_unknown, sequence_window_slices
 from metrics import within_user_auc_metrics
 from loaders import duolingo_session_labels
+from research_protocol import AKT_PROTOCOL, validate_akt_artifact
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("baseline_module", ROOT / "scripts" / "03_baseline.py")
@@ -57,29 +58,60 @@ class BaselineValidationTests(unittest.TestCase):
 
 
 
-    def test_item_target_encoding_uses_training_partition_only(self):
+    def test_item_target_encoding_is_group_cross_fitted(self):
         train = pd.DataFrame({
-            "user_id": ["train-a", "train-b", "train-a"],
-            "item_id": [10, 10, 20],
-            "outcome": [1, 0, 1],
+            "user_id": ["u0", "u1", "u2", "u3"],
+            "item_id": [10, 10, 10, 20],
+            "outcome": [1, 0, 1, 0],
         })
         test = pd.DataFrame({
-            "user_id": ["unseen-user", "unseen-user", "another-user"],
-            "item_id": [10, 10, 99],
-            "outcome": [0, 1, 0],
+            "user_id": ["heldout-a", "heldout-b"],
+            "item_id": [10, 99],
+            "outcome": [0, 1],
         })
-        _, encoded = add_item_target_encoding(train.copy(), test.copy())
-        expected_global = 2 / 3
-        expected_item_10 = (0.5 * 2 + expected_global * 20) / 22
-        self.assertAlmostEqual(encoded.loc[0, "item_rate"], expected_item_10)
-        self.assertAlmostEqual(encoded.loc[1, "item_rate"], expected_item_10)
-        self.assertAlmostEqual(encoded.loc[2, "item_rate"], expected_global)
-        self.assertNotIn("user_rate", encoded.columns)
+        encoded_train, encoded_test = add_item_target_encoding(
+            train.copy(), test.copy(), prior_strength=0, n_splits=4, seed=7
+        )
+        self.assertEqual(
+            encoded_train["item_rate"].tolist(),
+            [0.5, 1.0, 0.5, 2 / 3],
+        )
+        self.assertEqual(encoded_test["item_rate"].tolist(), [2 / 3, 0.5])
+
+    def test_item_target_encoding_excludes_all_labels_of_the_same_learner(self):
+        train_a = pd.DataFrame({
+            "user_id": ["u0", "u0", "u1", "u2", "u3"],
+            "item_id": [10, 20, 10, 20, 30],
+            "outcome": [1, 0, 0, 1, 1],
+        })
+        train_b = train_a.copy()
+        train_b.loc[train_b["user_id"] == "u0", "outcome"] = [0, 1]
+        test = pd.DataFrame({
+            "user_id": ["heldout"],
+            "item_id": [10],
+            "outcome": [1],
+        })
+        encoded_a, _ = add_item_target_encoding(
+            train_a, test.copy(), prior_strength=5, n_splits=4, seed=19
+        )
+        encoded_b, _ = add_item_target_encoding(
+            train_b, test.copy(), prior_strength=5, n_splits=4, seed=19
+        )
+        own_a = encoded_a.loc[encoded_a["user_id"] == "u0", "item_rate"].tolist()
+        own_b = encoded_b.loc[encoded_b["user_id"] == "u0", "item_rate"].tolist()
+        self.assertEqual(own_a, own_b)
 
     def test_item_target_encoding_is_invariant_to_test_labels(self):
-        train = pd.DataFrame({"item_id": [1, 1, 2], "outcome": [1, 0, 1]})
-        test_a = pd.DataFrame({"item_id": [1, 2], "outcome": [0, 0]})
-        test_b = pd.DataFrame({"item_id": [1, 2], "outcome": [1, 1]})
+        train = pd.DataFrame({
+            "user_id": ["u1", "u2", "u3"],
+            "item_id": [1, 1, 2],
+            "outcome": [1, 0, 1],
+        })
+        test_a = pd.DataFrame({
+            "user_id": ["u4", "u5"], "item_id": [1, 2], "outcome": [0, 0]
+        })
+        test_b = test_a.copy()
+        test_b["outcome"] = [1, 1]
         _, encoded_a = add_item_target_encoding(train.copy(), test_a)
         _, encoded_b = add_item_target_encoding(train.copy(), test_b)
         self.assertEqual(
@@ -87,6 +119,15 @@ class BaselineValidationTests(unittest.TestCase):
             encoded_b["item_rate"].tolist(),
         )
 
+    def test_item_target_encoding_rejects_overlapping_learners(self):
+        train = pd.DataFrame({
+            "user_id": ["u1", "u2"], "item_id": [1, 2], "outcome": [1, 0]
+        })
+        test = pd.DataFrame({
+            "user_id": ["u2"], "item_id": [1], "outcome": [1]
+        })
+        with self.assertRaisesRegex(ValueError, "learner groups overlap"):
+            add_item_target_encoding(train, test)
 
     def test_unseen_items_get_a_dedicated_unknown_id(self):
         ids = encode_with_unknown(pd.Series(["known-a", "new-item", "known-b"]),
@@ -134,6 +175,42 @@ class BaselineValidationTests(unittest.TestCase):
         self.assertNotIn("te_seqs", loop)
         self.assertLess(restore, test_call)
         self.assertEqual(script.count("model, te_seqs, n_skills"), 1)
+
+    def test_legacy_akt_artifact_is_rejected(self):
+        legacy = {
+            "setup": "AKT on Duolingo",
+            "best": {"auc": 0.7027},
+            "history": [],
+        }
+        valid, reason = validate_akt_artifact(legacy)
+        self.assertFalse(valid)
+        self.assertIn("protocol metadata", reason)
+
+    def test_audited_akt_artifact_passes_protocol_gate(self):
+        artifact = {
+            "protocol": dict(AKT_PROTOCOL),
+            "setup": "AKT-inspired single-head variant; user-disjoint train/validation/test",
+            "train_users": 80,
+            "validation_users": 10,
+            "test_users": 10,
+            "best_validation": {"auc": 0.71, "epoch": 3},
+            "test": {
+                "auc": 0.70,
+                "within_user_auc_pair_weighted": 0.61,
+                "within_user_auc_macro": 0.59,
+                "n_users_eval": 100,
+                "n_pairs": 500,
+                "n_predictions": 1000,
+            },
+        }
+        valid, _ = validate_akt_artifact(artifact)
+        self.assertTrue(valid)
+
+    def test_akt_training_artifact_declares_protocol(self):
+        script = (ROOT / "scripts" / "20_akt_duolingo.py").read_text(encoding="utf-8")
+        for field in AKT_PROTOCOL:
+            self.assertIn(f'"{field}"', script)
+        self.assertIn('"protocol": {', script)
 
     def test_akt_uses_separate_unknown_and_padding_skill_ids(self):
         model = (ROOT / "src" / "akt_model.py").read_text(encoding="utf-8")

@@ -1,25 +1,104 @@
-"""Strict validation for research result artifacts consumed by model comparisons."""
+"""Reproducible research artifacts and protocol validation.
+
+Hashes are opaque fingerprints only; raw learner identifiers and source data
+are never copied into result JSON files.
+"""
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
+import subprocess
 from numbers import Integral, Real
-from typing import Any
+from pathlib import Path
+from typing import Any, Iterable
 
 
 AKT_PROTOCOL = {
-    "schema_version": 1,
+    "schema_version": 2,
     "split_unit": "user_id",
     "checkpoint_selection": "validation_global_auc",
     "test_evaluations": 1,
+    "test_evaluation_policy": "all_sequences_or_seeded_sequence_cap",
     "target_unit": "learner_lexeme_session",
     "target_definition": "outcome=1 iff p_recall >= 0.999",
     "sequence_target_policy": "each_interaction_once",
 }
 
 
+def file_manifest(path: str | Path, root: str | Path) -> dict[str, Any]:
+    """Return a streaming SHA-256 manifest for a file, without loading it all."""
+    file_path = Path(path)
+    if not file_path.is_file():
+        raise FileNotFoundError(f"required research input is missing: {file_path}")
+    root_path = Path(root).resolve()
+    resolved = file_path.resolve()
+    try:
+        display_path = resolved.relative_to(root_path).as_posix()
+    except ValueError:
+        display_path = resolved.name
+
+    digest = hashlib.sha256()
+    size = 0
+    with resolved.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            size += len(chunk)
+            digest.update(chunk)
+    return {
+        "path": display_path,
+        "size_bytes": size,
+        "sha256": digest.hexdigest(),
+    }
+
+
+def stable_id_manifest(values: Iterable[Any]) -> dict[str, Any]:
+    """Hash unique typed IDs in a stable order; never return the IDs themselves."""
+    canonical = sorted({_canonical_identifier(value) for value in values})
+    digest = hashlib.sha256()
+    for item in canonical:
+        encoded = item.encode("utf-8")
+        digest.update(len(encoded).to_bytes(8, "big"))
+        digest.update(encoded)
+    return {"count": len(canonical), "sha256": digest.hexdigest()}
+
+
+def git_revision(root: str | Path) -> str | None:
+    """Read the checked-out Git revision when the run occurs in a clone."""
+    try:
+        completed = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=Path(root),
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=3,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    revision = completed.stdout.strip()
+    return revision if len(revision) == 40 else None
+
+
+def _canonical_identifier(value: Any) -> str:
+    if hasattr(value, "item") and callable(value.item):
+        value = value.item()
+    if value is None:
+        raise ValueError("split IDs must not contain null values")
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValueError("split IDs must not contain non-finite values")
+    if isinstance(value, (str, int, float, bool)):
+        kind = type(value).__name__
+        if isinstance(value, float):
+            normalized: Any = value.hex()
+        else:
+            normalized = value
+        return json.dumps([kind, normalized], ensure_ascii=False, separators=(",", ":"))
+    raise TypeError(f"unsupported split ID type: {type(value).__name__}")
+
+
 def validate_akt_artifact(payload: Any) -> tuple[bool, str]:
-    """Accept only artifacts explicitly produced under the audited protocol."""
+    """Accept only artifacts with audited evaluation and reproduction metadata."""
     if not isinstance(payload, dict):
         return False, "artifact root must be a JSON object"
     if payload.get("protocol") != AKT_PROTOCOL:
@@ -51,12 +130,130 @@ def validate_akt_artifact(payload: Any) -> tuple[bool, str]:
 
     for key in ("n_users_eval", "n_pairs", "n_predictions"):
         value = test.get(key)
-        if isinstance(value, bool) or not isinstance(value, Integral) or value < 0:
-            return False, f"test.{key} must be a non-negative integer"
-    if test["n_users_eval"] <= 0 or test["n_pairs"] <= 0 or test["n_predictions"] <= 0:
-        return False, "test evaluation counts must all be positive"
+        if isinstance(value, bool) or not isinstance(value, Integral) or value <= 0:
+            return False, f"test.{key} must be a positive integer"
+    if test["n_users_eval"] > payload["test_users"]:
+        return False, "evaluated test users exceed the held-out test split"
 
-    return True, "artifact matches the audited learner-disjoint evaluation protocol"
+    reproducibility = payload.get("reproducibility")
+    if not isinstance(reproducibility, dict) or reproducibility.get("schema_version") != 1:
+        return False, "reproducibility metadata is missing or unsupported"
+    if not isinstance(reproducibility.get("run_command"), list) or not reproducibility["run_command"]:
+        return False, "reproducibility.run_command is missing"
+    if not isinstance(reproducibility.get("experiment_config"), dict):
+        return False, "reproducibility.experiment_config is missing"
+    if reproducibility["experiment_config"].get("seed") != payload.get("seed"):
+        return False, "experiment seed does not match result seed"
+
+    for manifest_name, required in (
+        ("data_manifest", ("train", "test", "typology")),
+        ("code_manifest", (
+            "training_script", "model_module", "features_module",
+            "metrics_module", "protocol_module", "requirements",
+        )),
+    ):
+        manifest = reproducibility.get(manifest_name)
+        if not isinstance(manifest, dict):
+            return False, f"reproducibility.{manifest_name} is missing"
+        for key in required:
+            if not _valid_file_manifest(manifest.get(key)):
+                return False, f"reproducibility.{manifest_name}.{key} is invalid"
+
+    split_manifest = reproducibility.get("split_manifest")
+    if not isinstance(split_manifest, dict):
+        return False, "reproducibility.split_manifest is missing"
+    for split in ("train", "validation", "test"):
+        item = split_manifest.get(split)
+        if not _valid_id_manifest(item):
+            return False, f"reproducibility.split_manifest.{split} is invalid"
+        expected_count = payload[f"{split}_users"]
+        if item["count"] != expected_count:
+            return False, f"{split} split hash count does not match user count"
+
+    environment = reproducibility.get("environment")
+    if not isinstance(environment, dict):
+        return False, "reproducibility.environment is missing"
+    for key in ("python", "platform", "numpy", "pandas", "scikit_learn", "pytorch", "device"):
+        if not isinstance(environment.get(key), str) or not environment[key]:
+            return False, f"reproducibility.environment.{key} is missing"
+
+    randomness = reproducibility.get("randomness")
+    if not isinstance(randomness, dict):
+        return False, "reproducibility.randomness is missing"
+    for key in (
+        "numpy_seed", "torch_seed", "validation_split_seed",
+        "train_sequence_cap_seed", "validation_sequence_cap_seed",
+        "test_sequence_cap_seed",
+    ):
+        value = randomness.get(key)
+        if isinstance(value, bool) or not isinstance(value, Integral):
+            return False, f"reproducibility.randomness.{key} is invalid"
+
+    sampling = reproducibility.get("evaluation_sampling")
+    if not isinstance(sampling, dict):
+        return False, "reproducibility.evaluation_sampling is missing"
+    for split in ("train", "validation", "test"):
+        if not _valid_sampling_manifest(sampling.get(split)):
+            return False, f"reproducibility.evaluation_sampling.{split} is invalid"
+    if sampling["test"]["evaluated_sequences"] != payload.get("test_sequences"):
+        return False, "test sequence sampling does not match evaluated sequence count"
+
+    return True, "artifact matches audited evaluation and reproducibility protocol"
+
+
+def _valid_sha256(value: Any) -> bool:
+    if not isinstance(value, str) or len(value) != 64:
+        return False
+    try:
+        int(value, 16)
+    except ValueError:
+        return False
+    return True
+
+
+def _valid_file_manifest(value: Any) -> bool:
+    return (
+        isinstance(value, dict)
+        and isinstance(value.get("path"), str)
+        and bool(value["path"])
+        and isinstance(value.get("size_bytes"), Integral)
+        and not isinstance(value.get("size_bytes"), bool)
+        and value["size_bytes"] > 0
+        and _valid_sha256(value.get("sha256"))
+    )
+
+
+def _valid_id_manifest(value: Any) -> bool:
+    return (
+        isinstance(value, dict)
+        and isinstance(value.get("count"), Integral)
+        and not isinstance(value.get("count"), bool)
+        and value["count"] > 0
+        and _valid_sha256(value.get("sha256"))
+    )
+
+
+def _valid_sampling_manifest(value: Any) -> bool:
+    if not isinstance(value, dict):
+        return False
+    for key in ("available_sequences", "evaluated_sequences", "cap", "seed"):
+        item = value.get(key)
+        if isinstance(item, bool) or not isinstance(item, Integral) or item < 0:
+            return False
+    if value["available_sequences"] <= 0 or value["evaluated_sequences"] <= 0 or value["cap"] <= 0:
+        return False
+    if value["evaluated_sequences"] > value["available_sequences"]:
+        return False
+    strategy = value.get("strategy")
+    if strategy not in ("all_sequences", "seeded_random_without_replacement_sorted_indices"):
+        return False
+    if strategy == "all_sequences" and value["evaluated_sequences"] != value["available_sequences"]:
+        return False
+    if strategy == "seeded_random_without_replacement_sorted_indices" and (
+        value["evaluated_sequences"] >= value["available_sequences"]
+    ):
+        return False
+    return True
 
 
 def _probability(value: Any) -> bool:

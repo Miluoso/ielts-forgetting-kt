@@ -143,8 +143,13 @@ class LearnerClusterBootstrapTests(unittest.TestCase):
         reference = np.tile(np.asarray([0.9, 0.8, 0.2, 0.1]), 4)
         candidate = np.tile(np.asarray([0.1, 0.2, 0.8, 0.9]), 4)
         users = np.repeat(["a", "b", "c", "d"], 4)
+        row_ids = np.arange(len(y))
         result = paired_learner_cluster_bootstrap_differences(
-            y, reference, candidate, users, n_resamples=160, seed=31
+            y, reference, candidate, users,
+            reference_row_ids=row_ids,
+            candidate_row_ids=row_ids.copy(),
+            n_resamples=160,
+            seed=31,
         )
         self.assertEqual(
             result["bootstrap"]["comparison_direction"],
@@ -171,9 +176,16 @@ class LearnerClusterBootstrapTests(unittest.TestCase):
         reference = np.linspace(0.1, 0.9, len(y))
         candidate = 1.0 - reference
         users = np.repeat(["a", "b"], 4)
-        with self.assertRaisesRegex(ValueError, "identical"):
+        with self.assertRaisesRegex(ValueError, "identical row IDs"):
             paired_learner_cluster_bootstrap_differences(
-                y, reference, candidate, users[::-1], n_resamples=20
+                y, reference, candidate, users,
+                reference_row_ids=np.arange(len(y)),
+                candidate_row_ids=np.arange(len(y))[::-1],
+                n_resamples=20,
+            )
+        with self.assertRaisesRegex(ValueError, "equal non-zero lengths"):
+            paired_learner_cluster_bootstrap_differences(
+                y, reference[:-1], candidate, users, n_resamples=20
             )
 
     def test_invalid_inputs_are_rejected(self):

@@ -94,6 +94,11 @@ class Event(ContractModel):
             grade = self.payload.get("g")
             if type(grade) is not int or not 0 <= grade <= 3:
                 raise ValueError("frontend grade events require payload.g in 0..3")
+            cat_seed = self.payload.get("cat_seed")
+            if cat_seed is not None:
+                if (isinstance(cat_seed, bool) or not isinstance(cat_seed, (int, float))
+                        or not math.isfinite(float(cat_seed)) or not -5 <= cat_seed <= 5):
+                    raise ValueError("frontend cat_seed must be finite and between -5 and 5")
 
         if self.event_type == "cost":
             tokens = self.payload.get("tokens", 0)

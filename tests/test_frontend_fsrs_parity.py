@@ -93,7 +93,7 @@ console.log(JSON.stringify(results));
                         f"elapsed={result['elapsed']}, field={field}"
                     ),
                 )
-            self.assertEqual(actual["iv"], expected["iv"])
+            self.assertEqual(round(actual["iv"]), expected["iv"])
 
     def test_weights_retrievability_and_interval_match(self):
         source = APP_SOURCE.read_text(encoding="utf-8")

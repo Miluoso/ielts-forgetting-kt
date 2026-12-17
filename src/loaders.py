@@ -60,7 +60,7 @@ def load_duolingo(path: str, nrows: int | None = None, seed: int = 42,
 
     字段对应关系：
         delta(秒)          -> elapsed_days（间隔）
-        timestamp(unix 秒)  -> t_days（该学习者首个事件起的相对天数）
+        timestamp(unix 秒/毫秒) -> event_ts（归一化绝对 Unix 秒）与 t_days（学习者内相对天数）
         p_recall           -> strict session target（全对=1；部分正确单独标记）
         lexeme_id          -> item_id（知识点：词汇项）
         history_seen/correct -> 额外历史统计特征
@@ -70,7 +70,12 @@ def load_duolingo(path: str, nrows: int | None = None, seed: int = 42,
     # timestamp 混有 1e9 级与 1e12 级（毫秒）两种量纲，统一到秒
     ts = df["timestamp"].astype("float64")
     ts = np.where(ts > 1e11, ts / 1000.0, ts)
+    if not np.isfinite(ts).all() or (ts <= 0).any():
+        raise ValueError("timestamp must contain finite positive Unix times")
     df["timestamp"] = ts
+    # Preserve absolute event time as well as the learner-relative feature clock.
+    # Temporal holdouts must use this field, never t_days.
+    df["event_ts"] = ts.astype(np.float64)
 
     if max_users is not None:
         keep = df["user_id"].drop_duplicates().iloc[:max_users]
@@ -104,7 +109,7 @@ def load_duolingo(path: str, nrows: int | None = None, seed: int = 42,
     df["duration"] = np.nan
 
     out_cols = [
-        "user_id", "item_id", "t_days", "rating", "outcome", "state", "duration",
+        "user_id", "item_id", "event_ts", "t_days", "rating", "outcome", "state", "duration",
         "elapsed_days", "history_seen", "history_correct",
         "session_seen", "session_correct", "learning_language",
         "p_recall_raw", "is_partial", "is_short_gap",

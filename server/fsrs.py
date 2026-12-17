@@ -1,7 +1,9 @@
-"""FSRS-5 记忆内核（与前端 assets/app_v8_source.html 的 fsNext 完全同源）。
+"""FSRS-5 core with explicit product adaptations.
 
-设计约束：FSRS-5 权重不动（DESIGN.md §7）。这里只是把同一套公式搬到后端，
-让多个 Agent 共享一个记忆状态，而不是各算各的。初心：所有证据最终都更新这里的 D/S/R。
+The 19 base weights and D/S/R equations are FSRS-5. This product additionally
+uses a category-scaled initial-stability prior and maps fractional intervals
+under one day to the FSRS-5 short-term update. The latter is a continuous-time
+product convention, not the canonical elapsedDays == 0 API contract.
 """
 from __future__ import annotations
 

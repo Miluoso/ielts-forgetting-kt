@@ -117,7 +117,7 @@ Duolingo `learning_traces.13m`（Settles & Meeder, 2016, ACL；MIT 开源）。�
 
 **标签口径边界**：Duolingo 的 outcome 是 learner-lexeme session 是否达到完全正确；它不是单次延迟回忆，也不能直接证明 IELTS 错句的长期记忆收益。开启 `--keep-partial` 时，部分正确 session 会以 outcome=0 保留，改变了目标定义，见 `docs/02_数据与特征.md` §2.1。
 
-**时间验证边界**：新预处理 schema 额外保留 `event_ts`（统一单位后的 UTC Unix 秒），而 `t_days` 仍只是每位学习者内部的相对天数。时间外推评估必须在原始数据重新预处理后按 `event_ts` 设定全局 cutoff；当前仍未运行 calendar-time holdout。
+**时间验证边界**：新预处理 schema 额外保留 `event_ts`（统一单位后的 UTC Unix 秒），而 `t_days` 仍只是每位学习者内部的相对天数。时间外推评估必须在原始数据重新预处理后按 `event_ts` 设定全局 cutoff；当前仍未运行 calendar-time holdout。 已提供经模拟数据测试的 `split_by_calendar_time()` 原语，可分开 future-known 与 future-unseen learners；它还未接入模型训练，不能称作真实时间外推结果。
 
 **学习者内 AUC 口径**：旧 `within_user_auc` 是 pair-weighted 版本，即每位学习者按其正负样本对数加权；它不等于给每位学习者相同权重的 macro AUC。新实验会并列报告 `within_user_auc_pair_weighted` 与 `within_user_auc_macro`，并注明符合条件的学习者数及样本对数。两种口径不可互换。
 

@@ -68,6 +68,23 @@ class ContractTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             Event(item_id=0, event_type="grade", source_agent="frontend", payload={"g": 4})
 
+    def test_cost_event_accepts_bounded_numeric_values(self):
+        event = Event(item_id=0, event_type="cost", source_agent="meter",
+                      payload={"tokens": 1200, "usd": 0.015})
+        self.assertEqual(event.payload["tokens"], 1200)
+
+    def test_cost_event_rejects_negative_or_non_integer_tokens(self):
+        for tokens in (-1, 1.5, True, 100_000_001):
+            with self.subTest(tokens=tokens), self.assertRaises(ValidationError):
+                Event(item_id=0, event_type="cost", source_agent="meter",
+                      payload={"tokens": tokens, "usd": 0.01})
+
+    def test_cost_event_rejects_non_finite_or_negative_usd(self):
+        for usd in (-0.01, float("nan"), float("inf"), True, 1_000_001):
+            with self.subTest(usd=usd), self.assertRaises(ValidationError):
+                Event(item_id=0, event_type="cost", source_agent="meter",
+                      payload={"tokens": 10, "usd": usd})
+
 
 if __name__ == "__main__":
     unittest.main()

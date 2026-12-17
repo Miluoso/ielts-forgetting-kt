@@ -93,16 +93,44 @@ class BaselineValidationTests(unittest.TestCase):
         self.assertNotEqual(ids[1], 0)
 
     def test_overlapping_sequence_windows_predict_each_event_once(self):
-        windows = sequence_window_slices(310, max_len=150, stride=75, min_len=10)
-        targets = []
-        for start, end, target_start in windows:
-            targets.extend(range(start + target_start, end))
-        self.assertEqual(targets, list(range(1, 310)))
-        self.assertEqual(len(targets), len(set(targets)))
+        for length, max_len, stride in (
+            (310, 150, 75),
+            (151, 150, 149),
+            (156, 150, 149),
+            (500, 150, 50),
+        ):
+            windows = sequence_window_slices(
+                length, max_len=max_len, stride=stride, min_len=10
+            )
+            targets = []
+            for start, end, target_start in windows:
+                targets.extend(range(start + target_start, end))
+            self.assertEqual(targets, list(range(1, length)), (length, windows))
+            self.assertEqual(len(targets), len(set(targets)), (length, windows))
 
     def test_sequence_window_parameters_are_validated(self):
         with self.assertRaisesRegex(ValueError, "stride"):
             sequence_window_slices(100, max_len=50, stride=60, min_len=10)
+        with self.assertRaisesRegex(ValueError, "stride"):
+            sequence_window_slices(100, max_len=50, stride=50, min_len=10)
+
+    def test_akt_training_selects_on_validation_and_tests_only_after_restore(self):
+        script = (ROOT / "scripts" / "20_akt_duolingo.py").read_text(encoding="utf-8")
+        loop_start = script.index("for ep in range(1, args.epochs + 1):")
+        loop_end = script.index("if best_state is None:", loop_start)
+        loop = script[loop_start:loop_end]
+        test_call = script.index("model, te_seqs, n_skills", loop_end)
+        restore = script.index("model.load_state_dict(best_state)")
+        self.assertIn("predict(\n            model, va_seqs", loop)
+        self.assertIn('if val_metrics["auc"] > best["auc"]:', loop)
+        self.assertNotIn("te_seqs", loop)
+        self.assertLess(restore, test_call)
+        self.assertEqual(script.count("model, te_seqs, n_skills"), 1)
+
+    def test_akt_uses_separate_unknown_and_padding_skill_ids(self):
+        model = (ROOT / "src" / "akt_model.py").read_text(encoding="utf-8")
+        self.assertIn("n_skills + 2, d, padding_idx=n_skills + 1", model)
+        self.assertIn("skill = torch.full((B, L), n_skills + 1", model)
 
 
 if __name__ == "__main__":

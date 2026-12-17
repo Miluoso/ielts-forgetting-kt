@@ -16,7 +16,7 @@ from typing import Any, Iterable
 
 
 AKT_PROTOCOL = {
-    "schema_version": 2,
+    "schema_version": 3,
     "split_unit": "user_id",
     "checkpoint_selection": "validation_global_auc",
     "test_evaluations": 1,
@@ -24,6 +24,9 @@ AKT_PROTOCOL = {
     "target_unit": "learner_lexeme_session",
     "target_definition": "outcome=1 iff p_recall >= 0.999",
     "sequence_target_policy": "each_interaction_once",
+    "uncertainty_method": "percentile_cluster_bootstrap",
+    "uncertainty_unit": "user_id",
+    "calibration_bins": 10,
 }
 
 
@@ -148,6 +151,129 @@ def validate_akt_artifact(payload: Any) -> tuple[bool, str]:
     ):
         return False, "test eligible-learner manifest is missing or inconsistent"
 
+    inference = test.get("inference")
+    if not isinstance(inference, dict):
+        return False, "test learner-cluster inference diagnostics are missing"
+    bootstrap = inference.get("bootstrap")
+    if not isinstance(bootstrap, dict):
+        return False, "test bootstrap configuration is missing"
+    if (
+        bootstrap.get("unit") != "user_id"
+        or bootstrap.get("method") != "percentile_cluster_bootstrap"
+        or bootstrap.get("global_auc_ci") != "not_estimated_by_learner_scalar_bootstrap"
+    ):
+        return False, "test bootstrap method or unit is incompatible"
+    resamples = bootstrap.get("resamples")
+    if isinstance(resamples, bool) or not isinstance(resamples, Integral) or resamples < 100:
+        return False, "test bootstrap resamples must be at least 100"
+    bootstrap_seed = bootstrap.get("seed")
+    if isinstance(bootstrap_seed, bool) or not isinstance(bootstrap_seed, Integral):
+        return False, "test bootstrap seed is invalid"
+    confidence_level = bootstrap.get("confidence_level")
+    if not _probability(confidence_level) or not 0.5 < confidence_level < 1.0:
+        return False, "test bootstrap confidence level is invalid"
+    if bootstrap.get("ece_bins") != AKT_PROTOCOL["calibration_bins"]:
+        return False, "test calibration bin count is incompatible"
+    if bootstrap.get("ece_bin_strategy") != "equal_width":
+        return False, "test calibration bin strategy is incompatible"
+
+    for key in ("n_users", "n_users_with_both_classes", "n_pairs"):
+        value = inference.get(key)
+        if isinstance(value, bool) or not isinstance(value, Integral) or value < 0:
+            return False, f"test inference {key} is invalid"
+    if (
+        inference["n_users"] <= 0
+        or inference["n_users"] > payload["test_users"]
+        or inference["n_users_with_both_classes"] != test["n_users_eval"]
+        or inference["n_pairs"] != test["n_pairs"]
+    ):
+        return False, "test inference learner counts do not match test metrics"
+
+    point = inference.get("point_estimate")
+    if not isinstance(point, dict):
+        return False, "test inference point estimates are missing"
+    point_keys = (
+        "global_auc",
+        "within_user_auc_pair_weighted",
+        "within_user_auc_learner_macro",
+        "brier",
+        "log_loss",
+        "ece_equal_width",
+    )
+    for key in point_keys:
+        value = point.get(key)
+        if not isinstance(value, Real) or isinstance(value, bool) or not math.isfinite(float(value)):
+            return False, f"test inference point estimate {key} is invalid"
+        if key != "log_loss" and not 0.0 <= float(value) <= 1.0:
+            return False, f"test inference point estimate {key} is outside [0, 1]"
+        if key == "log_loss" and float(value) < 0.0:
+            return False, "test inference point estimate log_loss is negative"
+    for inference_key, test_key in (
+        ("global_auc", "auc"),
+        ("within_user_auc_pair_weighted", "within_user_auc_pair_weighted"),
+        ("within_user_auc_learner_macro", "within_user_auc_macro"),
+    ):
+        if not math.isclose(
+            float(point[inference_key]), float(test[test_key]), rel_tol=0.0, abs_tol=1e-5
+        ):
+            return False, f"test inference {inference_key} disagrees with test metric"
+
+    intervals = inference.get("confidence_intervals")
+    required_intervals = (
+        "within_user_auc_pair_weighted",
+        "within_user_auc_learner_macro",
+        "brier",
+        "log_loss",
+        "ece_equal_width",
+    )
+    if not isinstance(intervals, dict):
+        return False, "test confidence intervals are missing"
+    for key in required_intervals:
+        interval = intervals.get(key)
+        if not isinstance(interval, dict):
+            return False, f"test confidence interval {key} is missing"
+        lower, upper = interval.get("lower"), interval.get("upper")
+        valid_count = interval.get("valid_resamples")
+        if (
+            not isinstance(lower, Real) or isinstance(lower, bool)
+            or not isinstance(upper, Real) or isinstance(upper, bool)
+            or not math.isfinite(float(lower)) or not math.isfinite(float(upper))
+            or float(lower) > float(upper)
+        ):
+            return False, f"test confidence interval {key} bounds are invalid"
+        if (
+            isinstance(valid_count, bool)
+            or not isinstance(valid_count, Integral)
+            or valid_count < math.ceil(0.8 * resamples)
+            or valid_count > resamples
+        ):
+            return False, f"test confidence interval {key} has too few valid resamples"
+        if float(lower) < 0.0 or (
+            key != "log_loss" and float(upper) > 1.0
+        ):
+            return False, f"test confidence interval {key} is outside its valid range"
+
+    calibration_bins = inference.get("calibration_bins")
+    if not isinstance(calibration_bins, list) or len(calibration_bins) != AKT_PROTOCOL["calibration_bins"]:
+        return False, "test calibration bin diagnostics are missing"
+    calibration_count = 0
+    for expected_bin, calibration_bin in enumerate(calibration_bins):
+        if not isinstance(calibration_bin, dict) or calibration_bin.get("bin") != expected_bin:
+            return False, "test calibration bins are not ordered or identified"
+        count = calibration_bin.get("n")
+        if isinstance(count, bool) or not isinstance(count, Integral) or count < 0:
+            return False, "test calibration bin count is invalid"
+        calibration_count += count
+        for key in ("mean_probability", "observed_rate"):
+            value = calibration_bin.get(key)
+            if count == 0:
+                if value is not None:
+                    return False, "empty calibration bins must have null rates"
+            elif not _probability(value):
+                return False, f"test calibration bin {key} is invalid"
+    if calibration_count != test["n_predictions"]:
+        return False, "test calibration bin counts do not match evaluated predictions"
+
     reproducibility = payload.get("reproducibility")
     if not isinstance(reproducibility, dict) or reproducibility.get("schema_version") != 1:
         return False, "reproducibility metadata is missing or unsupported"
@@ -157,6 +283,14 @@ def validate_akt_artifact(payload: Any) -> tuple[bool, str]:
         return False, "reproducibility.experiment_config is missing"
     if reproducibility["experiment_config"].get("seed") != payload.get("seed"):
         return False, "experiment seed does not match result seed"
+    if reproducibility["experiment_config"].get("bootstrap_resamples") != resamples:
+        return False, "bootstrap resamples do not match experiment configuration"
+
+    randomness = reproducibility.get("randomness")
+    if not isinstance(randomness, dict):
+        return False, "reproducibility.randomness is missing"
+    if randomness.get("bootstrap_seed") != bootstrap_seed:
+        return False, "bootstrap seed does not match reproducibility metadata"
 
     for manifest_name, required in (
         ("data_manifest", ("train", "test", "typology")),
@@ -196,7 +330,7 @@ def validate_akt_artifact(payload: Any) -> tuple[bool, str]:
     for key in (
         "numpy_seed", "torch_seed", "validation_split_seed",
         "train_sequence_cap_seed", "validation_sequence_cap_seed",
-        "test_sequence_cap_seed",
+        "test_sequence_cap_seed", "bootstrap_seed",
     ):
         value = randomness.get(key)
         if isinstance(value, bool) or not isinstance(value, Integral):

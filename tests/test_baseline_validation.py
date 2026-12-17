@@ -9,6 +9,7 @@ import pandas as pd
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from features import add_item_target_encoding, encode_with_unknown, sequence_window_slices
+from metrics import within_user_auc_metrics
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("baseline_module", ROOT / "scripts" / "03_baseline.py")
@@ -137,6 +138,32 @@ class BaselineValidationTests(unittest.TestCase):
         model = (ROOT / "src" / "akt_model.py").read_text(encoding="utf-8")
         self.assertIn("n_skills + 2, d, padding_idx=n_skills + 1", model)
         self.assertIn("skill = torch.full((B, L), n_skills + 1", model)
+
+
+    def test_within_user_auc_reports_pair_weighted_and_learner_macro(self):
+        y = [1, 1, 1, 0, 0, 0, 1, 0, 1, 1]
+        p = [0.1, 0.2, 0.3, 0.8, 0.9, 1.0, 0.9, 0.1, 0.8, 0.7]
+        users = ["heavy"] * 6 + ["light"] * 2 + ["single"] * 2
+        result = within_user_auc_metrics(y, p, users)
+        self.assertAlmostEqual(result["pair_weighted"], 0.1, places=12)
+        self.assertAlmostEqual(result["learner_macro"], 0.5, places=12)
+        self.assertEqual(result["n_learners"], 2)
+        self.assertEqual(result["n_pairs"], 10)
+
+    def test_within_user_auc_excludes_single_class_learners(self):
+        result = within_user_auc_metrics(
+            [1, 0, 1, 1], [0.9, 0.1, 0.2, 0.3], ["eligible", "eligible", "single", "single"]
+        )
+        self.assertEqual(result["n_learners"], 1)
+        self.assertEqual(result["n_pairs"], 1)
+        self.assertAlmostEqual(result["pair_weighted"], 1.0)
+        self.assertAlmostEqual(result["learner_macro"], 1.0)
+
+    def test_akt_result_metadata_names_both_within_user_weightings(self):
+        script = (ROOT / "scripts" / "20_akt_duolingo.py").read_text(encoding="utf-8")
+        self.assertIn('"within_user_auc_pair_weighted"', script)
+        self.assertIn('"within_user_auc_macro"', script)
+        self.assertIn('"within_user_auc_definition"', script)
 
 
 if __name__ == "__main__":

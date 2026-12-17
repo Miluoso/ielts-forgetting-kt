@@ -366,6 +366,7 @@ class BaselineValidationTests(unittest.TestCase):
         self.assertNotIn('akt_duolingo_final.json', ladder)
         self.assertIn('"reproducibility": {', ladder)
         self.assertIn('"test_evaluations_per_model": 1', ladder)
+        self.assertIn('"inference": test["inference"]', ladder)
 
     def test_akt_uses_separate_unknown_and_padding_skill_ids(self):
         model = (ROOT / "src" / "akt_model.py").read_text(encoding="utf-8")

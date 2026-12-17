@@ -91,13 +91,59 @@ def verify_download_manifest(
     source_checksum = source.get("source_file_checksum")
     if not isinstance(source_checksum, dict):
         raise ValueError("source checksum metadata is missing")
+    algorithm = str(source_checksum.get("algorithm", "")).replace("-", "").lower()
+    expected_source_checksum = str(source_checksum.get("value", "")).lower()
+    if algorithm not in {"md5", "sha256"} or not expected_source_checksum:
+        raise ValueError("source checksum metadata is unsupported or empty")
     if (
-        str(source_checksum.get("algorithm", "")).lower()
-        != str(download.get("source_checksum_algorithm", "")).lower()
-        or str(source_checksum.get("value", "")).lower()
-        != str(download.get("source_checksum_actual", "")).lower()
+        algorithm
+        != str(download.get("source_checksum_algorithm", "")).replace("-", "").lower()
+        or expected_source_checksum
+        != str(download.get("source_checksum_expected", "")).lower()
     ):
-        raise ValueError("downloaded file checksum does not match the Dataverse record")
+        raise ValueError("download checksum expectation does not match the Dataverse record")
+
+    archive_name = source.get("source_file_name")
+    if (
+        not isinstance(archive_name, str)
+        or not archive_name
+        or Path(archive_name).name != archive_name
+    ):
+        raise ValueError("Dataverse source archive filename is missing or unsafe")
+    archive_path = provenance_path.parent / archive_name
+    if not archive_path.is_file():
+        raise FileNotFoundError(f"downloaded Dataverse archive is missing: {archive_path}")
+
+    source_digest = hashlib.new(algorithm)
+    archive_sha256 = hashlib.sha256()
+    archive_size = 0
+    with archive_path.open("rb") as archive:
+        for chunk in iter(lambda: archive.read(1024 * 1024), b""):
+            source_digest.update(chunk)
+            archive_sha256.update(chunk)
+            archive_size += len(chunk)
+    actual_source_checksum = source_digest.hexdigest().lower()
+    if actual_source_checksum != expected_source_checksum:
+        raise ValueError("downloaded source archive checksum does not match Dataverse")
+    if actual_source_checksum != str(download.get("source_checksum_actual", "")).lower():
+        raise ValueError("manifest source checksum does not match the downloaded archive")
+    if archive_sha256.hexdigest() != download.get("downloaded_sha256"):
+        raise ValueError("downloaded archive SHA-256 does not match its manifest")
+
+    downloaded_bytes = download.get("downloaded_bytes")
+    if (
+        isinstance(downloaded_bytes, bool)
+        or not isinstance(downloaded_bytes, Integral)
+        or downloaded_bytes != archive_size
+    ):
+        raise ValueError("downloaded archive byte count does not match its manifest")
+    declared_source_size = source.get("source_file_size_bytes")
+    if declared_source_size is not None and (
+        isinstance(declared_source_size, bool)
+        or not isinstance(declared_source_size, Integral)
+        or declared_source_size != archive_size
+    ):
+        raise ValueError("downloaded archive size does not match the Dataverse record")
 
     raw_manifest = file_manifest(raw_path, root)
     if preprocessing_input.get("file_name") != raw_path.name:

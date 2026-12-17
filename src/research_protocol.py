@@ -302,6 +302,8 @@ def validate_akt_artifact(payload: Any) -> tuple[bool, str]:
         return False, "bootstrap seed does not match reproducibility metadata"
     if bootstrap_seed != payload["seed"] + 4:
         return False, "bootstrap seed does not follow the declared experiment seed policy"
+    if bootstrap_seed != payload["seed"] + 4:
+        return False, "bootstrap seed does not follow the declared experiment seed policy"
 
     for manifest_name, required in (
         ("data_manifest", ("train", "test", "typology")),

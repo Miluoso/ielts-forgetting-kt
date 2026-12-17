@@ -10,7 +10,7 @@
     1  逻辑回归      间隔 + 上次结果
     2  题目身份 + 近期性   不用序列模型能到多少（静态特征上限）
     3  时间窗       24h / 7d / 30d 内的复习次数与成功率
-    4  AKT          单调注意力序列模型
+    4  AKT-inspired 单头因果注意力变体（非 canonical AKT）
 
 评估口径：全部用清洗后的二值数据（outcome = p_recall==1），跨学习者切分。
 HLR 走的是 p_recall 连续值口径，结果在 38 号脚本，不并入这张表。
@@ -35,6 +35,7 @@ from sklearn.metrics import roc_auc_score
 from akt_model import TEST, TRAIN, load_split
 from metrics import within_user_auc_metrics
 from features import add_item_target_encoding
+from research_protocol import validate_akt_artifact
 
 OUT = ROOT / "results" / "model_ladder.json"
 SEED = 42
@@ -123,7 +124,7 @@ def main() -> None:
 
     tr = add_window(tr)
     te = add_window(te)
-    tr, te = add_item_target_encoding(tr, te)
+    tr, te = add_item_target_encoding(tr, te, seed=SEED)
 
     results = {}
 
@@ -175,31 +176,44 @@ def main() -> None:
     print(f"    时间窗带来的增量：AUC {results['L3_time_window']['auc'] - results['L2_item_id']['auc']:+.4f}"
           f"  学习者内 {results['L3_time_window']['within_user_auc'] - results['L2_item_id']['within_user_auc']:+.4f}")
 
-    # ---- 层 4：AKT（已有结果）
+    # ---- 层 4：仅接纳明确标注为新协议产出的 AKT-inspired artifact
     akt_path = ROOT / "results" / "akt_duolingo_final.json"
     if akt_path.exists():
         akt = json.loads(akt_path.read_text(encoding="utf-8"))
-        test = akt.get("test", {})
+        valid_artifact, reason = validate_akt_artifact(akt)
+        if not valid_artifact:
+            results["L4_akt"] = {
+                "status": "not_comparable",
+                "note": f"旧结果未纳入模型阶梯：{reason}",
+            }
+            print(f"    跳过 L4：{reason}")
+        else:
+            test = akt["test"]
+            results["L4_akt"] = {
+                "status": "evaluated",
+                "auc": test["auc"],
+                "within_user_auc": test["within_user_auc_pair_weighted"],
+                "within_user_auc_pair_weighted": test["within_user_auc_pair_weighted"],
+                "within_user_auc_macro": test["within_user_auc_macro"],
+                "n_users_eval": test["n_users_eval"],
+                "n_pairs": test["n_pairs"],
+                "note": "AKT-inspired 变体；协议元数据已验证，checkpoint 仅由 learner-disjoint validation 选择",
+            }
+            print(f"    AKT-inspired held-out test AUC {test['auc']}  "
+                  f"pair-weighted within-user={test['within_user_auc_pair_weighted']}  "
+                  f"learner-macro={test['within_user_auc_macro']}")
+            print(f"    相对层 3 的增量：AUC {test['auc'] - results['L3_time_window']['auc']:+.4f}")
+    else:
         results["L4_akt"] = {
-            "auc": test.get("auc"),
-            "within_user_auc": test.get("within_user_auc_pair_weighted",
-                                         test.get("within_user_auc")),
-            "within_user_auc_pair_weighted": test.get("within_user_auc_pair_weighted",
-                                                        test.get("within_user_auc")),
-            "within_user_auc_macro": test.get("within_user_auc_macro"),
-            "note": "AKT-inspired 变体在隔离测试学习者上的最终评估；checkpoint 仅由验证集选择",
+            "status": "not_evaluated",
+            "note": "未找到新协议 AKT-inspired 结果；请先运行 scripts/20_akt_duolingo.py",
         }
-        if test.get("auc") is not None:
-            print(f"    AKT-inspired held-out test AUC {test.get('auc')}  "
-                  f"pair-weighted within-user={results['L4_akt']['within_user_auc_pair_weighted']}  "
-                  f"learner-macro={results['L4_akt']['within_user_auc_macro']}")
-            print(f"    相对层 3 的增量：AUC {test.get('auc', 0) - results['L3_time_window']['auc']:+.4f}")
 
     out = {
         "positive_rate": round(base_rate, 4),
         "ladder": results,
-        "note": ("层 0–3 用 HistGradientBoosting / 逻辑回归，层 4 用 AKT。"
-                 "item_rate 只使用训练集条目统计并向全局均值收缩；不使用按学习者全量结果计算的 user_rate，避免未来信息泄漏及训练/测试特征语义错配。"
+        "note": ("层 0–3 用 HistGradientBoosting / 逻辑回归，层 4 仅在严格验证 protocol metadata 后接纳 AKT-inspired variant。"
+                 "训练集 item_rate 使用按 user_id 分组的 cross-fitting；每个训练学习者的标签不参与自身 item_rate，测试 item_rate 只由完整训练集拟合。旧 AKT JSON 不符合新协议时会被显式跳过。"
                  "时间窗特征由相邻间隔反推（近似滚动窗口），见脚本注释。"),
     }
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")

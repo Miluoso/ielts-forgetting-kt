@@ -157,6 +157,47 @@ def add_item_target_encoding(
         frame["item_rate"] = frame["item_id"].map(smoothed).fillna(global_rate)
     return train, test
 
+
+def encode_with_unknown(values: pd.Series, mapping: dict) -> np.ndarray:
+    """Map known values to learned IDs and reserve len(mapping) as UNK."""
+    return values.map(mapping).fillna(len(mapping)).astype(np.int64).to_numpy()
+
+
+def sequence_window_slices(
+    length: int,
+    max_len: int,
+    stride: int,
+    min_len: int,
+) -> list[tuple[int, int, int]]:
+    """Return (start, end, target_start) windows with each target counted once.
+
+    Overlap remains available as left-context, but repeated targets from
+    overlapping windows are masked out. The first element of every window is
+    context-only because the model predicts the next interaction.
+    """
+    if length < 0:
+        raise ValueError("length must be non-negative")
+    if max_len < 2:
+        raise ValueError("max_len must be at least 2")
+    if not 1 <= stride <= max_len:
+        raise ValueError("stride must be between 1 and max_len")
+    if not 2 <= min_len <= max_len:
+        raise ValueError("min_len must be between 2 and max_len")
+    if length < min_len:
+        return []
+
+    windows: list[tuple[int, int, int]] = []
+    for start in range(0, max(1, length - 1), stride):
+        end = min(start + max_len, length)
+        if end - start < min_len:
+            break
+        target_start = 1 if not windows else max(1, windows[-1][1] - start)
+        if target_start < end - start:
+            windows.append((start, end, target_start))
+        if end >= length:
+            break
+    return windows
+
 def group_split_by_user(df: pd.DataFrame, test_size: float = 0.2, seed: int = 42) -> tuple:
     """按 user_id 切分训练/测试集。
 

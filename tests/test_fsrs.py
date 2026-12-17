@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 import unittest
 
-from server.fsrs import R, S_MAX, W, interval, same_day_s, step
+from server.fsrs import R, S_MAX, S_MIN, W, forget_s, interval, same_day_s, step
 
 
 class FSRSTests(unittest.TestCase):
@@ -50,6 +50,27 @@ class FSRSTests(unittest.TestCase):
         updated = same_day_s(S_MAX, 4)
         self.assertLessEqual(updated, S_MAX)
         self.assertGreater(updated, 0)
+
+
+    def test_post_lapse_stability_uses_fsrs5_short_term_cap(self):
+        state = step(None, 3)
+        elapsed = 5.0
+        retrievability = R(elapsed, state["s"])
+        raw = (
+            W[11] * state["d"] ** (-W[12])
+            * ((state["s"] + 1) ** W[13] - 1)
+            * math.exp(W[14] * (1 - retrievability))
+        )
+        short_term_cap = state["s"] * math.exp(-W[17] * W[18])
+        expected = min(S_MAX, max(S_MIN, min(short_term_cap, raw)))
+        self.assertAlmostEqual(
+            forget_s(state["d"], state["s"], retrievability),
+            expected,
+            places=12,
+        )
+        updated = step(state, 1, t=elapsed)
+        self.assertAlmostEqual(updated["s"], expected, places=12)
+        self.assertLessEqual(updated["s"], short_term_cap)
 
     def test_review_r_is_retrievability_before_the_update(self):
         state = step(None, 3)

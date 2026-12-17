@@ -173,29 +173,39 @@ def sequence_window_slices(
 
     Overlap remains available as left-context, but repeated targets from
     overlapping windows are masked out. The first element of every window is
-    context-only because the model predicts the next interaction.
+    context-only because the model predicts the next interaction. The last
+    window is shifted left when necessary so a short tail is not silently lost.
     """
     if length < 0:
         raise ValueError("length must be non-negative")
     if max_len < 2:
         raise ValueError("max_len must be at least 2")
-    if not 1 <= stride <= max_len:
-        raise ValueError("stride must be between 1 and max_len")
+    if not 1 <= stride < max_len:
+        raise ValueError("stride must be between 1 and max_len-1")
     if not 2 <= min_len <= max_len:
         raise ValueError("min_len must be between 2 and max_len")
     if length < min_len:
         return []
 
     windows: list[tuple[int, int, int]] = []
-    for start in range(0, max(1, length - 1), stride):
+    start = 0
+    while start < length - 1:
         end = min(start + max_len, length)
         if end - start < min_len:
             break
+
         target_start = 1 if not windows else max(1, windows[-1][1] - start)
         if target_start < end - start:
             windows.append((start, end, target_start))
         if end >= length:
             break
+
+        next_start = start + stride
+        if length - next_start < min_len:
+            next_start = length - max_len
+        if next_start <= start:
+            break
+        start = next_start
     return windows
 
 def group_split_by_user(df: pd.DataFrame, test_size: float = 0.2, seed: int = 42) -> tuple:

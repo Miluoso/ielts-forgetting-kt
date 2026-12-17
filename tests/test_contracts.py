@@ -68,6 +68,15 @@ class ContractTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             Event(item_id=0, event_type="grade", source_agent="frontend", payload={"g": 4})
 
+
+    def test_frontend_category_seed_must_be_finite_and_bounded(self):
+        for seed in (float("nan"), float("inf"), True, -5.01, 5.01, "0.5"):
+            with self.subTest(seed=seed), self.assertRaises(ValidationError):
+                Event(
+                    item_id=0, event_type="grade", source_agent="frontend",
+                    payload={"g": 2, "cat_seed": seed},
+                )
+
     def test_cost_event_accepts_bounded_numeric_values(self):
         event = Event(item_id=0, event_type="cost", source_agent="meter",
                       payload={"tokens": 1200, "usd": 0.015})

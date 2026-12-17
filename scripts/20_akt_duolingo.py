@@ -37,7 +37,7 @@ import torch.nn as nn
 from sklearn.metrics import average_precision_score, brier_score_loss, log_loss, roc_auc_score
 
 from features import group_split_by_user
-from metrics import within_user_auc_metrics
+from metrics import learner_cluster_bootstrap_metrics, within_user_auc_metrics
 from research_protocol import file_manifest, git_revision, stable_id_manifest
 
 from akt_model import (
@@ -73,6 +73,7 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--validation-size", type=float, default=0.10)
     ap.add_argument("--max-eval-seqs", type=int, default=12000)
+    ap.add_argument("--bootstrap-resamples", type=int, default=1000)
     ap.add_argument("--no-gap", action="store_true", help="对照组：不注入间隔")
     ap.add_argument("--use-hist", action="store_true", help="注入该学习者在该技能上的历史正确率")
     ap.add_argument("--skill-mode", type=str, default="item", choices=["item", "category"])
@@ -87,6 +88,8 @@ def main() -> None:
         raise ValueError("--validation-size must be between 0.01 and 0.30")
     if args.max_train_seqs < 1 or args.max_eval_seqs < 1:
         raise ValueError("sequence limits must be positive")
+    if args.bootstrap_resamples < 100:
+        raise ValueError("--bootstrap-resamples must be at least 100")
 
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
@@ -303,6 +306,15 @@ def main() -> None:
     )
     test_metrics = evaluate_predictions(y, p, users)
     test_metrics["eligible_users_manifest"] = eligible_user_manifest(y, users)
+    test_metrics["inference"] = learner_cluster_bootstrap_metrics(
+        y,
+        p,
+        users,
+        n_resamples=args.bootstrap_resamples,
+        seed=args.seed + 4,
+        confidence_level=0.95,
+        ece_bins=10,
+    )
     inv = {v: k for k, v in smap.items()}
     by_skill = []
     for sid in np.unique(skills):
@@ -315,7 +327,7 @@ def main() -> None:
 
     out = {
         "protocol": {
-            "schema_version": 2,
+            "schema_version": 3,
             "split_unit": "user_id",
             "checkpoint_selection": "validation_global_auc",
             "test_evaluations": 1,
@@ -323,6 +335,9 @@ def main() -> None:
             "target_unit": "learner_lexeme_session",
             "target_definition": "outcome=1 iff p_recall >= 0.999",
             "sequence_target_policy": "each_interaction_once",
+            "uncertainty_method": "percentile_cluster_bootstrap",
+            "uncertainty_unit": "user_id",
+            "calibration_bins": 10,
         },
         "setup": "AKT-inspired single-head log-distance-biased causal attention variant; user-disjoint train/validation/test",
         "seed": args.seed,
@@ -366,6 +381,7 @@ def main() -> None:
                 "train_sequence_cap_seed": args.seed,
                 "validation_sequence_cap_seed": args.seed + 2,
                 "test_sequence_cap_seed": args.seed + 3,
+                "bootstrap_seed": args.seed + 4,
                 "torch_deterministic_algorithms": torch.are_deterministic_algorithms_enabled(),
             },
             "data_manifest": {

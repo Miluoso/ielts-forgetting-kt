@@ -6,12 +6,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from features import add_item_target_encoding, encode_with_unknown, sequence_window_slices
-from metrics import within_user_auc_metrics
+from metrics import learner_cluster_bootstrap_metrics, within_user_auc_metrics
 from loaders import duolingo_session_labels
 from research_protocol import (
     AKT_PROTOCOL, file_manifest, stable_id_manifest, validate_akt_artifact,
@@ -191,6 +192,26 @@ class BaselineValidationTests(unittest.TestCase):
 
     def test_audited_akt_artifact_passes_protocol_gate(self):
         file_entry = {"path": "fixture.bin", "size_bytes": 123, "sha256": "a" * 64}
+        y = np.asarray([0, 0, 1, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0])
+        p = np.asarray([0.1, 0.2, 0.8, 0.9, 0.8, 0.2, 0.7, 0.3,
+                        0.05, 0.4, 0.6, 0.95, 0.1, 0.2, 0.3])
+        users = np.asarray(["a"] * 4 + ["b"] * 4 + ["c"] * 4 + ["d"] * 3)
+        inference = learner_cluster_bootstrap_metrics(
+            y, p, users, n_resamples=100, seed=46
+        )
+        point = inference["point_estimate"]
+        test_metrics = {
+            "auc": point["global_auc"],
+            "within_user_auc_pair_weighted": point["within_user_auc_pair_weighted"],
+            "within_user_auc_macro": point["within_user_auc_learner_macro"],
+            "n_users_eval": inference["n_users_with_both_classes"],
+            "eligible_users_manifest": {
+                "count": inference["n_users_with_both_classes"], "sha256": "9" * 64,
+            },
+            "n_pairs": inference["n_pairs"],
+            "n_predictions": len(y),
+            "inference": inference,
+        }
         artifact = {
             "protocol": dict(AKT_PROTOCOL),
             "setup": "AKT-inspired single-head variant; user-disjoint train/validation/test",
@@ -205,15 +226,7 @@ class BaselineValidationTests(unittest.TestCase):
                 "auc": 0.71, "epoch": 3, "n_users_eval": 8,
                 "eligible_users_manifest": {"count": 8, "sha256": "f" * 64},
             },
-            "test": {
-                "auc": 0.70,
-                "within_user_auc_pair_weighted": 0.61,
-                "within_user_auc_macro": 0.59,
-                "n_users_eval": 8,
-                "eligible_users_manifest": {"count": 8, "sha256": "9" * 64},
-                "n_pairs": 500,
-                "n_predictions": 1000,
-            },
+            "test": test_metrics,
             "reproducibility": {
                 "schema_version": 1,
                 "git_revision": None,
@@ -267,12 +280,12 @@ class BaselineValidationTests(unittest.TestCase):
         valid, reason = validate_akt_artifact(artifact)
         self.assertTrue(valid, reason)
 
-        artifact["test"]["eligible_users_manifest"]["count"] = 7
+        artifact["test"]["eligible_users_manifest"]["count"] = 2
         valid, reason = validate_akt_artifact(artifact)
         self.assertFalse(valid)
         self.assertIn("eligible-learner manifest", reason)
 
-        artifact["test"]["eligible_users_manifest"]["count"] = 8
+        artifact["test"]["eligible_users_manifest"]["count"] = 3
         artifact["reproducibility"]["evaluation_sampling"]["test"]["available_sequences"] = 4
         artifact["reproducibility"]["evaluation_sampling"]["test"]["evaluated_sequences"] = 4
         valid, reason = validate_akt_artifact(artifact)

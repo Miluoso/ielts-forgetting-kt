@@ -50,22 +50,27 @@ def within_user_auc_metrics(y, p, users) -> dict:
     """
     import pandas as pd
 
-    y = np.asarray(y).astype(np.int8)
+    y_raw = np.asarray(y)
     p = np.asarray(p, dtype=np.float64)
     users = np.asarray(users)
-    if not (len(y) == len(p) == len(users)):
+    if y_raw.ndim != 1 or p.ndim != 1 or users.ndim != 1:
+        raise ValueError("y, p, and users must be one-dimensional")
+    if not (len(y_raw) == len(p) == len(users)):
         raise ValueError("y, p, and users must have equal lengths")
-    if len(y) == 0:
+    if len(y_raw) == 0:
         return {
             "pair_weighted": float("nan"),
             "learner_macro": float("nan"),
             "n_learners": 0,
             "n_pairs": 0,
         }
-    if not np.isin(y, [0, 1]).all():
+    if not np.isin(y_raw, [0, 1]).all():
         raise ValueError("y must contain only binary labels")
     if not np.isfinite(p).all():
         raise ValueError("p must contain finite predictions")
+    if pd.isna(users).any():
+        raise ValueError("users must contain non-missing learner IDs")
+    y = y_raw.astype(np.int8)
 
     frame = pd.DataFrame({"y": y, "p": p, "u": users})
     frame["_rank"] = frame.groupby("u", sort=False)["p"].rank(method="average")

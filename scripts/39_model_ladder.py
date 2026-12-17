@@ -107,6 +107,7 @@ def evaluate(y: np.ndarray, p: np.ndarray, uid: np.ndarray) -> dict:
     within = within_user_auc_metrics(y, p, uid)
     return {
         "auc": round(float(roc_auc_score(y, p)), 4),
+        "within_user_auc": round(within["pair_weighted"], 4),
         "within_user_auc_pair_weighted": round(within["pair_weighted"], 4),
         "within_user_auc_macro": round(within["learner_macro"], 4),
         "within_user_n_learners": within["n_learners"],
@@ -129,10 +130,16 @@ def main() -> None:
     # ---- 层 0：平凡基线
     print("[2/5] 层 0 平凡基线 ...")
     base_rate = float(tr["outcome"].mean())
-    results["L0_always_forget"] = {"auc": 0.5, "within_user_auc": 0.5,
-                                   "note": "永远预测会忘（p=0）"}
-    results["L0_always_remember"] = {"auc": 0.5, "within_user_auc": 0.5,
-                                     "note": f"永远预测不会忘（p=1），训练集正例率 {base_rate:.4f}"}
+    results["L0_always_forget"] = {
+        "auc": 0.5, "within_user_auc": 0.5,
+        "within_user_auc_pair_weighted": 0.5, "within_user_auc_macro": 0.5,
+        "note": "永远预测会忘（p=0）"
+    }
+    results["L0_always_remember"] = {
+        "auc": 0.5, "within_user_auc": 0.5,
+        "within_user_auc_pair_weighted": 0.5, "within_user_auc_macro": 0.5,
+        "note": f"永远预测不会忘（p=1），训练集正例率 {base_rate:.4f}"
+    }
     print(f"    训练集正例率 {base_rate:.4f}（多数类占比决定了朴素准确率的上限意义）")
 
     # ---- 层 1：逻辑回归

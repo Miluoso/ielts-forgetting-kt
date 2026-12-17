@@ -44,6 +44,7 @@ from metrics import (
 from features import add_item_target_encoding
 from research_protocol import (
     file_manifest, git_revision, stable_id_manifest, validate_akt_artifact,
+    verify_download_manifest, verify_preprocessed_source,
 )
 
 OUT = ROOT / "results" / "model_ladder.json"
@@ -145,6 +146,15 @@ def evaluate(y: np.ndarray, p: np.ndarray, uid: np.ndarray) -> dict:
 
 
 def main() -> None:
+    raw_csv_path = ROOT / "data" / "raw" / "learning_traces.13m.csv"
+    download_manifest_path = ROOT / "data" / "raw" / "duolingo_download_manifest.json"
+    verified_source = verify_download_manifest(
+        raw_csv_path, download_manifest_path, ROOT
+    )
+    source_provenance = verify_preprocessed_source(
+        ROOT / "data" / "processed" / "summary_duolingo.json",
+        verified_source,
+    )
     print("[1/5] 载入 ...")
     tr = build_base(load_split(TRAIN))
     te = build_base(load_split(TEST))
@@ -329,12 +339,20 @@ def main() -> None:
                 "hyperparameters_prespecified": True,
             },
             "data_manifest": {
+                "raw": file_manifest(raw_csv_path, ROOT),
+                "download_manifest": file_manifest(download_manifest_path, ROOT),
+                "processed_summary": file_manifest(
+                    ROOT / "data" / "processed" / "summary_duolingo.json", ROOT
+                ),
                 "train": file_manifest(TRAIN, ROOT),
                 "test": file_manifest(TEST, ROOT),
                 "typology": file_manifest(ROOT / "results" / "error_typology.csv", ROOT),
             },
+            "source_provenance": source_provenance,
             "code_manifest": {
                 "training_script": file_manifest(ROOT / "scripts" / "39_model_ladder.py", ROOT),
+                "download_script": file_manifest(ROOT / "scripts" / "00_download.py", ROOT),
+                "preprocess_script": file_manifest(ROOT / "scripts" / "01_preprocess.py", ROOT),
                 "model_module": file_manifest(ROOT / "src" / "akt_model.py", ROOT),
                 "features_module": file_manifest(ROOT / "src" / "features.py", ROOT),
                 "metrics_module": file_manifest(ROOT / "src" / "metrics.py", ROOT),

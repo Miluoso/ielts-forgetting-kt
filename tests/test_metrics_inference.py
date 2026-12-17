@@ -249,12 +249,15 @@ class LearnerClusterBootstrapTests(unittest.TestCase):
             self.assertAlmostEqual(interval["upper"], other["upper"], places=12)
 
     def test_identical_predictions_have_zero_paired_difference_and_interval(self):
-        row_ids = np.arange(len(self.y))
+        y = np.tile(np.asarray([0, 1, 0, 1], dtype=np.int8), 4)
+        predictions = np.tile(np.asarray([0.1, 0.9, 0.2, 0.8]), 4)
+        users = np.repeat(["a", "b", "c", "d"], 4)
+        row_ids = np.arange(len(y))
         result = paired_learner_cluster_bootstrap_differences(
-            self.y,
-            self.p,
-            self.p.copy(),
-            self.users,
+            y,
+            predictions,
+            predictions.copy(),
+            users,
             reference_row_ids=row_ids,
             candidate_row_ids=row_ids.copy(),
             n_resamples=160,

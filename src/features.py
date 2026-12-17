@@ -127,6 +127,36 @@ def add_sequence_features(df: pd.DataFrame, windows=WINDOWS) -> pd.DataFrame:
     return df
 
 
+
+def add_item_target_encoding(
+    train: pd.DataFrame,
+    test: pd.DataFrame,
+    prior_strength: float = 20.0,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Add item difficulty priors learned only from the training partition.
+
+    This is appropriate for a learner-disjoint evaluation: item identity may
+    transfer across learners, while a full per-user outcome mean is not a
+    deployable feature for an unseen learner.
+    """
+    required = {"item_id", "outcome"}
+    if not required.issubset(train.columns) or not required.issubset(test.columns):
+        raise ValueError("train and test must contain item_id and outcome")
+    if train.empty:
+        raise ValueError("training partition must not be empty")
+    if not np.isfinite(prior_strength) or prior_strength < 0:
+        raise ValueError("prior_strength must be finite and non-negative")
+
+    global_rate = float(train["outcome"].mean())
+    stats = train.groupby("item_id", sort=False)["outcome"].agg(["mean", "size"])
+    smoothed = (
+        stats["mean"] * stats["size"] + global_rate * prior_strength
+    ) / (stats["size"] + prior_strength)
+
+    for frame in (train, test):
+        frame["item_rate"] = frame["item_id"].map(smoothed).fillna(global_rate)
+    return train, test
+
 def group_split_by_user(df: pd.DataFrame, test_size: float = 0.2, seed: int = 42) -> tuple:
     """按 user_id 切分训练/测试集。
 

@@ -134,7 +134,9 @@ def verify_preprocessed_source(
         raise ValueError("processed data has no verified canonical source provenance")
     comparisons = (
         ("persistent_id", verified_source.get("persistent_id")),
+        ("version_number", verified_source.get("version_number")),
         ("raw_file_sha256", (verified_source.get("raw_file") or {}).get("sha256")),
+        ("raw_file_size_bytes", (verified_source.get("raw_file") or {}).get("size_bytes")),
         ("download_manifest_sha256", (verified_source.get("download_manifest") or {}).get("sha256")),
     )
     for key, expected in comparisons:

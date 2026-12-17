@@ -33,6 +33,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 
 from akt_model import TEST, TRAIN, load_split, within_user_auc
+from features import add_item_target_encoding
 
 OUT = ROOT / "results" / "model_ladder.json"
 SEED = 42
@@ -88,26 +89,12 @@ def add_window(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def add_target_encoding(tr: pd.DataFrame, te: pd.DataFrame) -> tuple:
-    """题目身份：用训练集的条目平均正确率编码。必须只用训练集，否则泄漏。"""
-    gm = tr["outcome"].mean()
-    rate = tr.groupby("item_id")["outcome"].mean()
-    cnt = tr.groupby("item_id")["outcome"].size()
-    # 条目样本太少时向全局均值收缩
-    smoothed = (rate * cnt + gm * 20) / (cnt + 20)
-    urate = tr.groupby("user_id")["outcome"].mean()
-    for d in (tr, te):
-        d["item_rate"] = d["item_id"].map(smoothed).fillna(gm)
-        d["user_rate"] = d["user_id"].map(urate).fillna(gm)
-    return tr, te
-
-
 def prep(tr: pd.DataFrame, te: pd.DataFrame, use_window: bool, use_id: bool):
     cols = ["log_gap", "hist_n", "hist_rate"]
     if use_window:
         cols += ["reps_1d", "reps_7d", "reps_30d"]
     if use_id:
-        cols += ["item_rate", "user_rate"]
+        cols += ["item_rate"]
     cols = [c for c in cols if c in tr.columns]
     tr = tr.dropna(subset=["hist_rate"])
     te = te.dropna(subset=["hist_rate"])
@@ -130,7 +117,7 @@ def main() -> None:
 
     tr = add_window(tr)
     te = add_window(te)
-    tr, te = add_target_encoding(tr, te)
+    tr, te = add_item_target_encoding(tr, te)
 
     results = {}
 
@@ -193,7 +180,7 @@ def main() -> None:
         "positive_rate": round(base_rate, 4),
         "ladder": results,
         "note": ("层 0–3 用 HistGradientBoosting / 逻辑回归，层 4 用 AKT。"
-                 "层 2 的 item_rate 用训练集条目均值并向全局均值收缩，避免泄漏。"
+                 "item_rate 只使用训练集条目统计并向全局均值收缩；不使用按学习者全量结果计算的 user_rate，避免未来信息泄漏及训练/测试特征语义错配。"
                  "时间窗特征由相邻间隔反推（近似滚动窗口），见脚本注释。"),
     }
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")

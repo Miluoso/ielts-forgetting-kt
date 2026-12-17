@@ -117,6 +117,8 @@ Duolingo `learning_traces.13m`（Settles & Meeder, 2016, ACL；MIT 开源）。�
 
 **标签口径边界**：Duolingo 的 outcome 是 learner-lexeme session 是否达到完全正确；它不是单次延迟回忆，也不能直接证明 IELTS 错句的长期记忆收益。开启 `--keep-partial` 时，部分正确 session 会以 outcome=0 保留，改变了目标定义，见 `docs/02_数据与特征.md` §2.1。
 
+**时间验证边界**：新预处理 schema 额外保留 `event_ts`（统一单位后的 UTC Unix 秒），而 `t_days` 仍只是每位学习者内部的相对天数。时间外推评估必须在原始数据重新预处理后按 `event_ts` 设定全局 cutoff；当前仍未运行 calendar-time holdout。
+
 **学习者内 AUC 口径**：旧 `within_user_auc` 是 pair-weighted 版本，即每位学习者按其正负样本对数加权；它不等于给每位学习者相同权重的 macro AUC。新实验会并列报告 `within_user_auc_pair_weighted` 与 `within_user_auc_macro`，并注明符合条件的学习者数及样本对数。两种口径不可互换。
 
 **新协议的推断与校准输出（实现已接入，尚无新训练数值）**：AKT 与基线模型结果会按 `user_id` 学习者簇进行 percentile bootstrap，报告学习者内两种 AUC、Brier、log-loss、10 等宽箱 ECE 的 95% 区间及 reliability bins。对严格对齐的 L1/L2/L3 共同测试事件，另输出 L2−L1、L3−L2、L3−L1 的 paired learner-cluster 差值区间；必须匹配唯一 row IDs、标签和用户顺序。全局 AUC 差值仍只给点估计，不提供区间；AKT L4 因序列抽样及逐事件 row ID 尚未对齐，不参加这些 paired contrasts。若 AKT 测试序列触发上限抽样，其单模型区间只描述实际纳入的评估样本。当前原始数据未提供，尚无任何新区间或校准结果可供引用；所有 paired contrasts 也未做多重比较校正，不能作为确认性模型优越性结论。

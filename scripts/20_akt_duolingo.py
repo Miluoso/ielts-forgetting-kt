@@ -1,4 +1,4 @@
-"""AKT on Duolingo 学习者级序列 —— 真正的知识追踪设定。
+"""AKT-inspired 单头注意力变体 on Duolingo learner-disjoint sequences。
 
 模型与数据构造在 src/akt_model.py，本脚本只负责训练流程与消融开关。
 
@@ -60,7 +60,7 @@ def main() -> None:
     ap.add_argument("--use-hist", action="store_true", help="注入该学习者在该技能上的历史正确率")
     ap.add_argument("--skill-mode", type=str, default="item", choices=["item", "category"])
     ap.add_argument("--decay", type=float, default=0.0,
-                    help="单调衰减系数。0=普通因果注意力；>0 才是 AKT 论文的单调注意力")
+                    help="加性对数距离偏置强度。0=普通因果注意力；>0=recency-biased attention（非原论文 AKT 实现）")
     ap.add_argument("--use-cat", action="store_true",
                     help="在技能嵌入上叠加语法类型嵌入（检验「冠词错与句式错的遗忘曲线是否不同」）")
     ap.add_argument("--tag", type=str, default="item_hist")
@@ -243,7 +243,7 @@ def main() -> None:
     by_skill.sort(key=lambda r: -r["auc"])
 
     out = {
-        "setup": "AKT on Duolingo learner sequences; user-disjoint train/validation/test",
+        "setup": "AKT-inspired single-head log-distance-biased causal attention variant; user-disjoint train/validation/test",
         "seed": args.seed,
         "validation_size": args.validation_size,
         "train_users": len(train_users),
@@ -278,7 +278,7 @@ def main() -> None:
         "note": (
             "Checkpoint selected on learner-disjoint validation users. The held-out test "
             "partition is evaluated once after checkpoint restoration. Overlapping sequence "
-            "windows contribute each target event exactly once."
+            "windows contribute each target event exactly once. This is an AKT-inspired variant, not a canonical AKT reproduction."
         ),
     }
     tag_out = ROOT / "results" / f"akt_duolingo_{args.tag}.json"

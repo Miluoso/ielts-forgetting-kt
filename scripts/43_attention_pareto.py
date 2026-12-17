@@ -49,8 +49,8 @@ def main() -> None:
     freq = tr["item_id"].value_counts()
     tr = attach_skill(tr, freq, smap, "item")
     te = attach_skill(te, freq, smap, "item")
-    tr = attach_hist_rate(tr)
-    te = attach_hist_rate(te)
+    tr = attach_hist_rate(tr, unknown_skill_id=n_skills)
+    te = attach_hist_rate(te, unknown_skill_id=n_skills)
     n_gap, n_hist = len(GAP_EDGES), 6
     device = torch.device("cpu")
 

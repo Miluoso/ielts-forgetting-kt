@@ -379,6 +379,21 @@ class BaselineValidationTests(unittest.TestCase):
         self.assertIn('"test_evaluations_per_model": 1', ladder)
         self.assertIn('"inference": test["inference"]', ladder)
 
+    def test_model_ladder_pairs_only_identical_l1_l2_l3_test_rows(self):
+        ladder = (ROOT / "scripts" / "39_model_ladder.py").read_text(encoding="utf-8")
+        self.assertIn("paired_learner_cluster_bootstrap_differences", ladder)
+        for contrast in ("L2_vs_L1", "L3_vs_L2", "L3_vs_L1"):
+            self.assertIn(f'"{contrast}": paired_learner_cluster_bootstrap_differences', ladder)
+        for guard in (
+            "np.array_equal(test_rows1, test_rows2)",
+            "np.array_equal(test_rows2, test_rows3)",
+            "np.array_equal(yte, yte2)",
+            "np.array_equal(test_users1, test_users2)",
+        ):
+            self.assertIn(guard, ladder)
+        self.assertIn('"comparisons": comparison_diagnostics', ladder)
+        self.assertNotIn('"L4_vs_L3": paired_learner_cluster_bootstrap_differences', ladder)
+
     def test_akt_uses_separate_unknown_and_padding_skill_ids(self):
         model = (ROOT / "src" / "akt_model.py").read_text(encoding="utf-8")
         self.assertIn("n_skills + 2, d, padding_idx=n_skills + 1", model)

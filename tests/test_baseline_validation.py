@@ -191,7 +191,6 @@ class BaselineValidationTests(unittest.TestCase):
 
     def test_audited_akt_artifact_passes_protocol_gate(self):
         file_entry = {"path": "fixture.bin", "size_bytes": 123, "sha256": "a" * 64}
-        id_entry = {"count": 10, "sha256": "b" * 64}
         artifact = {
             "protocol": dict(AKT_PROTOCOL),
             "setup": "AKT-inspired single-head variant; user-disjoint train/validation/test",
@@ -202,12 +201,16 @@ class BaselineValidationTests(unittest.TestCase):
             "train_sequences": 3,
             "validation_sequences": 4,
             "test_sequences": 5,
-            "best_validation": {"auc": 0.71, "epoch": 3},
+            "best_validation": {
+                "auc": 0.71, "epoch": 3, "n_users_eval": 8,
+                "eligible_users_manifest": {"count": 8, "sha256": "f" * 64},
+            },
             "test": {
                 "auc": 0.70,
                 "within_user_auc_pair_weighted": 0.61,
                 "within_user_auc_macro": 0.59,
                 "n_users_eval": 8,
+                "eligible_users_manifest": {"count": 8, "sha256": "9" * 64},
                 "n_pairs": 500,
                 "n_predictions": 1000,
             },
@@ -305,7 +308,10 @@ class BaselineValidationTests(unittest.TestCase):
         for field in AKT_PROTOCOL:
             self.assertIn(f'"{field}"', script)
         self.assertIn('"reproducibility": {', script)
-        for key in ("data_manifest", "code_manifest", "split_manifest", "evaluation_sampling", "environment"):
+        for key in (
+            "data_manifest", "code_manifest", "split_manifest",
+            "evaluation_sampling", "environment", "eligible_users_manifest",
+        ):
             self.assertIn(f'"{key}"', script)
 
     def test_model_ladder_reads_akt_training_default_tag(self):

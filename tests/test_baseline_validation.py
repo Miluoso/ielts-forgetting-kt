@@ -244,9 +244,18 @@ class BaselineValidationTests(unittest.TestCase):
                     "bootstrap_seed": 46,
                 },
                 "data_manifest": {
+                    "raw": dict(file_entry),
+                    "download_manifest": dict(file_entry),
+                    "processed_summary": dict(file_entry),
                     "train": dict(file_entry),
                     "test": dict(file_entry),
                     "typology": dict(file_entry),
+                },
+                "source_provenance": {
+                    "verified": True,
+                    "persistent_id": "doi:10.7910/DVN/N8XJME",
+                    "raw_file_sha256": "a" * 64,
+                    "download_manifest_sha256": "a" * 64,
                 },
                 "code_manifest": {
                     key: dict(file_entry) for key in (

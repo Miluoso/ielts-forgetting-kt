@@ -4,6 +4,7 @@ import sys
 import unittest
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -106,6 +107,45 @@ class CalendarTimeEvaluationPreparationTests(unittest.TestCase):
         self.assertEqual(result["train"].index.tolist(), [10, 20])
         self.assertEqual(result["validation"].index.tolist(), [11, 31, 32, 21])
         self.assertEqual(result["test"].index.tolist(), [12, 33, 41])
+
+
+    def test_evaluation_mask_filters_targets_after_full_history_features(self):
+        events = pd.DataFrame(
+            {
+                "user_id": ["alice", "alice", "alice", "bob", "alice", "bob", "carol"],
+                "item_id": ["x", "x", "x", "x", "x", "x", "x"],
+                "event_ts": [100, 150, 200, 220, 300, 350, 370],
+                "outcome": [1, 0, 1, 0, 0, 1, 0],
+                "modelable": [False, True, True, True, True, True, True],
+            },
+            index=[1, 2, 3, 4, 5, 6, 7],
+        )
+        result = prepare_calendar_time_evaluation(
+            events, 200, 300, evaluation_mask=events["modelable"]
+        )
+        self.assertEqual(result["manifest"]["partitions"]["history_input"]["event_rows"], 7)
+        self.assertEqual(result["manifest"]["partitions"]["input"]["event_rows"], 6)
+        self.assertEqual(result["manifest"]["evaluation_population_rows"], 6)
+        self.assertEqual(result["manifest"]["history_input_rows"], 7)
+        self.assertEqual(result["train"].index.tolist(), [2])
+        self.assertEqual(result["validation"].index.tolist(), [3, 4])
+        self.assertEqual(result["test"].index.tolist(), [5, 6, 7])
+        self.assertEqual(result["train"].loc[2, "item_events_before"], 1)
+        self.assertEqual(result["validation"].loc[3, "item_events_before"], 2)
+
+    def test_evaluation_mask_requires_booleans_and_matching_index(self):
+        events = self.events.copy()
+        with self.assertRaisesRegex(ValueError, "boolean"):
+            prepare_calendar_time_evaluation(
+                events, 200, 350, evaluation_mask=np.ones(len(events), dtype=int)
+            )
+        with self.assertRaisesRegex(ValueError, "index must match"):
+            prepare_calendar_time_evaluation(
+                events, 200, 350,
+                evaluation_mask=pd.Series(
+                    [True] * len(events), index=range(100, 100 + len(events))
+                ),
+            )
 
     def test_invalid_or_non_increasing_cutoffs_are_rejected(self):
         for validation_cutoff, test_cutoff in (

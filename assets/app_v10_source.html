@@ -632,6 +632,58 @@ main{padding-top:82px;padding-bottom:82px}
   #libRoot .lib-grid{grid-template-columns:minmax(0,1fr)}
 }
 
+
+/* ===== 数据页第二轮：核心指标层级、口径说明与长页节奏 ===== */
+.data-insight{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  gap:20px;padding:17px 20px;margin:-4px 0 18px;
+  border:1px solid var(--hair);border-left:2px solid var(--acc);
+  border-radius:8px;background:var(--glass);
+}
+.data-insight .di-k{font:400 .68rem/1.4 var(--serif);letter-spacing:.14em;color:var(--acc2)}
+.data-insight .di-title{font-size:1.16rem;line-height:1.4;color:var(--ink);margin-top:5px}
+.data-insight .di-meta{font-size:.74rem;line-height:1.6;color:var(--ink2);margin-top:4px}
+.data-insight-score{text-align:right;min-width:112px}
+.data-insight-score strong{display:block;font:300 clamp(28px,3.4vw,38px)/1 var(--serif);font-variant-numeric:tabular-nums;color:var(--acc)}
+.data-insight-score span{display:block;font-size:.68rem;color:var(--ink2);margin-top:6px;letter-spacing:.04em}
+.kpis .kpi{min-width:0;min-height:100px;padding:15px 14px}
+.kpis .kpi-primary{background:var(--glass-b);border-left:2px solid var(--acc)}
+.kpi .kpi-hint{font-size:.7rem;line-height:1.45;color:var(--ink2);margin-top:7px}
+.kpi-primary .v{color:var(--acc)}
+.data-grid{gap:clamp(22px,3vw,34px)}
+.data-panel{min-width:0}
+.data-panel .sec-t,.data-secondary-grid .sec-t,.hm-wrap .sec-t{
+  font-size:.72rem;line-height:1.45;letter-spacing:.12em;margin-bottom:8px;
+}
+.sec-desc{font-size:.74rem;line-height:1.65;color:var(--ink2);margin:0 0 14px;max-width:62ch}
+.data-panel .curve{margin-top:26px;padding-top:18px;border-top:1px solid var(--hair)}
+.data-panel .curve .lb{text-align:left;letter-spacing:.06em}
+.data-grid .check{margin-top:20px;padding-top:18px}
+.data-secondary-grid{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);
+  gap:clamp(22px,3vw,34px);margin-top:30px;align-items:start;
+}
+.data-secondary-grid .mastery-wrap,.data-secondary-grid .ledger-wrap{
+  min-width:0;margin:0;padding-top:18px;border-top:1px solid var(--hair);
+}
+.data-secondary-grid .sec-desc{min-height:2.9em}
+.data-secondary-grid .ledger{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hm-wrap{margin-top:30px;padding-top:20px}
+.hm{max-width:780px}
+@media(max-width:800px){
+  .data-secondary-grid{grid-template-columns:minmax(0,1fr);gap:22px}
+  .data-secondary-grid .sec-desc{min-height:0}
+}
+@media(max-width:560px){
+  .data-insight{grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:14px}
+  .data-insight-score{min-width:80px}
+  .data-insight .di-title{font-size:1.02rem}
+  .data-insight .di-meta,.sec-desc{font-size:.72rem}
+  .kpis .kpi{min-height:108px;padding:13px 11px}
+  .kpi .kpi-hint{font-size:.68rem}
+  .data-secondary-grid .ledger{grid-template-columns:minmax(0,1fr)}
+}
+
 </style>
 </head>
 <body>
@@ -740,19 +792,43 @@ main{padding-top:82px;padding-bottom:82px}
   <div class="view skeleton-data" id="v2">
     <div class="layout">
       <div class="eyebrow"><!--pnid:j6jW5l5h3EuEICfbjDdctx-->RESULT</div>
-      <div class="line"><!--pnid:3kKHhiTcpoFo6wocJK8enJ-->最薄弱的是这<em><!--pnid:BRKBZ8OibKlCmc3ZerDCZh-->一类</em><!--pnid:jszjk35OYSxMbXGFq3ri35-->。</div>
+      <div class="line">先看当前风险，再看变化。</div>
+      <div class="data-insight" aria-label="当前复习优先级">
+        <div class="data-insight-copy">
+          <div class="di-k">HIGHEST CURRENT RISK</div>
+          <div class="di-title" id="dataRiskName">开始几次复习后显示</div>
+          <div class="di-meta" id="dataRiskMeta">只比较已有练习记录的类别；尚无记录时不推断薄弱项。</div>
+        </div>
+        <div class="data-insight-score">
+          <strong id="dataRiskValue">—</strong>
+          <span>estimated risk</span>
+        </div>
+      </div>
       <div class="kpis">
-        <div class="kpi"><div class="k"><!--pnid:6t0ZuMGZzamHYTa43yZZpY-->REVIEWS</div><div class="v" id="kpiReviews"><!--pnid:VjEvH0FvBERypvYlQw1REV-->0</div></div>
-        <div class="kpi"><div class="k"><!--pnid:1KmU2SaRiQvrt9DAinIdV8-->DUE TODAY</div><div class="v" id="kpiDue"><!--pnid:exO0wwAXRPyLQeCMHH9b8d-->0</div></div>
-        <div class="kpi"><div class="k"><!--pnid:meBCO7nDN5jz5MogJzZPQI-->MASTERY</div><div class="v"><em id="kpiMastery"><!--pnid:mpByEg3paUs881tlVrHzTz-->—</em></div></div>
-        <div class="kpi"><div class="k"><!--pnid:IRO7NyD9bzfoB0Urapa0XV-->STREAK</div><div class="v" id="kpiStreak"><!--pnid:jVV1ZswlRCj2Q7BicIu4Ou-->0<small style="font-size:.4em; color:var(--ink2)"><!--pnid:Kt1Raf86lUtRhvE1SS2DLB--> d</small></div></div>
+        <div class="kpi">
+          <div class="k">REVIEW EVENTS</div><div class="v" id="kpiReviews">0</div>
+          <div class="kpi-hint">累计评分记录</div>
+        </div>
+        <div class="kpi kpi-primary">
+          <div class="k">REVIEW PRIORITY</div><div class="v" id="kpiDue">0</div>
+          <div class="kpi-hint">已练习且估算风险高于 30%</div>
+        </div>
+        <div class="kpi">
+          <div class="k">MEAN RETRIEVABILITY</div><div class="v"><em id="kpiMastery">—</em></div>
+          <div class="kpi-hint">仅统计已练习条目的平均 R</div>
+        </div>
+        <div class="kpi">
+          <div class="k">CHECK-IN STREAK</div><div class="v" id="kpiStreak">0<small> d</small></div>
+          <div class="kpi-hint">连续打卡天数，不等于复习天数</div>
+        </div>
       </div>
       <div class="data-grid">
-        <div>
-          <div class="sec-t"><!--pnid:fDRU0xWMNIfmGwNy0UZxr9-->RECOVERY RISK BY TYPE</div>
+        <section class="data-panel data-risk" aria-labelledby="riskSectionTitle">
+          <div class="sec-t" id="riskSectionTitle">RECOVERY RISK BY TYPE</div>
+          <div class="sec-desc">已练习条目的当前平均复发风险（1−R）；点击类别可展开相关复习历史。</div>
           <div class="bars" id="bars"></div>
           <div class="curve">
-            <div class="lb" id="curveLb"><!--pnid:cQJE9yKM0TijxQIvHTQYT8-->mastery · last 7 days</div>
+            <div class="lb" id="curveLb">mean retrievability · last 7 days</div>
             <svg id="curveSvg" preserveAspectRatio="none" viewBox="0 0 320 110">
               <line stroke="var(--hair)" stroke-width="1" x1="0" x2="320" y1="16" y2="16"/>
               <line stroke="var(--hair)" stroke-width="1" x1="0" x2="320" y1="88" y2="88"/>
@@ -765,27 +841,33 @@ main{padding-top:82px;padding-bottom:82px}
               <polyline fill="none" id="cline" points stroke="var(--acc2)" stroke-width="2"/>
             </svg>
           </div>
-        </div>
-        <div>
-          <div class="sec-t"><!--pnid:7azgdCx2E7EmbuGx2vPP2Y-->CONSISTENCY</div>
+        </section>
+        <section class="data-panel data-consistency" aria-labelledby="consistencySectionTitle">
+          <div class="sec-t" id="consistencySectionTitle">CHECK-IN CONSISTENCY</div>
+          <div class="sec-desc">这里统计的是手动打卡；它与评分记录、实际复习次数分开计算。</div>
           <div class="check">
             <div class="streak"><b id="streakN"><!--pnid:ODP6fNia1rM2M0jyOtHNKw-->0</b><!--pnid:mebvyNgG39qXJSU7O4OwdT--> day streak</div>
             <div class="days" id="checkDays"></div>
             <div class="choices"><span class="chip" id="checkBtn" onclick="checkIn()"><!--pnid:UR1P9512zI2i8w9aR2Khrt-->check in</span></div>
           </div>
-        </div>
+        </section>
       </div>
-      <div class="mastery-wrap">
-        <div class="sec-t">MASTERY · BY RETRIEVABILITY</div>
-        <div class="mastery-bar" id="masteryBar"></div>
-        <div class="mastery-legend" id="masteryLegend"></div>
-      </div>
-      <div class="ledger-wrap">
-        <div class="sec-t">EVIDENCE LEDGER</div>
-        <div class="ledger" id="ledgerBox"></div>
+      <div class="data-secondary-grid">
+        <section class="mastery-wrap" aria-labelledby="masterySectionTitle">
+          <div class="sec-t" id="masterySectionTitle">WHOLE LIBRARY · RETRIEVABILITY</div>
+          <div class="sec-desc">稳固 R≥85%；稳定 60–85%；将忘低于 60%；未练习单独计数。</div>
+          <div class="mastery-bar" id="masteryBar"></div>
+          <div class="mastery-legend" id="masteryLegend"></div>
+        </section>
+        <section class="ledger-wrap" aria-labelledby="ledgerSectionTitle">
+          <div class="sec-t" id="ledgerSectionTitle">OPTIONAL BACKEND LEDGER</div>
+          <div class="sec-desc">连接本地后端时显示最新事件编号与服务成本；未连接时本机复习照常。</div>
+          <div class="ledger" id="ledgerBox"></div>
+        </section>
       </div>
       <div class="hm-wrap">
-        <div class="sec-t"><!--pnid:oTerEMcr31f01zWk6eQlCV-->REVIEW ACTIVITY · LAST 18 WEEKS</div>
+        <div class="sec-t">REVIEW ACTIVITY · LAST 18 WEEKS</div>
+        <div class="sec-desc">每格代表一天；只汇总当前图中可见的 126 天。</div>
         <div class="hm" id="heatmap"></div>
         <div class="hm-foot">
           <span id="hmStat"><!--pnid:PB4AznytOunXAUGME7cQO3-->存在这台设备上 · 每一次复习都留下一个格子</span>
@@ -1695,11 +1777,24 @@ function renderBars(){
       m[k].s+=(1-R);m[k].n++;
     });
   });
-  var a=CATS.map(function(c,i){return{t:c.k,v:m[c.k].n?m[c.k].s/m[c.k].n:0,ci:i}})
-          .sort(function(x,y){return y.v-x.v}).slice(0,5);
-  if(!rec.length){box.innerHTML='<div class="sub" style="margin:0">warming up…</div>';return}
+  var a=CATS.map(function(c,i){
+    return {t:c.k,v:m[c.k].n?m[c.k].s/m[c.k].n:0,n:m[c.k].n,ci:i};
+  }).filter(function(x){return x.n>0}).sort(function(x,y){return y.v-x.v}).slice(0,5);
+  var name=document.getElementById('dataRiskName');
+  var value=document.getElementById('dataRiskValue');
+  var meta=document.getElementById('dataRiskMeta');
+  if(!a.length){
+    if(name)name.textContent='暂无可比较的复习记录';
+    if(value)value.textContent='—';
+    if(meta)meta.textContent='先完成几次复习；系统不会把尚未练习的类别误判为低风险。';
+    box.innerHTML='<div class="sub" style="margin:0">完成几次复习后，这里会按已练习条目的当前平均风险排序。</div>';
+    return;
+  }
+  if(name)name.textContent=a[0].t;
+  if(value)value.textContent=Math.round(a[0].v*100)+'%';
+  if(meta)meta.textContent='基于 '+a[0].n+' 条已练习条目的平均 FSRS 复发风险；只比较有记录的类别。';
   box.innerHTML=a.map(function(x){var p=Math.round(x.v*100);
-    return '<div class="brow" data-ci="'+x.ci+'" onclick="toggleAttn('+x.ci+',this)"><span class="lb">'+x.t+'</span><div class="track"><div class="fill" data-w="'+p+'"></div></div><span class="vl">'+p+'%</span></div>'+
+    return '<div class="brow" data-ci="'+x.ci+'" title="'+x.n+' 条已练习内容 · 平均估算风险 '+p+'%" aria-label="'+x.t+'：'+p+'% 估算复发风险，'+x.n+' 条已练习内容" onclick="toggleAttn('+x.ci+',this)"><span class="lb">'+x.t+'</span><div class="track"><div class="fill" data-w="'+p+'"></div></div><span class="vl">'+p+'%</span></div>'+
            '<div class="attn-panel" id="attn-'+x.ci+'"></div>'
   }).join('');
   setTimeout(function(){box.querySelectorAll('.fill').forEach(function(e){e.style.width=e.dataset.w+'%'})},40)
@@ -1754,7 +1849,7 @@ function toggleAttn(ci,el){
 /* 成长曲线：按 FSRS 复原每天此刻的可提取性 R（t = 当天 - 上次复习） */
 function renderCurve(){
   if(!rec.length){document.getElementById('cline').setAttribute('points','');document.getElementById('curveLb').textContent='start a review to see the curve';return}
-  document.getElementById('curveLb').textContent='mastery · last 7 days';
+  document.getElementById('curveLb').textContent='mean retrievability of reviewed items · last 7 days';
   var now=Date.now(),pts=[];
   for(var d=6;d>=0;d--){
     var day=new Date(now-d*DAY).setHours(0,0,0,0);
@@ -1837,34 +1932,30 @@ function renderMastery(){
    数据直接来自本地复习记录 rec，与「数据」页其它数字同源 */
 function renderHeatmap(){
   var box=document.getElementById('heatmap');if(!box)return;
-  var DAYMS=86400000, weeks=18, total=weeks*7;
-  // 统计每天复习次数
-  var byDay={};
+  var weeks=18,total=weeks*7,byDay={};
   rec.forEach(function(r){
     if(!r.t)return;
     var d=new Date(r.t);d.setHours(0,0,0,0);
     var k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
     byDay[k]=(byDay[k]||0)+1;
   });
-  // 起点：以今天为最后一格的周日倒推，对齐到周日起
-  var end=new Date();end.setHours(0,0,0,0);
-  var endDow=end.getDay(); // 0=周日
-  var last=new Date(end);last.setDate(end.getDate()+(6-endDow)); // 本周末
-  var start=new Date(last);start.setDate(last.getDate()-(total-1)); // 倒推 126 天
+  // 以本周六为可视范围终点，固定显示 18 周；未来日期仅作淡化占位。
+  var today=new Date();today.setHours(0,0,0,0);
+  var end=new Date(today);end.setDate(today.getDate()+(6-today.getDay()));
+  var start=new Date(end);start.setDate(end.getDate()-(total-1));
   function lvl(n){return n<=0?0:n<=2?1:n<=5?2:n<=9?3:4}
-  var html='';
+  var html='',activeDays=0,visibleReviews=0;
   for(var i=0;i<total;i++){
     var d=new Date(start);d.setDate(start.getDate()+i);
     var k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
-    var n=byDay[k]||0, lv=lvl(n);
-    var future=d>end;
+    var n=byDay[k]||0,lv=lvl(n),future=d>today;
+    if(!future){visibleReviews+=n;if(n>0)activeDays++}
     var label=(d.getMonth()+1)+'/'+d.getDate()+' · '+n+' 次复习';
     html+='<span class="cell'+(lv?' l'+lv:'')+'" title="'+label+'"'+
       (future?' style="opacity:.35"':'')+'></span>';
   }
   box.innerHTML=html;
-  var active=Object.keys(byDay).length;
-  document.getElementById('hmStat').textContent=rec.length+' 次复习 · '+active+' 个有记录的日子 · 都存在这台设备上';
+  document.getElementById('hmStat').textContent='近 18 周 '+visibleReviews+' 次复习 · '+activeDays+' 个有记录的日子 · 仅统计本机记录';
 }
 
 /* 全局搜索：搜错句 / 地道写法 / 类别 */
@@ -2234,7 +2325,7 @@ function renderLedger(){
   fetch(API_BASE+'/api/cost?user_id='+encodeURIComponent(UID)).then(function(r){return r.json()}).then(function(c){
     fetch(API_BASE+'/api/ledger?limit=1&user_id='+encodeURIComponent(UID)).then(function(r){return r.json()}).then(function(l){
       var n=(l.events&&l.events.length)?l.events[0].id:0;
-      box.innerHTML='<div class="ledger-row"><span class="k">EVIDENCE</span><span class="v">'+n+'</span></div>'+
+      box.innerHTML='<div class="ledger-row"><span class="k">LATEST EVENT</span><span class="v">'+n+'</span></div>'+
                     '<div class="ledger-row"><span class="k">TOKENS</span><span class="v">'+(c.tokens||0)+'</span></div>'+
                     '<div class="ledger-row"><span class="k">USD</span><span class="v">'+(c.usd||0)+'</span></div>';
     }).catch(function(){});

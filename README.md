@@ -79,7 +79,7 @@
 
 新增 `prepare_calendar_time_evaluation()`：在明确的 UTC 验证 cutoff 与最终测试 cutoff 下，先生成严格 past-only 特征，再拆分 train、validation、final test。验证期与测试期分别按各自 cutoff 前是否见过学习者拆为 known/unseen；验证期首次出现、到最终测试期再次出现的学习者会归入 test-known。
 
-每个总分区和 known/unseen 子分区的 manifest 记录事件行数、学习者数、正负标签数、UTC 时间范围、事件行 SHA-256 和学习者集合 SHA-256。事件哈希基于 user/item/UTC timestamp/outcome 的无序行哈希，保留重复行数量，因此不依赖输入行序，同时能检测目标标签变化。
+输入全集、每个总分区和 known/unseen 子分区的 manifest 记录事件行数、学习者数、正负标签数、UTC 时间范围、事件行 SHA-256 和学习者集合 SHA-256。事件哈希基于 user/item/UTC timestamp/outcome 的无序行哈希，保留重复行数量，因此不依赖输入行序，同时能检测目标标签变化。
 
 该函数是数据准备和协议清单，不负责模型训练、验证调参、checkpoint 选择或测试预测。**目前没有选定真实 UTC cutoff、没有训练时间外推模型，也没有真实时间测试结果**；cutoff 必须在查看结果前根据原始数据覆盖范围与样本量门槛冻结。
 

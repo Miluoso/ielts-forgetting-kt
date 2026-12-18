@@ -634,6 +634,7 @@ def prepare_calendar_time_evaluation(
     outcome_col: str = "outcome",
     prior_strength: float = 20.0,
     windows_days: tuple[float, ...] = WINDOWS,
+    evaluation_mask: np.ndarray | pd.Series | None = None,
 ) -> dict:
     """Build causal features and a train/validation/future-test partition.
 
@@ -647,9 +648,11 @@ def prepare_calendar_time_evaluation(
     time using strictly earlier outcomes; evaluation must retain this
     prequential/online interpretation.
 
-    The manifest contains order-invariant hashes of event identity/labels and
-    learner sets for every partition. It does not train a model or choose a
-    checkpoint.
+    The manifest contains order-invariant hashes of the full history input,
+    selected evaluation population, and every partition. The optional boolean
+    evaluation_mask filters rows only after causal features are built, so
+    excluded earlier events can still provide legitimate history. This helper
+    does not train a model or choose a checkpoint.
     """
     if not isinstance(df, pd.DataFrame):
         raise TypeError("df must be a pandas DataFrame")
@@ -683,8 +686,29 @@ def prepare_calendar_time_evaluation(
         prior_strength=prior_strength,
         windows_days=windows_days,
     )
+    if evaluation_mask is None:
+        population_mask = np.ones(len(featured), dtype=bool)
+        population_filter = "all_history_events"
+    else:
+        if isinstance(evaluation_mask, pd.Series):
+            if not evaluation_mask.index.equals(df.index):
+                raise ValueError("evaluation_mask Series index must match df index")
+            if evaluation_mask.isna().any():
+                raise ValueError("evaluation_mask must not contain missing values")
+            raw_mask = evaluation_mask.to_numpy()
+        else:
+            raw_mask = np.asarray(evaluation_mask)
+        if raw_mask.ndim != 1 or len(raw_mask) != len(featured):
+            raise ValueError("evaluation_mask must be one-dimensional and match df length")
+        if raw_mask.dtype.kind != "b":
+            raise ValueError("evaluation_mask must contain boolean values only")
+        population_mask = raw_mask.astype(bool, copy=False)
+        if not population_mask.any():
+            raise ValueError("evaluation_mask selects no evaluation events")
+        population_filter = "caller_supplied_boolean_mask_after_history_features"
+    population = featured.loc[population_mask].copy()
     outer = split_by_calendar_time(
-        featured, test_cutoff, timestamp_col=timestamp_col, user_col=user_col
+        population, test_cutoff, timestamp_col=timestamp_col, user_col=user_col
     )
     inner = split_by_calendar_time(
         outer["train"], validation_cutoff,
@@ -692,13 +716,13 @@ def prepare_calendar_time_evaluation(
     )
 
     timestamps = pd.to_numeric(
-        featured[timestamp_col], errors="coerce"
+        population[timestamp_col], errors="coerce"
     ).to_numpy(dtype=np.float64)
     train = inner["train"]
-    validation = featured.loc[
+    validation = population.loc[
         (timestamps >= validation_cutoff) & (timestamps < test_cutoff)
     ].copy()
-    test = featured.loc[timestamps >= test_cutoff].copy()
+    test = population.loc[timestamps >= test_cutoff].copy()
     validation_known = inner["future_known_users"]
     validation_unseen = inner["future_unseen_users"]
     test_known = outer["future_known_users"]
@@ -753,11 +777,12 @@ def prepare_calendar_time_evaluation(
         "test_unseen_users": test_unseen,
     }
     summaries = {
-        "input": partition_summary(featured),
+        "history_input": partition_summary(featured),
+        "input": partition_summary(population),
         **{name: partition_summary(frame) for name, frame in partitions.items()},
     }
 
-    if len(train) + len(validation) + len(test) != len(featured):
+    if len(train) + len(validation) + len(test) != len(population):
         raise RuntimeError("train/validation/test do not account for every event")
     if len(validation_known) + len(validation_unseen) != len(validation):
         raise RuntimeError("validation cohorts do not account for every validation event")
@@ -795,6 +820,9 @@ def prepare_calendar_time_evaluation(
         "feature_builder": "add_causal_temporal_features",
         "feature_prior_strength": float(prior_strength),
         "feature_windows_days": [float(value) for value in windows_days],
+        "evaluation_population_filter": population_filter,
+        "evaluation_population_rows": int(len(population)),
+        "history_input_rows": int(len(featured)),
         "same_timestamp_policy": "aggregate and exclude the entire current timestamp",
         "evaluation_semantics": "prequential; earlier observed validation/test outcomes may update later-event features",
         "partitions": summaries,

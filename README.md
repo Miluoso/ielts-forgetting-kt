@@ -45,12 +45,12 @@
 - **保留**：今日页的中心焦点与主行动、复习页桌面端左主区/右分类栏、数据页的 KPI 与主辅分析、四栏导航及极简线稿小鱼。
 - **调整**：移动端复习页将类别筛选提前到练习内容之前；资料页网格限制在内容宽度内，并让四本内置笔记本在桌面端形成均衡的四列，窄屏逐步收敛为两列/单列。
 - **可读性**：提高 KPI、证据账本、资料卡和学习主题卡的关键辅助文字字号，保持暖纸白、深墨灰、暗金与陶土红的原有变量。
-- **键盘与辅助技术**：主导航改用语义化 nav landmark；动态点击区域获得 button 角色、Tab 焦点和 Enter/Space 激活；导入浮层补充 dialog 语义、焦点回收、Escape 关闭与焦点限制；关键操作状态提供 polite live announcement。
+- **键盘与辅助技术**：主导航改用语义化 nav landmark；动态点击区域获得 button 角色、Tab 焦点和 Enter/Space 激活；导入浮层补充 dialog 语义、焦点回收、Escape 关闭与焦点限制，关闭后从可访问树隐藏；关键操作状态提供 polite live announcement。
 - **不改动**：不重新设计首页构图、不增加第五栏、不改变 FSRS-5 公式或功能流程、不改鱼的轮廓、眼睛、字符层、鱼群参数或摆尾逻辑。
 
 本轮新增浏览器回归检查覆盖桌面/移动端复习布局顺序、资料页网格列数、辅助文字字号、动态控件键盘激活和导入弹层关闭行为。验收仍以当前分支 CI 为准；这些自动化测试不替代 VoiceOver/NVDA、真实 iOS Safari 与 Android 浏览器人工走查。
 
-参考：<https://linear.app/blog>; <https://developer.apple.com/design/human-interface-guidelines/>.
+参考：Linear《A calmer interface for a product in motion》（2026-03-12，导航一致性、注意力层级与结构性分隔线）：<https://linear.app/now/behind-the-latest-design-refresh>；Apple Human Interface Guidelines《Layout》《Design principles》：<https://developer.apple.com/design/human-interface-guidelines/layout/>、<https://developer.apple.com/design/human-interface-guidelines/design-principles/>.
 
 ## 排期的适用条件
 

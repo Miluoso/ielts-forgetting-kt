@@ -137,6 +137,85 @@ class BrowserSmokeTests(unittest.TestCase):
             self.assertEqual(page_errors, [], "uncaught browser JavaScript errors")
             browser.close()
 
+
+    def test_review_layout_orders_category_filters_before_practice_on_mobile(self):
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1440, "height": 900})
+            page.goto(BASE_URL, wait_until="domcontentloaded")
+            page.locator('.nav button[onclick="go(1)"]').click()
+            desktop = page.evaluate("""
+              (() => {
+                const rail = document.querySelector("#v1 .rail").getBoundingClientRect();
+                const stage = document.querySelector("#v1 .stage").getBoundingClientRect();
+                return {railLeft: rail.left, stageRight: stage.right};
+              })()
+            """)
+            self.assertGreater(desktop["railLeft"], desktop["stageRight"] - 1, desktop)
+            page.set_viewport_size({"width": 390, "height": 844})
+            mobile = page.evaluate("""
+              (() => {
+                const rail = document.querySelector("#v1 .rail").getBoundingClientRect();
+                const stage = document.querySelector("#v1 .stage").getBoundingClientRect();
+                return {railTop: rail.top, railBottom: rail.bottom, stageTop: stage.top};
+              })()
+            """)
+            self.assertLess(mobile["railTop"], mobile["stageTop"], mobile)
+            self.assertLessEqual(mobile["railBottom"], mobile["stageTop"] + 1, mobile)
+            browser.close()
+
+    def test_library_grid_uses_content_fitted_columns_and_legible_metadata(self):
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1440, "height": 900})
+            page.goto(BASE_URL, wait_until="domcontentloaded")
+            page.locator('.nav button[onclick="go(3)"]').click()
+            page.locator("#libRoot .lib-card").first.wait_for(state="visible")
+            metrics = page.evaluate("""
+              (() => {
+                const grid = document.querySelector("#libRoot .lib-grid");
+                const meta = document.querySelector("#libRoot .lib-card .meta");
+                const title = document.querySelector("#libRoot .lib-card .tt");
+                return {
+                  columns: getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+                  metaFont: parseFloat(getComputedStyle(meta).fontSize),
+                  titleFont: parseFloat(getComputedStyle(title).fontSize),
+                  documentWidth: document.documentElement.scrollWidth,
+                  viewportWidth: document.documentElement.clientWidth
+                };
+              })()
+            """)
+            self.assertEqual(metrics["columns"], 4, metrics)
+            self.assertGreaterEqual(metrics["metaFont"], 11, metrics)
+            self.assertGreater(metrics["titleFont"], metrics["metaFont"], metrics)
+            self.assertLessEqual(metrics["documentWidth"], metrics["viewportWidth"] + 1, metrics)
+            browser.close()
+
+    def test_custom_controls_are_keyboard_accessible_and_photo_dialog_closes_on_escape(self):
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(BASE_URL, wait_until="domcontentloaded")
+            review_link = page.locator('.today-subs [onclick="go(1)"]')
+            self.assertEqual(review_link.get_attribute("role"), "button")
+            self.assertEqual(review_link.get_attribute("tabindex"), "0")
+            review_link.focus()
+            review_link.press("Enter")
+            page.locator("#v1.on").wait_for(state="attached")
+            self.assertEqual(page.locator('.nav button[onclick="go(1)"]').get_attribute("aria-current"), "page")
+
+            page.locator('.nav button[onclick="go(0)"]').click()
+            import_link = page.locator('.today-subs [onclick="openPhoto()"]')
+            import_link.focus()
+            import_link.press("Enter")
+            dialog = page.locator('#pmask [role="dialog"][aria-modal="true"]')
+            dialog.wait_for(state="visible")
+            close_button = page.locator("#pmask .px")
+            self.assertEqual(close_button.get_attribute("aria-label"), "关闭导入窗口")
+            page.keyboard.press("Escape")
+            dialog.wait_for(state="hidden")
+            browser.close()
+
     def test_desktop_and_mobile_viewports_remain_operable(self):
         page_errors = []
         with sync_playwright() as p:

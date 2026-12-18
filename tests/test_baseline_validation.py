@@ -259,8 +259,9 @@ class BaselineValidationTests(unittest.TestCase):
                 },
                 "code_manifest": {
                     key: dict(file_entry) for key in (
-                        "training_script", "model_module", "features_module",
-                        "metrics_module", "protocol_module", "requirements",
+                        "training_script", "download_script", "preprocess_script",
+                        "model_module", "features_module", "metrics_module",
+                        "protocol_module", "requirements",
                     )
                 },
                 "split_manifest": {

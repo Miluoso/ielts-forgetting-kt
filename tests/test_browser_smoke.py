@@ -216,6 +216,90 @@ class BrowserSmokeTests(unittest.TestCase):
             dialog.wait_for(state="hidden")
             browser.close()
 
+
+    def test_data_dashboard_labels_and_summary_match_metric_denominators(self):
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1440, "height": 900})
+            page.goto(BASE_URL, wait_until="domcontentloaded")
+            page.locator('.nav button[onclick="go(2)"]').click()
+            page.evaluate("""
+              (() => {
+                const now = Date.now();
+                const visibleDay = new Date(now - 30 * DAY);
+                visibleDay.setHours(12, 0, 0, 0);
+                const first = visibleDay.getTime();
+                window.rec = [
+                  {i: 0, g: 3, t: first},
+                  {i: 0, g: 2, t: first + 3600000},
+                  {i: 1, g: 1, t: now - 210 * DAY}
+                ];
+                renderBars();
+                renderKpis();
+                renderHeatmap();
+              })()
+            """)
+            values = page.evaluate("""
+              (() => ({
+                events: document.querySelector("#kpiReviews").textContent,
+                riskName: document.querySelector("#dataRiskName").textContent,
+                riskValue: document.querySelector("#dataRiskValue").textContent,
+                riskMeta: document.querySelector("#dataRiskMeta").textContent,
+                priorityLabel: document.querySelector(".kpi-primary .k").textContent,
+                streakLabel: document.querySelector(".kpi:last-child .k").textContent,
+                heatmapSummary: document.querySelector("#hmStat").textContent
+              }))()
+            """)
+            self.assertEqual(values["events"], "3", values)
+            self.assertIn("条已练习", values["riskMeta"], values)
+            self.assertNotEqual(values["riskName"], "暂无可比较的复习记录", values)
+            self.assertIn("%", values["riskValue"], values)
+            self.assertEqual(values["priorityLabel"], "REVIEW PRIORITY", values)
+            self.assertEqual(values["streakLabel"], "CHECK-IN STREAK", values)
+            self.assertIn("近 18 周 2 次复习", values["heatmapSummary"], values)
+            self.assertIn("1 个有记录的日子", values["heatmapSummary"], values)
+            browser.close()
+
+    def test_data_secondary_sections_reflow_from_two_columns_to_one(self):
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1440, "height": 900})
+            page.goto(BASE_URL, wait_until="domcontentloaded")
+            page.locator('.nav button[onclick="go(2)"]').click()
+            desktop = page.evaluate("""
+              (() => {
+                const grid = document.querySelector("#v2 .data-secondary-grid");
+                const mastery = document.querySelector("#v2 .mastery-wrap").getBoundingClientRect();
+                const ledger = document.querySelector("#v2 .ledger-wrap").getBoundingClientRect();
+                return {
+                  columns: getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+                  masteryTop: mastery.top,
+                  ledgerTop: ledger.top
+                };
+              })()
+            """)
+            self.assertEqual(desktop["columns"], 2, desktop)
+            self.assertLess(abs(desktop["masteryTop"] - desktop["ledgerTop"]), 4, desktop)
+            page.set_viewport_size({"width": 390, "height": 844})
+            mobile = page.evaluate("""
+              (() => {
+                const grid = document.querySelector("#v2 .data-secondary-grid");
+                const mastery = document.querySelector("#v2 .mastery-wrap").getBoundingClientRect();
+                const ledger = document.querySelector("#v2 .ledger-wrap").getBoundingClientRect();
+                return {
+                  columns: getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+                  masteryBottom: mastery.bottom,
+                  ledgerTop: ledger.top,
+                  docWidth: document.documentElement.scrollWidth,
+                  viewport: document.documentElement.clientWidth
+                };
+              })()
+            """)
+            self.assertEqual(mobile["columns"], 1, mobile)
+            self.assertGreaterEqual(mobile["ledgerTop"], mobile["masteryBottom"], mobile)
+            self.assertLessEqual(mobile["docWidth"], mobile["viewport"] + 1, mobile)
+            browser.close()
+
     def test_desktop_and_mobile_viewports_remain_operable(self):
         page_errors = []
         with sync_playwright() as p:

@@ -607,6 +607,9 @@ main{padding-top:82px;padding-bottom:82px}
   outline:2px solid var(--acc);outline-offset:3px;
 }
 #pmask .pbox{max-height:min(86vh,860px);overflow-y:auto;overscroll-behavior:contain}
+/* 关闭时退出可访问树，同时保留淡出过渡。 */
+.pmask{visibility:hidden;transition:opacity .25s,visibility 0s linear .25s}
+.pmask.on{visibility:visible;transition-delay:0s}
 @media(max-width:800px){
   /* 手机上先呈现筛选，再呈现题目，减少反复滚动。 */
   #v1 .layout{display:flex;flex-direction:column;gap:18px}

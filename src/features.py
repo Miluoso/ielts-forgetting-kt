@@ -753,7 +753,8 @@ def prepare_calendar_time_evaluation(
         "test_unseen_users": test_unseen,
     }
     summaries = {
-        name: partition_summary(frame) for name, frame in partitions.items()
+        "input": partition_summary(featured),
+        **{name: partition_summary(frame) for name, frame in partitions.items()},
     }
 
     if len(train) + len(validation) + len(test) != len(featured):

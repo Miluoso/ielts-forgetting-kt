@@ -129,6 +129,253 @@ def add_sequence_features(df: pd.DataFrame, windows=WINDOWS) -> pd.DataFrame:
 
 
 
+
+def add_causal_temporal_features(
+    df: pd.DataFrame,
+    *,
+    timestamp_col: str = "event_ts",
+    user_col: str = "user_id",
+    item_col: str = "item_id",
+    outcome_col: str = "outcome",
+    prior_strength: float = 20.0,
+    windows_days: tuple[float, ...] = WINDOWS,
+) -> pd.DataFrame:
+    """Build calendar-time features from events strictly earlier than each row.
+
+    Same-timestamp rows are aggregated before history construction, so tied
+    events cannot read one another's labels. Windows are [t-window, t): the
+    lower boundary is included and the current timestamp is excluded.
+
+    Earlier validation/test outcomes may update features of later events only
+    after they would have been observed. This is for prequential/online
+    evaluation, not a frozen batch test with all future labels unavailable.
+
+    Input order and index are preserved; df is not mutated. This helper is
+    separate from learner-relative add_sequence_features().
+    """
+    if not isinstance(df, pd.DataFrame):
+        raise TypeError("df must be a pandas DataFrame")
+    required = {timestamp_col, user_col, item_col, outcome_col}
+    missing = sorted(required.difference(df.columns))
+    if missing:
+        raise ValueError(f"df is missing required columns: {missing}")
+    if df.empty:
+        raise ValueError("df must contain at least one event")
+    if df[user_col].isna().any() or df[item_col].isna().any():
+        raise ValueError(f"{user_col} and {item_col} must not contain missing values")
+    if isinstance(prior_strength, (bool, np.bool_)):
+        raise ValueError("prior_strength must be finite and non-negative")
+    try:
+        alpha = float(prior_strength)
+        windows = tuple(float(value) for value in windows_days)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("prior_strength/windows_days are invalid") from exc
+    if not np.isfinite(alpha) or alpha < 0:
+        raise ValueError("prior_strength must be finite and non-negative")
+    if (
+        not windows
+        or not np.isfinite(np.asarray(windows, dtype=np.float64)).all()
+        or any(value <= 0 for value in windows)
+        or len(set(windows)) != len(windows)
+    ):
+        raise ValueError("windows_days must contain unique, finite, positive values")
+
+    row_col = "__causal_temporal_row_order__"
+    if row_col in df.columns:
+        raise ValueError(f"reserved internal column exists: {row_col}")
+    feature_columns = [
+        "global_events_before", "global_success_rate_before",
+        "item_events_before", "item_success_rate_before",
+        "user_events_before", "user_success_rate_before",
+        "user_item_events_before", "user_item_success_rate_before",
+        "user_item_gap_days_before",
+    ]
+    for days in windows:
+        suffix = f"{days:g}d"
+        feature_columns.extend([
+            f"user_item_reps_{suffix}_before",
+            f"user_item_success_rate_{suffix}_before",
+        ])
+    collisions = sorted(set(feature_columns).intersection(df.columns))
+    if collisions:
+        raise ValueError(f"output feature columns already exist: {collisions}")
+
+    ts = pd.to_numeric(df[timestamp_col], errors="coerce").to_numpy(np.float64)
+    if not np.isfinite(ts).all() or (ts <= 0).any():
+        raise ValueError(f"{timestamp_col} must contain finite positive Unix seconds")
+    y = pd.to_numeric(df[outcome_col], errors="coerce").to_numpy(np.float64)
+    if not np.isfinite(y).all() or not np.isin(y, [0.0, 1.0]).all():
+        raise ValueError(f"{outcome_col} must contain only finite binary labels")
+
+    original_index = df.index.copy()
+    work = df.copy()
+    work[timestamp_col] = ts
+    work[outcome_col] = y.astype(np.int8)
+    work[row_col] = np.arange(len(work), dtype=np.int64)
+
+    # Global snapshots by timestamp exclude the whole current timestamp bucket.
+    global_time = (
+        work.groupby(timestamp_col, as_index=False, sort=True, observed=True)
+        .agg(_n=(outcome_col, "size"), _success=(outcome_col, "sum"))
+        .sort_values(timestamp_col, kind="mergesort")
+        .reset_index(drop=True)
+    )
+    global_time["global_events_before"] = (
+        global_time["_n"].cumsum() - global_time["_n"]
+    ).astype(np.int64)
+    global_time["_success_before"] = (
+        global_time["_success"].cumsum() - global_time["_success"]
+    ).astype(np.int64)
+    global_time["global_success_rate_before"] = np.divide(
+        global_time["_success_before"].to_numpy(np.float64),
+        global_time["global_events_before"].to_numpy(np.float64),
+        out=np.full(len(global_time), 0.5, dtype=np.float64),
+        where=global_time["global_events_before"].to_numpy() > 0,
+    ).astype(np.float32)
+
+    result = work.merge(
+        global_time[[timestamp_col, "global_events_before", "global_success_rate_before"]],
+        on=timestamp_col, how="left", sort=False, validate="many_to_one",
+    )
+
+    def entity_history(group_columns: list[str], prefix: str) -> pd.DataFrame:
+        table = (
+            work.groupby(
+                group_columns + [timestamp_col],
+                as_index=False, sort=False, observed=True, dropna=False,
+            )
+            .agg(_n=(outcome_col, "size"), _success=(outcome_col, "sum"))
+        )
+        table["_group_code"] = table.groupby(
+            group_columns, sort=False, observed=True, dropna=False
+        ).ngroup()
+        table = table.sort_values(
+            ["_group_code", timestamp_col], kind="mergesort"
+        ).reset_index(drop=True)
+        grouped = table.groupby("_group_code", sort=False)
+        table[f"{prefix}_events_before"] = (
+            grouped["_n"].cumsum() - table["_n"]
+        ).astype(np.int64)
+        table[f"_{prefix}_success_before"] = (
+            grouped["_success"].cumsum() - table["_success"]
+        ).astype(np.int64)
+        return table
+
+    def shrunk_rate(seen, successes, prior):
+        seen = np.asarray(seen, dtype=np.float64)
+        successes = np.asarray(successes, dtype=np.float64)
+        prior = np.asarray(prior, dtype=np.float64)
+        rate = prior.copy()
+        np.divide(
+            successes + alpha * prior, seen + alpha,
+            out=rate, where=seen > 0,
+        )
+        return rate.astype(np.float32)
+
+    def merge_features(base, table, group_columns, columns):
+        keys = group_columns + [timestamp_col]
+        return base.merge(
+            table[keys + columns], on=keys, how="left",
+            sort=False, validate="many_to_one",
+        )
+
+    item_history = entity_history([item_col], "item").merge(
+        global_time[[timestamp_col, "global_success_rate_before"]],
+        on=timestamp_col, how="left", sort=False, validate="many_to_one",
+    )
+    item_history["item_success_rate_before"] = shrunk_rate(
+        item_history["item_events_before"],
+        item_history["_item_success_before"],
+        item_history["global_success_rate_before"],
+    )
+    result = merge_features(
+        result, item_history, [item_col],
+        ["item_events_before", "item_success_rate_before"],
+    )
+
+    user_history = entity_history([user_col], "user").merge(
+        global_time[[timestamp_col, "global_success_rate_before"]],
+        on=timestamp_col, how="left", sort=False, validate="many_to_one",
+    )
+    user_history["user_success_rate_before"] = shrunk_rate(
+        user_history["user_events_before"],
+        user_history["_user_success_before"],
+        user_history["global_success_rate_before"],
+    )
+    result = merge_features(
+        result, user_history, [user_col],
+        ["user_events_before", "user_success_rate_before"],
+    )
+
+    ui_history = entity_history([user_col, item_col], "user_item")
+    ui_group = ui_history.groupby("_group_code", sort=False)
+    previous_ts = ui_group[timestamp_col].shift()
+    ui_history["user_item_gap_days_before"] = (
+        (ui_history[timestamp_col].to_numpy(np.float64)
+         - previous_ts.to_numpy(np.float64)) / 86400.0
+    )
+    ui_history["user_item_gap_days_before"] = (
+        ui_history["user_item_gap_days_before"].fillna(-1.0).astype(np.float32)
+    )
+    ui_history = ui_history.merge(
+        item_history[[item_col, timestamp_col, "item_success_rate_before"]],
+        on=[item_col, timestamp_col], how="left", sort=False,
+        validate="many_to_one",
+    )
+    ui_history["user_item_success_rate_before"] = shrunk_rate(
+        ui_history["user_item_events_before"],
+        ui_history["_user_item_success_before"],
+        ui_history["item_success_rate_before"],
+    )
+
+    # Structured (group, timestamp) search keys avoid imprecise synthetic
+    # offsets between groups while keeping all window lookups vectorized.
+    ui_history = ui_history.sort_values(
+        ["_group_code", timestamp_col], kind="mergesort"
+    ).reset_index(drop=True)
+    timeline = np.empty(
+        len(ui_history),
+        dtype=[("group", np.int64), ("timestamp", np.float64)],
+    )
+    timeline["group"] = ui_history["_group_code"].to_numpy(np.int64)
+    timeline["timestamp"] = ui_history[timestamp_col].to_numpy(np.float64)
+    positions = np.arange(len(ui_history), dtype=np.int64)
+    prefix_n = np.concatenate(([0], np.cumsum(ui_history["_n"].to_numpy(np.int64))))
+    prefix_success = np.concatenate(
+        ([0], np.cumsum(ui_history["_success"].to_numpy(np.int64)))
+    )
+    window_columns = []
+    for days in windows:
+        suffix = f"{days:g}d"
+        query = timeline.copy()
+        query["timestamp"] -= days * 86400.0
+        left = np.searchsorted(timeline, query, side="left")
+        counts = prefix_n[positions] - prefix_n[left]
+        successes = prefix_success[positions] - prefix_success[left]
+        count_col = f"user_item_reps_{suffix}_before"
+        rate_col = f"user_item_success_rate_{suffix}_before"
+        ui_history[count_col] = counts.astype(np.int64)
+        ui_history[rate_col] = np.divide(
+            successes.astype(np.float64), counts.astype(np.float64),
+            out=np.full(len(counts), -1.0, dtype=np.float64),
+            where=counts > 0,
+        ).astype(np.float32)
+        window_columns.extend([count_col, rate_col])
+
+    result = merge_features(
+        result, ui_history, [user_col, item_col],
+        [
+            "user_item_events_before",
+            "user_item_success_rate_before",
+            "user_item_gap_days_before",
+            *window_columns,
+        ],
+    )
+    result = result.sort_values(row_col, kind="mergesort").drop(columns=[row_col])
+    result.index = original_index
+    return result
+
+
 def add_item_target_encoding(
     train: pd.DataFrame,
     test: pd.DataFrame,

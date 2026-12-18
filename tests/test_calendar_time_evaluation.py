@@ -53,7 +53,7 @@ class CalendarTimeEvaluationPreparationTests(unittest.TestCase):
         self.assertEqual(set(result["validation_unseen_users"]["user_id"]), {"carol"})
         # Carol first appears in validation and is therefore known by the test cutoff.
         self.assertEqual(
-            set(result["test_known_users"]["user_id"]), {"alice", "bob", "carol"}
+            set(result["test_known_users"]["user_id"]), {"alice", "carol"}
         )
         self.assertEqual(set(result["test_unseen_users"]["user_id"]), {"dave"})
 

@@ -52,6 +52,19 @@
 
 参考：Linear《A calmer interface for a product in motion》（2026-03-12，导航一致性、注意力层级与结构性分隔线）：<https://linear.app/now/behind-the-latest-design-refresh>；Apple Human Interface Guidelines《Layout》《Design principles》：<https://developer.apple.com/design/human-interface-guidelines/layout/>、<https://developer.apple.com/design/human-interface-guidelines/design-principles/>.
 
+
+### 数据页第二轮审查（2026-12-18）
+
+本轮先对指标口径做了逐项核对，再调整排版；不改 FSRS 公式、不改复习记录、不把估算值伪装成真实测验结果。
+
+- **当前风险摘要**：按有练习记录的类别计算其已练习条目的平均复发风险（1−R），只比较有样本的类别；没有记录时显示明确空状态，不把未练类别展示为 0% 风险。
+- **指标命名**：累计评分记录显示为 Review Events；原 DUE TODAY 实际是已练习条目中估算风险大于 30% 的数量，改称 Review Priority；原 MASTERY 只对已练习条目求平均 R，改称 Mean Retrievability；连续天数来自手动打卡，明确标记为 Check-in Streak。
+- **层级**：风险类别与七日可提取性曲线保持为主分析；手动打卡作为辅助行为指标；全词库掌握度分布与可选后端账本并列；18 周热力图独立放在下方。
+- **口径修正**：热力图的文字摘要此前统计了全部历史日期，却只展示最近 18 周。本轮改为只汇总图中可见的 126 天；后端账本把 EVIDENCE 更名为 LATEST EVENT，避免把最新事件 ID 误读成事件数量。
+- **响应式**：桌面端将掌握度与后端账本并列，窄屏自动堆叠；保留暖纸白、暗金、细线和无阴影的编辑式视觉。
+
+新增浏览器回归测试会注入一组短期/历史外的合成复习记录，分别核对风险摘要的分母、指标名称、桌面/移动辅助区排布，以及热力图仅统计可见时间窗。合成记录只用于测试，不写入真实用户数据。
+
 ## 排期的适用条件
 
 设待复习内容 N 条、每日可复习 K 条。可提取性指该条内容此刻被正确回忆的概率，取值 0–1，随距上次复习的时间衰减、随复习次数上升。四种策略（随机、新内容优先、按到期、按可提取性最低）在 30 天后的平均可提取性：

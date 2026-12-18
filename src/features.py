@@ -20,6 +20,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import numpy as np
 import pandas as pd
 
@@ -619,4 +620,186 @@ def split_by_calendar_time(
         "manifest": manifest,
     }
 
+
+
+
+def prepare_calendar_time_evaluation(
+    df: pd.DataFrame,
+    validation_cutoff_unix_seconds: float,
+    test_cutoff_unix_seconds: float,
+    *,
+    timestamp_col: str = "event_ts",
+    user_col: str = "user_id",
+    item_col: str = "item_id",
+    outcome_col: str = "outcome",
+    prior_strength: float = 20.0,
+    windows_days: tuple[float, ...] = WINDOWS,
+) -> dict:
+    """Build causal features and a train/validation/future-test partition.
+
+    Training events occur strictly before the validation cutoff. Validation
+    events occupy [validation_cutoff, test_cutoff), and final test events occur
+    at or after test_cutoff. Validation and test are each split into learners
+    seen before their respective cutoff and learners not seen before it.
+
+    Consequently, a learner first appearing during validation is a known
+    learner by the final test period. Features are built once in chronological
+    time using strictly earlier outcomes; evaluation must retain this
+    prequential/online interpretation.
+
+    The manifest contains order-invariant hashes of event identity/labels and
+    learner sets for every partition. It does not train a model or choose a
+    checkpoint.
+    """
+    if not isinstance(df, pd.DataFrame):
+        raise TypeError("df must be a pandas DataFrame")
+    if df.empty:
+        raise ValueError("df must contain at least one event")
+    if isinstance(validation_cutoff_unix_seconds, (bool, np.bool_)) or isinstance(
+        test_cutoff_unix_seconds, (bool, np.bool_)
+    ):
+        raise ValueError("cutoffs must be finite positive UTC Unix timestamps")
+    try:
+        validation_cutoff = float(validation_cutoff_unix_seconds)
+        test_cutoff = float(test_cutoff_unix_seconds)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("cutoffs must be finite positive UTC Unix timestamps") from exc
+    if (
+        not np.isfinite(validation_cutoff)
+        or not np.isfinite(test_cutoff)
+        or validation_cutoff <= 0
+        or test_cutoff <= 0
+    ):
+        raise ValueError("cutoffs must be finite positive UTC Unix timestamps")
+    if validation_cutoff >= test_cutoff:
+        raise ValueError("validation cutoff must be earlier than test cutoff")
+
+    featured = add_causal_temporal_features(
+        df,
+        timestamp_col=timestamp_col,
+        user_col=user_col,
+        item_col=item_col,
+        outcome_col=outcome_col,
+        prior_strength=prior_strength,
+        windows_days=windows_days,
+    )
+    outer = split_by_calendar_time(
+        featured, test_cutoff, timestamp_col=timestamp_col, user_col=user_col
+    )
+    inner = split_by_calendar_time(
+        outer["train"], validation_cutoff,
+        timestamp_col=timestamp_col, user_col=user_col,
+    )
+
+    timestamps = pd.to_numeric(
+        featured[timestamp_col], errors="coerce"
+    ).to_numpy(dtype=np.float64)
+    train = inner["train"]
+    validation = featured.loc[
+        (timestamps >= validation_cutoff) & (timestamps < test_cutoff)
+    ].copy()
+    test = featured.loc[timestamps >= test_cutoff].copy()
+    validation_known = inner["future_known_users"]
+    validation_unseen = inner["future_unseen_users"]
+    test_known = outer["future_known_users"]
+    test_unseen = outer["future_unseen_users"]
+
+    def utc_iso(value: float) -> str:
+        return pd.to_datetime(value, unit="s", utc=True).isoformat()
+
+    hash_columns = [user_col, item_col, timestamp_col, outcome_col]
+
+    def stable_hash(values: np.ndarray) -> str:
+        ordered = np.sort(np.asarray(values, dtype=np.uint64))
+        return hashlib.sha256(ordered.tobytes()).hexdigest()
+
+    def partition_summary(frame: pd.DataFrame) -> dict:
+        row_hashes = pd.util.hash_pandas_object(
+            frame[hash_columns], index=False, categorize=True
+        ).to_numpy(dtype=np.uint64)
+        user_values = pd.Series(pd.unique(frame[user_col]))
+        user_hashes = pd.util.hash_pandas_object(
+            user_values, index=False, categorize=True
+        ).to_numpy(dtype=np.uint64)
+        if len(frame):
+            event_times = pd.to_numeric(
+                frame[timestamp_col], errors="coerce"
+            ).to_numpy(dtype=np.float64)
+            positive = int((frame[outcome_col] == 1).sum())
+            negative = int((frame[outcome_col] == 0).sum())
+            start_ts = float(event_times.min())
+            end_ts = float(event_times.max())
+        else:
+            positive = negative = 0
+            start_ts = end_ts = None
+        return {
+            "event_rows": int(len(frame)),
+            "learner_count": int(frame[user_col].nunique()),
+            "positive_events": positive,
+            "negative_events": negative,
+            "min_event_ts": start_ts,
+            "max_event_ts": end_ts,
+            "row_sha256": stable_hash(row_hashes),
+            "learner_set_sha256": stable_hash(user_hashes),
+        }
+
+    partitions = {
+        "train": train,
+        "validation": validation,
+        "validation_known_users": validation_known,
+        "validation_unseen_users": validation_unseen,
+        "test": test,
+        "test_known_users": test_known,
+        "test_unseen_users": test_unseen,
+    }
+    summaries = {
+        name: partition_summary(frame) for name, frame in partitions.items()
+    }
+
+    if len(train) + len(validation) + len(test) != len(featured):
+        raise RuntimeError("train/validation/test do not account for every event")
+    if len(validation_known) + len(validation_unseen) != len(validation):
+        raise RuntimeError("validation cohorts do not account for every validation event")
+    if len(test_known) + len(test_unseen) != len(test):
+        raise RuntimeError("test cohorts do not account for every test event")
+    if summaries["train"]["max_event_ts"] >= validation_cutoff:
+        raise RuntimeError("training events reach or exceed validation cutoff")
+    if summaries["validation"]["min_event_ts"] < validation_cutoff or (
+        summaries["validation"]["max_event_ts"] >= test_cutoff
+    ):
+        raise RuntimeError("validation events are outside the declared time window")
+    if summaries["test"]["min_event_ts"] < test_cutoff:
+        raise RuntimeError("test events precede the declared test cutoff")
+
+    train_users = pd.Index(pd.unique(train[user_col]))
+    pre_test_users = pd.Index(pd.unique(outer["train"][user_col]))
+    if len(validation_known) and not validation_known[user_col].isin(train_users).all():
+        raise RuntimeError("validation-known cohort contains a learner absent from training")
+    if len(validation_unseen) and validation_unseen[user_col].isin(train_users).any():
+        raise RuntimeError("validation-unseen cohort overlaps training learners")
+    if len(test_known) and not test_known[user_col].isin(pre_test_users).all():
+        raise RuntimeError("test-known cohort contains a learner absent before test cutoff")
+    if len(test_unseen) and test_unseen[user_col].isin(pre_test_users).any():
+        raise RuntimeError("test-unseen cohort overlaps all pre-test learners")
+
+    manifest = {
+        "protocol": "calendar_time_prequential_v1",
+        "timestamp_field": timestamp_col,
+        "timestamp_unit": "Unix seconds (UTC)",
+        "validation_cutoff_unix_seconds": validation_cutoff,
+        "validation_cutoff_utc": utc_iso(validation_cutoff),
+        "test_cutoff_unix_seconds": test_cutoff,
+        "test_cutoff_utc": utc_iso(test_cutoff),
+        "event_hash_fields": hash_columns,
+        "feature_builder": "add_causal_temporal_features",
+        "feature_prior_strength": float(prior_strength),
+        "feature_windows_days": [float(value) for value in windows_days],
+        "same_timestamp_policy": "aggregate and exclude the entire current timestamp",
+        "evaluation_semantics": "prequential; earlier observed validation/test outcomes may update later-event features",
+        "partitions": summaries,
+    }
+    return {
+        **partitions,
+        "manifest": manifest,
+    }
 

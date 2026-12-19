@@ -21,17 +21,19 @@ class CalendarTimeEvaluationPreparationTests(unittest.TestCase):
                     "train-a", "train-b",
                     "val-known-a", "val-new-a", "val-new-b", "val-known-b",
                     "test-known-a", "test-known-new", "test-new",
+                    "eve-first-contact", "eve-test-review",
                 ],
                 "user_id": [
                     "alice", "bob",
                     "alice", "carol", "carol", "bob",
                     "alice", "carol", "dave",
+                    "eve", "eve",
                 ],
-                "item_id": ["x", "y", "x", "x", "z", "y", "x", "z", "x"],
-                "event_ts": [100, 150, 200, 220, 250, 300, 350, 360, 370],
-                "outcome": [1, 0, 1, 0, 1, 1, 0, 1, 0],
+                "item_id": ["x", "y", "x", "x", "z", "y", "x", "z", "x", "w", "w"],
+                "event_ts": [100, 150, 200, 220, 250, 300, 350, 360, 370, 150, 400],
+                "outcome": [1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0],
             },
-            index=[10, 20, 11, 31, 32, 21, 12, 33, 41],
+            index=[10, 20, 11, 31, 32, 21, 12, 33, 41, 51, 52],
         )
 
     def test_three_way_boundaries_and_cohorts_are_distinct(self):
@@ -54,9 +56,12 @@ class CalendarTimeEvaluationPreparationTests(unittest.TestCase):
         self.assertEqual(set(result["validation_unseen_users"]["user_id"]), {"carol"})
         # Carol first appears in validation and is therefore known by the test cutoff.
         self.assertEqual(
-            set(result["test_known_users"]["user_id"]), {"alice", "carol"}
+            set(result["test_known_users"]["user_id"]), {"alice", "carol", "eve"}
         )
         self.assertEqual(set(result["test_unseen_users"]["user_id"]), {"dave"})
+        # Eve's first-contact event is not a target, but it still makes Eve
+        # known by the final-test cutoff.
+        self.assertIn("eve-test-review", result["test_known_users"]["event_id"].tolist())
 
         manifest = result["manifest"]
         self.assertEqual(manifest["protocol"], "calendar_time_prequential_v1")

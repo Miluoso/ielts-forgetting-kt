@@ -38,7 +38,7 @@ MODEL = ROOT / "models" / "akt_duolingo_final.pt"
 
 
 def predict_one(model, seq, n_skills, n_gap, n_hist, device):
-    skill, prev, gap, hist, correct, mask = make_batch([seq], n_skills, n_gap, device, n_hist)
+    skill, prev, gap, hist, cat, correct, mask = make_batch([seq], n_skills, n_gap, device, n_hist)
     with torch.no_grad():
         p = torch.sigmoid(model(skill, prev, gap, hist))[0, -1].item()
     return float(p)
@@ -51,8 +51,8 @@ def main() -> None:
     freq = tr["item_id"].value_counts()
     tr = attach_skill(tr, freq, smap, "item")
     te = attach_skill(te, freq, smap, "item")
-    tr = attach_hist_rate(tr)
-    te = attach_hist_rate(te)
+    tr = attach_hist_rate(tr, unknown_skill_id=n_skills)
+    te = attach_hist_rate(te, unknown_skill_id=n_skills)
     n_gap, n_hist = len(GAP_EDGES), 6
     device = torch.device("cpu")
 

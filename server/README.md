@@ -42,6 +42,12 @@ SQLite 事件库 (server/evidence.sqlite3)  ← 掌握度可由事件重放重�
 
 ## 启动
 
+先安装后端依赖：
+
+```bash
+python -m pip install -r requirements-server.txt
+```
+
 ```bash
 cd ielts-forgetting-kt
 python3 -m uvicorn server.app:app --host 127.0.0.1 --port 8765
@@ -51,6 +57,26 @@ python3 -m http.server 8899
 
 - 后端在线：评分会同步进证据总线，数据页 EVIDENCE LEDGER 显示证据数/Token/USD。
 - 后端离线：直接双击 `index.html`，`file://` 下全部功能照常用本地 localStorage + FSRS，账本区显示 `local only`，不白屏、不报错。
+- 使用可选本机 API 时，请通过上面的 `http://localhost:8899` 静态服务器打开页面。后端默认不允许 opaque `Origin: null`（`file://` 与 sandbox 页面共享此来源标识），避免不可信沙盒页面借用本机服务。
+- 仅在完全信任页面且明确理解风险时，才通过 `LEARNING_API_EXTRA_ORIGINS=null` 显式放行 `file://`；CORS 不等同身份认证。
+
+## Docker（可选）
+
+本地开发机可用 Compose 启动可选证据后端：
+
+```bash
+docker compose up --build -d
+curl http://127.0.0.1:8765/health
+docker compose logs -f evidence-api
+docker compose down
+```
+
+- Compose 只把端口绑定到主机 `127.0.0.1:8765`，不是公网部署配置。
+- SQLite 文件保存在命名卷 `evidence-data`，容器重建不会自动删除账本。
+- 停止容器不会删除数据；`docker compose down -v` 会删除命名卷，执行前先备份。
+- 后端仍没有账号认证。请求中的 `user_id` 由客户端自行提供，只用于账本分区；任何能访问 API 的客户端都可以伪装成另一个 user_id。它不是多租户权限边界，也不是认证凭证。
+- CORS 只限制浏览器脚本跨源读取，不阻止 curl、其他本机进程或能直连端口的客户端。不要把端口改成公网/不可信局域网监听；真正公网部署前必须补齐认证、授权、速率限制和数据保留策略。
+- 也可通过 `EVIDENCE_DB_PATH` 指定本机后端 SQLite 文件路径。
 
 ## 端点
 

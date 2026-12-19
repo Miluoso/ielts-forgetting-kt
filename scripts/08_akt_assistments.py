@@ -170,7 +170,15 @@ def main() -> None:
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--dim", type=int, default=64)
     ap.add_argument("--batch", type=int, default=32)
+    ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
+    if args.epochs < 1 or args.dim < 1 or args.batch < 1 or args.lr <= 0:
+        ap.error("epochs, dim, batch and lr must be positive")
+
+    torch.manual_seed(args.seed)
+    np.random.seed(args.seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(args.seed)
 
     path = ROOT / "data/raw/assistments/data/train-00000-of-00001.parquet"
     if not path.exists():
@@ -181,7 +189,7 @@ def main() -> None:
     print(f"[data] {len(df):,} 次交互 / {df['user_id'].nunique():,} 学习者 / {n_skills} 个知识点")
 
     users = np.array(sorted(df["user_id"].unique()))
-    rng = np.random.default_rng(42)
+    rng = np.random.default_rng(args.seed)
     rng.shuffle(users)
     n_val = max(1, int(len(users) * 0.2))
     val_users, tr_users = set(users[:n_val]), set(users[n_val:])
@@ -230,6 +238,7 @@ def main() -> None:
         "best_epoch": int(best["epoch"]),
         "paper_reference_auc": 0.7702,
         "max_len": MAX_LEN, "dim": args.dim, "epochs": args.epochs,
+        "batch_size": args.batch, "learning_rate": args.lr, "seed": args.seed,
         "note": "Simplified AKT: single-layer monotonic attention, no Rasch difficulty modelling, CPU trained",
     }
     (ROOT / "results/akt_assistments.json").write_text(

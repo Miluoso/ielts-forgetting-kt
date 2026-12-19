@@ -1,54 +1,76 @@
-"""FastAPI 网关：前端四栏通过 API 调后端多 Agent。
+"""FastAPI gateway for the optional, loopback-only learning backend."""
 
-设计约束（DESIGN.md）：本模块只返回 JSON 数据，不返回任何 HTML/样式/文案，
-四栏界面、配色、字体、去 AI 味文案全部仍在前端，网关不碰。
-初心约束：每个端点都在帮助"判错→证据→遗忘曲线"闭环，成本端点是可视化看板。
-
-启动：uvicorn server.app:app --host 127.0.0.1 --port 8765
-"""
 from __future__ import annotations
 
-from fastapi import FastAPI
+import os
+from typing import Literal
+
+from fastapi import FastAPI, Path, Query
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from . import evidence_bus as eb
 from .contracts import Event, TaskSpec
 from .supervisor import Supervisor
 
-app = FastAPI(title="雅思遗忘体检 · 多Agent后端", version="0.1.0")
-# 本机自用：只允许带页面的本地来源与 file:// 的空来源，其余一律拒绝。
-# allow_origins 里不放 "*"，本机其他站点无法读写事件库；allow_credentials 关闭以免与通配组合。
+USER_ID_PATTERN = r"^[A-Za-z0-9_.:-]{1,64}$"
+
+
+class APIModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class GradeIn(APIModel):
+    item_id: int = Field(ge=0, le=1_000_000)
+    item_type: Literal["cloze", "judge", "speak"] = "cloze"
+    user_answer: str = Field(default="", max_length=10_000)
+    answer: str = Field(default="", max_length=10_000)
+    user_id: str = Field(default="default", min_length=1, max_length=64, pattern=USER_ID_PATTERN)
+
+
+class ExplainIn(APIModel):
+    item_id: int = Field(ge=0, le=1_000_000)
+    sentence: str = Field(min_length=1, max_length=10_000)
+    user_id: str = Field(default="default", min_length=1, max_length=64, pattern=USER_ID_PATTERN)
+
+
+class ScheduleIn(APIModel):
+    candidate_ids: list[int] = Field(default_factory=list, max_length=500)
+    user_id: str = Field(default="default", min_length=1, max_length=64, pattern=USER_ID_PATTERN)
+
+    @model_validator(mode="after")
+    def validate_candidates(self) -> "ScheduleIn":
+        if any(item_id < 0 or item_id > 1_000_000 for item_id in self.candidate_ids):
+            raise ValueError("candidate IDs must be between 0 and 1,000,000")
+        if len(set(self.candidate_ids)) != len(self.candidate_ids):
+            raise ValueError("candidate IDs must be unique")
+        return self
+
+
+app = FastAPI(title="雅思遗忘体检 · 多Agent后端", version="0.2.0")
+# CORS is a browser boundary, not authentication. Opaque "null" origins
+# (file:// and sandboxed documents) are excluded by default because they do
+# not identify a trustworthy page. Add one only for a deliberate local setup.
+_DEFAULT_ALLOWED_ORIGINS = {
+    "http://localhost:8765",
+    "http://127.0.0.1:8765",
+    "http://localhost:8899",
+    "http://127.0.0.1:8899",
+    "https://miluoso.github.io",
+}
+_EXTRA_ALLOWED_ORIGINS = {
+    origin.strip()
+    for origin in os.environ.get("LEARNING_API_EXTRA_ORIGINS", "").split(",")
+    if origin.strip()
+}
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:8765",
-        "http://127.0.0.1:8765",
-        "null",  # file:// 打开 index.html 时浏览器的 Origin
-    ],
+    allow_origins=sorted(_DEFAULT_ALLOWED_ORIGINS | _EXTRA_ALLOWED_ORIGINS),
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
+    allow_credentials=False,
 )
 sup = Supervisor()
-
-
-class GradeIn(BaseModel):
-    item_id: int = 0
-    item_type: str = "cloze"       # cloze | judge | speak
-    user_answer: str = ""
-    answer: str = ""
-    user_id: str = "default"
-
-
-class ExplainIn(BaseModel):
-    item_id: int = 0
-    sentence: str = ""
-    user_id: str = "default"
-
-
-class ScheduleIn(BaseModel):
-    candidate_ids: list[int] = []
-    user_id: str = "default"
 
 
 @app.get("/health")
@@ -59,9 +81,8 @@ def health():
 
 @app.post("/api/grade")
 def grade(body: GradeIn):
-    """判题 → 决策门 → 证据总线。这是遗忘曲线的主要证据来源。"""
-    spec = TaskSpec(task_type="grade", item_id=body.item_id,
-                    item_type=body.item_type if body.item_type in ("cloze", "judge", "speak") else "cloze")
+    """Grade → decision gate → evidence bus."""
+    spec = TaskSpec(task_type="grade", item_id=body.item_id, item_type=body.item_type)
     res = sup.run_grade(spec, body.user_answer, body.answer, user_id=body.user_id)
     return {
         "correct": res.report.correct if res.report else None,
@@ -75,7 +96,6 @@ def grade(body: GradeIn):
 
 @app.post("/api/explain")
 def explain(body: ExplainIn):
-    """讲解 → 口语/中式表达错进证据总线。用户定调：有错就进遗忘曲线。"""
     spec = TaskSpec(task_type="explain", item_id=body.item_id, item_type="speak")
     res = sup.run_explain(spec, body.sentence, user_id=body.user_id)
     return {
@@ -87,31 +107,39 @@ def explain(body: ExplainIn):
 
 @app.post("/api/schedule")
 def schedule(body: ScheduleIn):
-    """读证据重建掌握度 → 今日队列（FSRS-5，每日封顶）。"""
     items = sup.scheduler.build(body.candidate_ids, user_id=body.user_id)
     return {"queue": [{"item_id": q.item_id, "risk": round(q.risk, 4),
                        "r_now": round(q.r_now, 4)} for q in items]}
 
 
 @app.get("/api/mastery/{item_id}")
-def mastery(item_id: int, user_id: str = "default"):
-    """由事件重放重建掌握度（可审计）。"""
+def mastery(
+    item_id: int = Path(ge=0, le=1_000_000),
+    user_id: str = Query(default="default", min_length=1, max_length=64, pattern=USER_ID_PATTERN),
+):
     return eb.replay(item_id, user_id)
 
 
 @app.get("/api/ledger")
-def ledger(item_id: int | None = None, user_id: str = "default", limit: int = 50):
-    """记录簿：可回看每条证据事件。"""
+def ledger(
+    item_id: int | None = Query(default=None, ge=0, le=1_000_000),
+    user_id: str = Query(default="default", min_length=1, max_length=64, pattern=USER_ID_PATTERN),
+    limit: int = Query(default=50, ge=1, le=1000),
+):
     return {"events": eb.list_events(item_id, user_id, limit)}
 
 
 @app.get("/api/cost")
-def cost(user_id: str = "default"):
-    """成本看板：Token/调用量可视化（元信息，不改记忆状态）。"""
+def cost(
+    user_id: str = Query(default="default", min_length=1, max_length=64, pattern=USER_ID_PATTERN),
+):
     return eb.cost_summary(user_id)
 
 
 @app.post("/api/emit")
-def emit_event(event: Event, user_id: str = "default"):
-    """受控写入口：供前端把本地写过的 grade 同步进账本（E-39 唯一写入口）。"""
+def emit_event(
+    event: Event,
+    user_id: str = Query(default="default", min_length=1, max_length=64, pattern=USER_ID_PATTERN),
+):
+    """Idempotent local evidence write endpoint."""
     return {"id": eb.emit(event, user_id)}

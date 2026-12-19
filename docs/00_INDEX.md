@@ -3,6 +3,10 @@
 > 这份文档的目标：**任何人照着它，从一台空机器开始，就能从零复现，并且能解释每一个数字是怎么来的。**
 > 不是宣传材料。包含所有失败实验、所有踩过的坑、所有被数据推翻的假设。
 
+> **研究审计状态（2026-12-17）**：本手册中的序列模型分数均为旧实验快照。旧训练脚本曾用测试集选择 checkpoint，模型阶梯又存在学习者全量标签特征泄漏；当前分支已修正协议，但原始数据未随仓库提供，尚未按新协议重训。请勿把下方旧分数当作当前独立测试结果。
+>
+> **模型命名**：`src/akt_model.py` 是 AKT-inspired 单头因果注意力变体，不是 Ghosh et al. (2020) 的 canonical AKT 复现。它使用固定的对数距离加性偏置，不含原论文完整双 encoder、knowledge retriever、Rasch regularization 或 context-aware exponential distance。详见 `docs/03_模型与注意力.md` 和 `docs/11_阶段审计与工程实施记录.md`。
+
 ---
 
 ## 0. 这套文档怎么读
@@ -77,8 +81,8 @@
 
 | 数字 | 含义 | 出处 |
 |---|---|---|
-| **0.7027** | 最佳验证全局 AUC（epoch 5） | `akt_duolingo_final.json: best.auc` |
-| **0.6062** | 最佳验证**学习者内 AUC** | 同上 `best.within_user_auc` |
+| 0.7027 | 旧脚本模型选择分数（测试集曾参与选 checkpoint；已撤销） | `akt_duolingo_final.json: best.auc` |
+| 0.6062 | 同一旧快照的学习者内 AUC（非独立测试证据） | 同上 `best.within_user_auc` |
 | 1,202,753 | 参数量 | 同上 `params` |
 | 40,000 / 12,000 | 训练 / 验证序列数 | 同上 |
 | 0.6737 / 0.5524 | skill=62 类、含技能历史与间隔 | `akt_duolingo_cat_hist.json` |
@@ -186,7 +190,7 @@
 |---|---|---|---|
 | 知识追踪 | Knowledge Tracing, KT | 根据历史答题序列预测下一次答对概率 | 第二版的方法论 |
 | **序列单元** | sequence unit | 一条序列按什么分组：(user) 还是 (user, item) | **决定成败的一项**，见 06 章 §3 |
-| 单调注意力 | monotonic attention | 位置 i 只能关注 j<i 的历史 | `AKT` 核心机制 |
+| AKT 原论文的指数衰减注意力 | exponential-decay attention | 用 context-aware distance 对点积相似度乘指数衰减；仍允许内容相关的远处峰值 | 原论文 §3.2；当前项目未完整复现 |
 | 因果掩码 | causal mask | 下三角矩阵把上三角注意力置 −inf | `src/akt_model.py` |
 | 上下文感知嵌入 | context-aware embedding | 把「知识点 + 上次结果 + 间隔 + 技能历史」拼起来编码 | `AKT.interaction` |
 | AKT | Context-Aware Attentive Knowledge Tracing | Ghosh et al., KDD 2020 | `src/akt_model.py` |
@@ -198,7 +202,7 @@
 | 名词 | 英文 | 一句话定义 | 陷阱 |
 |---|---|---|---|
 | AUC | Area Under ROC Curve | 随机取一正一负，正例得分更高的概率 | 含学习者级特征时会退化成「认出谁在学」 |
-| **学习者内 AUC** | within-user AUC | 只在同一学习者内部比较样本对的分辨力 | 本项目唯一认可的验收指标 |
+| **学习者内 AUC** | within-user AUC | 在每位学习者内部比较正负预测排序；必须区分 pair-weighted 与 learner-macro 两种聚合 | 不能只写一个含糊的 within-user AUC |
 | 校准 | calibration | 预测概率是否等于实际频率 | 排序准不代表概率能用 |
 | **分布外** | out-of-distribution | 输入落在训练分布之外 | 短序列输入会让模型低估 |
 | 经验风险 | empirical risk | 直接从数据统计的条件频率，不含模型 | 绝对值可信，但不个性化 |
@@ -218,7 +222,7 @@
 > 用同一张卡片的最短与最长间隔配对（1,698,883 对），间隔拉长 50 倍只掉 1.28 个百分点。
 > 按熟练度分层后，层间差 10.2 个百分点，层内间隔效应最大 4.7 个百分点——熟练度的影响是间隔的 2.2 倍。
 >
-> 预测单条内容需要序列模型：AKT 在 18,319 个知识点上训练，全局 AUC 0.7027，
+> 预测单条内容需要序列模型：项目曾训练一个 AKT-inspired 变体（18,319 个知识点），但历史 AUC 0.7027 已因测试集模型选择泄漏而撤销，
 > 学习者内 AUC 0.6062（只在同一学习者内部比较，不受学习者整体水平影响）。
 >
 > 边界：数据没有「不复习」对照组，所有保留率都是「被安排复习时答对的比例」；

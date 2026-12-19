@@ -10,15 +10,16 @@
     1  逻辑回归      间隔 + 上次结果
     2  题目身份 + 近期性   不用序列模型能到多少（静态特征上限）
     3  时间窗       24h / 7d / 30d 内的复习次数与成功率
-    4  AKT          单调注意力序列模型
+    4  AKT-inspired 单头因果注意力变体（非 canonical AKT）
 
-评估口径：全部用清洗后的二值数据（outcome = p_recall==1），跨学习者切分。
+评估口径：全部用清洗后的二值数据（outcome = 1 iff p_recall >= 0.999），跨学习者切分。
 HLR 走的是 p_recall 连续值口径，结果在 38 号脚本，不并入这张表。
 """
 
 from __future__ import annotations
 
 import json
+import platform
 import sys
 from pathlib import Path
 
@@ -28,14 +29,28 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import numpy as np
 import pandas as pd
+import sklearn
+import torch
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 
-from akt_model import TEST, TRAIN, load_split, within_user_auc
+from akt_model import TEST, TRAIN, load_split
+from metrics import (
+    learner_cluster_bootstrap_metrics,
+    paired_learner_cluster_bootstrap_differences,
+    within_user_auc_metrics,
+  )
+from features import add_item_target_encoding
+from research_protocol import (
+    file_manifest, git_revision, stable_id_manifest, validate_akt_artifact,
+    verify_download_manifest, verify_preprocessed_source,
+)
 
 OUT = ROOT / "results" / "model_ladder.json"
+AKT_RESULT = ROOT / "results" / "akt_duolingo_item_hist.json"
 SEED = 42
+INFERENCE_RESAMPLES = 1000
 
 
 def build_base(df: pd.DataFrame) -> pd.DataFrame:
@@ -88,41 +103,58 @@ def add_window(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def add_target_encoding(tr: pd.DataFrame, te: pd.DataFrame) -> tuple:
-    """题目身份：用训练集的条目平均正确率编码。必须只用训练集，否则泄漏。"""
-    gm = tr["outcome"].mean()
-    rate = tr.groupby("item_id")["outcome"].mean()
-    cnt = tr.groupby("item_id")["outcome"].size()
-    # 条目样本太少时向全局均值收缩
-    smoothed = (rate * cnt + gm * 20) / (cnt + 20)
-    urate = tr.groupby("user_id")["outcome"].mean()
-    for d in (tr, te):
-        d["item_rate"] = d["item_id"].map(smoothed).fillna(gm)
-        d["user_rate"] = d["user_id"].map(urate).fillna(gm)
-    return tr, te
-
-
 def prep(tr: pd.DataFrame, te: pd.DataFrame, use_window: bool, use_id: bool):
     cols = ["log_gap", "hist_n", "hist_rate"]
     if use_window:
         cols += ["reps_1d", "reps_7d", "reps_30d"]
     if use_id:
-        cols += ["item_rate", "user_rate"]
+        cols += ["item_rate"]
     cols = [c for c in cols if c in tr.columns]
     tr = tr.dropna(subset=["hist_rate"])
     te = te.dropna(subset=["hist_rate"])
-    return (tr[cols].to_numpy(np.float32), tr["outcome"].to_numpy(),
-            te[cols].to_numpy(np.float32), te["outcome"].to_numpy(), cols)
+    test_row_ids = te.index.to_numpy(copy=True)
+    return (
+        tr[cols].to_numpy(np.float32),
+        tr["outcome"].to_numpy(),
+        te[cols].to_numpy(np.float32),
+        te["outcome"].to_numpy(),
+        cols,
+        test_row_ids,
+    )
 
 
 def evaluate(y: np.ndarray, p: np.ndarray, uid: np.ndarray) -> dict:
+    within = within_user_auc_metrics(y, p, uid)
+    inference = learner_cluster_bootstrap_metrics(
+        y,
+        p,
+        uid,
+        n_resamples=INFERENCE_RESAMPLES,
+        seed=SEED,
+        confidence_level=0.95,
+        ece_bins=10,
+    )
     return {
-        "auc": round(float(roc_auc_score(y, p)), 4),
-        "within_user_auc": round(float(within_user_auc(y, p, uid)[0]), 4),
+        "auc": round(float(roc_auc_score(y, p)), 6),
+        "within_user_auc": round(within["pair_weighted"], 6),
+        "within_user_auc_pair_weighted": round(within["pair_weighted"], 6),
+        "within_user_auc_macro": round(within["learner_macro"], 6),
+        "within_user_n_learners": within["n_learners"],
+        "within_user_n_pairs": within["n_pairs"],
+        "inference": inference,
     }
 
 
 def main() -> None:
+    raw_csv_path = ROOT / "data" / "raw" / "learning_traces.13m.csv"
+    download_manifest_path = ROOT / "data" / "raw" / "duolingo_download_manifest.json"
+    verified_source = verify_download_manifest(
+        raw_csv_path, download_manifest_path, ROOT
+    )
+    source_provenance = verify_preprocessed_source(
+        ROOT / "data" / "processed" / "summary_duolingo.json",
+        verified_source,
+    )
     print("[1/5] 载入 ...")
     tr = build_base(load_split(TRAIN))
     te = build_base(load_split(TEST))
@@ -130,70 +162,232 @@ def main() -> None:
 
     tr = add_window(tr)
     te = add_window(te)
-    tr, te = add_target_encoding(tr, te)
+    tr, te = add_item_target_encoding(tr, te, seed=SEED)
 
     results = {}
 
     # ---- 层 0：平凡基线
     print("[2/5] 层 0 平凡基线 ...")
     base_rate = float(tr["outcome"].mean())
-    results["L0_always_forget"] = {"auc": 0.5, "within_user_auc": 0.5,
-                                   "note": "永远预测会忘（p=0）"}
-    results["L0_always_remember"] = {"auc": 0.5, "within_user_auc": 0.5,
-                                     "note": f"永远预测不会忘（p=1），训练集正例率 {base_rate:.4f}"}
+    te_eval = te.dropna(subset=["hist_rate"])
+    y0 = te_eval["outcome"].to_numpy()
+    uid0 = te_eval["user_id"].to_numpy()
+    p_forget = np.zeros(len(y0), dtype=np.float64)
+    p_remember = np.ones(len(y0), dtype=np.float64)
+    results["L0_always_forget"] = {
+        **evaluate(y0, p_forget, uid0),
+        "note": "永远预测会忘（p=0）",
+    }
+    results["L0_always_remember"] = {
+        **evaluate(y0, p_remember, uid0),
+        "note": f"永远预测不会忘（p=1），训练集正例率 {base_rate:.4f}",
+    }
     print(f"    训练集正例率 {base_rate:.4f}（多数类占比决定了朴素准确率的上限意义）")
 
     # ---- 层 1：逻辑回归
     print("[3/5] 层 1 逻辑回归（间隔 + 上次结果）...")
-    Xtr, ytr, Xte, yte, cols = prep(tr, te, use_window=False, use_id=False)
+    Xtr, ytr, Xte, yte, cols, test_rows1 = prep(tr, te, use_window=False, use_id=False)
+    test_users1 = te.loc[test_rows1, "user_id"].to_numpy()
     lr1 = LogisticRegression(max_iter=1000, C=1.0).fit(Xtr, ytr)
     p1 = lr1.predict_proba(Xte)[:, 1]
-    results["L1_logistic"] = {**evaluate(yte, p1, te["user_id"].to_numpy()), "features": cols}
+    results["L1_logistic"] = {**evaluate(yte, p1, test_users1), "features": cols}
     print(f"    AUC {results['L1_logistic']['auc']:.4f}  "
           f"学习者内 {results['L1_logistic']['within_user_auc']:.4f}")
 
     # ---- 层 2：题目身份 + 近期性
     print("[4/5] 层 2 题目身份 + 近期性 ...")
-    Xtr2, ytr2, Xte2, yte2, cols2 = prep(tr, te, use_window=False, use_id=True)
+    Xtr2, ytr2, Xte2, yte2, cols2, test_rows2 = prep(tr, te, use_window=False, use_id=True)
+    test_users2 = te.loc[test_rows2, "user_id"].to_numpy()
     gb2 = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.08,
                                          max_depth=6, random_state=SEED)
     gb2.fit(Xtr2, ytr2)
     p2 = gb2.predict_proba(Xte2)[:, 1]
-    results["L2_item_id"] = {**evaluate(yte2, p2, te["user_id"].to_numpy()), "features": cols2}
+    results["L2_item_id"] = {**evaluate(yte2, p2, test_users2), "features": cols2}
     print(f"    AUC {results['L2_item_id']['auc']:.4f}  "
           f"学习者内 {results['L2_item_id']['within_user_auc']:.4f}")
 
     # ---- 层 3：加时间窗
     print("[5/5] 层 3 时间窗（24h/7d/30d）...")
-    Xtr3, ytr3, Xte3, yte3, cols3 = prep(tr, te, use_window=True, use_id=True)
+    Xtr3, ytr3, Xte3, yte3, cols3, test_rows3 = prep(tr, te, use_window=True, use_id=True)
+    test_users3 = te.loc[test_rows3, "user_id"].to_numpy()
     gb3 = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.08,
                                          max_depth=6, random_state=SEED)
     gb3.fit(Xtr3, ytr3)
     p3 = gb3.predict_proba(Xte3)[:, 1]
-    results["L3_time_window"] = {**evaluate(yte3, p3, te["user_id"].to_numpy()), "features": cols3}
+    results["L3_time_window"] = {**evaluate(yte3, p3, test_users3), "features": cols3}
     print(f"    AUC {results['L3_time_window']['auc']:.4f}  "
           f"学习者内 {results['L3_time_window']['within_user_auc']:.4f}")
     print(f"    时间窗带来的增量：AUC {results['L3_time_window']['auc'] - results['L2_item_id']['auc']:+.4f}"
           f"  学习者内 {results['L3_time_window']['within_user_auc'] - results['L2_item_id']['within_user_auc']:+.4f}")
 
-    # ---- 层 4：AKT（已有结果）
-    akt_path = ROOT / "results" / "akt_duolingo_final.json"
+    # Paired contrasts are valid only when all model predictions refer to the
+    # exact same held-out events in the same order.
+    if not (
+        np.array_equal(test_rows1, test_rows2)
+        and np.array_equal(test_rows2, test_rows3)
+        and np.array_equal(yte, yte2)
+        and np.array_equal(yte2, yte3)
+        and np.array_equal(test_users1, test_users2)
+        and np.array_equal(test_users2, test_users3)
+    ):
+        raise ValueError(
+            "L1/L2/L3 paired comparison requires identical test event rows, "
+            "labels, and learner IDs"
+        )
+
+    comparison_diagnostics = {
+        "L2_vs_L1": paired_learner_cluster_bootstrap_differences(
+            yte, p1, p2, test_users1,
+            reference_row_ids=test_rows1,
+            candidate_row_ids=test_rows2,
+            n_resamples=INFERENCE_RESAMPLES,
+            seed=SEED + 101,
+            confidence_level=0.95,
+            ece_bins=10,
+        ),
+        "L3_vs_L2": paired_learner_cluster_bootstrap_differences(
+            yte2, p2, p3, test_users2,
+            reference_row_ids=test_rows2,
+            candidate_row_ids=test_rows3,
+            n_resamples=INFERENCE_RESAMPLES,
+            seed=SEED + 101,
+            confidence_level=0.95,
+            ece_bins=10,
+        ),
+        "L3_vs_L1": paired_learner_cluster_bootstrap_differences(
+            yte, p1, p3, test_users1,
+            reference_row_ids=test_rows1,
+            candidate_row_ids=test_rows3,
+            n_resamples=INFERENCE_RESAMPLES,
+            seed=SEED + 101,
+            confidence_level=0.95,
+            ece_bins=10,
+        ),
+    }
+    for comparison_name in ("L2_vs_L1", "L3_vs_L2", "L3_vs_L1"):
+        comparison = comparison_diagnostics[comparison_name]
+        macro_delta = comparison["point_difference"]["within_user_auc_learner_macro"]
+        macro_ci = comparison["confidence_intervals"]["within_user_auc_learner_macro"]
+        print(
+            f"    {comparison_name} paired learner-macro AUC delta "
+            f"{macro_delta:+.4f} "
+            f"(95% CI {macro_ci['lower']:+.4f} to {macro_ci['upper']:+.4f})"
+        )
+
+    # ---- 层 4：仅接纳明确标注为新协议产出的 AKT-inspired artifact
+    akt_path = AKT_RESULT
     if akt_path.exists():
         akt = json.loads(akt_path.read_text(encoding="utf-8"))
-        b = akt.get("best", {})
+        valid_artifact, reason = validate_akt_artifact(akt)
+        if not valid_artifact:
+            results["L4_akt"] = {
+                "status": "not_comparable",
+                "note": f"旧结果未纳入模型阶梯：{reason}",
+            }
+            print(f"    跳过 L4：{reason}")
+        else:
+            test = akt["test"]
+            results["L4_akt"] = {
+                "status": "evaluated",
+                "auc": test["auc"],
+                "within_user_auc": test["within_user_auc_pair_weighted"],
+                "within_user_auc_pair_weighted": test["within_user_auc_pair_weighted"],
+                "within_user_auc_macro": test["within_user_auc_macro"],
+                "n_users_eval": test["n_users_eval"],
+                "n_pairs": test["n_pairs"],
+                "inference": test["inference"],
+                "note": "AKT-inspired 变体；协议、复现元数据与学习者级推断诊断已验证，checkpoint 仅由 learner-disjoint validation 选择",
+            }
+            print(f"    AKT-inspired held-out test AUC {test['auc']}  "
+                  f"pair-weighted within-user={test['within_user_auc_pair_weighted']}  "
+                  f"learner-macro={test['within_user_auc_macro']}")
+            print(f"    相对层 3 的增量：AUC {test['auc'] - results['L3_time_window']['auc']:+.4f}")
+    else:
         results["L4_akt"] = {
-            "auc": b.get("auc"), "within_user_auc": b.get("within_user_auc"),
-            "note": "序列模型，18,319 个知识点，注入技能历史；详见 20 号脚本",
+            "status": "not_evaluated",
+            "note": "未找到默认 tag=item_hist 的新协议 AKT-inspired 结果；请先运行 scripts/20_akt_duolingo.py --tag item_hist",
         }
-        print(f"    AKT AUC {b.get('auc')}  学习者内 {b.get('within_user_auc')}")
-        print(f"    相对层 3 的增量：AUC {b.get('auc', 0) - results['L3_time_window']['auc']:+.4f}"
-              f"  学习者内 {b.get('within_user_auc', 0) - results['L3_time_window']['within_user_auc']:+.4f}")
 
     out = {
         "positive_rate": round(base_rate, 4),
         "ladder": results,
-        "note": ("层 0–3 用 HistGradientBoosting / 逻辑回归，层 4 用 AKT。"
-                 "层 2 的 item_rate 用训练集条目均值并向全局均值收缩，避免泄漏。"
+        "comparisons": comparison_diagnostics,
+        "reproducibility": {
+            "schema_version": 1,
+            "git_revision": git_revision(ROOT),
+            "run_command": [sys.executable, *sys.argv],
+            "experiment_config": {
+                "seed": SEED,
+                "item_target_encoding": {"method": "user_group_k_fold_cross_fit", "n_splits": 5, "seed": SEED},
+                "logistic_regression": {"max_iter": 1000, "C": 1.0},
+                "hist_gradient_boosting": {"max_iter": 300, "learning_rate": 0.08, "max_depth": 6, "random_state": SEED},
+                "test_evaluations_per_model": 1,
+                "learner_cluster_bootstrap": {
+                    "resamples": INFERENCE_RESAMPLES,
+                    "seed": SEED,
+                    "confidence_level": 0.95,
+                    "ece_bins": 10,
+                    "intervals": [
+                        "within_user_auc_pair_weighted",
+                        "within_user_auc_learner_macro",
+                        "brier",
+                        "log_loss",
+                        "ece_equal_width",
+                    ],
+                },
+                "test_evaluation_scope": "all rows after feature availability filtering",
+                "hyperparameters_prespecified": True,
+            },
+            "data_manifest": {
+                "raw": file_manifest(raw_csv_path, ROOT),
+                "download_manifest": file_manifest(download_manifest_path, ROOT),
+                "processed_summary": file_manifest(
+                    ROOT / "data" / "processed" / "summary_duolingo.json", ROOT
+                ),
+                "train": file_manifest(TRAIN, ROOT),
+                "test": file_manifest(TEST, ROOT),
+                "typology": file_manifest(ROOT / "results" / "error_typology.csv", ROOT),
+            },
+            "source_provenance": source_provenance,
+            "code_manifest": {
+                "training_script": file_manifest(ROOT / "scripts" / "39_model_ladder.py", ROOT),
+                "download_script": file_manifest(ROOT / "scripts" / "00_download.py", ROOT),
+                "preprocess_script": file_manifest(ROOT / "scripts" / "01_preprocess.py", ROOT),
+                "model_module": file_manifest(ROOT / "src" / "akt_model.py", ROOT),
+                "features_module": file_manifest(ROOT / "src" / "features.py", ROOT),
+                "metrics_module": file_manifest(ROOT / "src" / "metrics.py", ROOT),
+                "protocol_module": file_manifest(ROOT / "src" / "research_protocol.py", ROOT),
+                "requirements": file_manifest(ROOT / "requirements.txt", ROOT),
+            },
+            "split_manifest": {
+                "train": stable_id_manifest(tr["user_id"].unique()),
+                "test": stable_id_manifest(te["user_id"].unique()),
+            },
+            "inference": {
+                "bootstrap_seed": SEED,
+                "bootstrap_resamples": INFERENCE_RESAMPLES,
+                "paired_model_comparisons": {
+                    "method": "paired_percentile_cluster_bootstrap",
+                    "unit": "user_id",
+                    "resamples": INFERENCE_RESAMPLES,
+                    "seed": SEED + 101,
+                    "contrasts": ["L2_vs_L1", "L3_vs_L2", "L3_vs_L1"],
+                },
+                "confidence_level": 0.95,
+                "ece_bins": 10,
+            },
+            "environment": {
+                "python": platform.python_version(),
+                "platform": platform.platform(),
+                "numpy": np.__version__,
+                "pandas": pd.__version__,
+                "scikit_learn": sklearn.__version__,
+                "pytorch": str(torch.__version__),
+                "device": "cpu",
+            },
+        },
+        "note": ("层 0–3 用 HistGradientBoosting / 逻辑回归，层 4 仅在严格验证 protocol metadata 后接纳 AKT-inspired variant。"
+                 "训练集 item_rate 使用按 user_id 分组的 cross-fitting；每个训练学习者的标签不参与自身 item_rate，测试 item_rate 只由完整训练集拟合。旧 AKT JSON 不符合新协议时会被显式跳过。"
                  "时间窗特征由相邻间隔反推（近似滚动窗口），见脚本注释。"),
     }
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")

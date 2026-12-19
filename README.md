@@ -14,6 +14,8 @@
 
 公开可得、带完整复习时间戳的学习记录主要来自语言学习应用。本项目采用 Duolingo 的 1,285 万条记录，回答三个与具体语种无关的问题：间隔是否影响遗忘、单条内容能否预测遗忘、排期能带来多少收益。这些结论适用于任何以「条目」为单位、需要重复练习的学习材料，雅思错句是其中一种。
 
+**原始数据来源与复现入口**：当前规范来源为 Harvard Dataverse 的 Duolingo HLR 数据集 [DOI 10.7910/DVN/N8XJME](https://doi.org/10.7910/DVN/N8XJME)，不是早期使用的第三方镜像。先执行 `python scripts/00_download.py` 查看发布版本、文件校验信息和 API 可见条款；操作者必须自行打开 DOI 页面阅读当前数据集 Terms，之后才可显式使用 `python scripts/00_download.py --accept-dataset-terms`。该参数只记录操作者自我确认，不是自动法律审查或许可证明。原始归档、解压 CSV 与下载 manifest 都保留在本地 `data/raw/`，不会进入 Git；预处理和模型训练会验证来源及哈希链，未验证来源只能用于探索性预处理，不能用于可比较模型实验。许可和数据保留规则见 [DATA_POLICY.md](DATA_POLICY.md)。
+
 雅思错句提供内容与分类：170 条中式英语语料，11 类标签归并为 5 类。两部分结合，形成「先判断哪类错误正在遗忘，再决定练哪几条」的流程。
 
 ## 产品
@@ -34,6 +36,64 @@
 页面版本链：`assets/app_v7_source.html` 为初版设计稿，v8 为三栏版，v9 扩展为四栏版（资料栏、三档词库、预测与预报），v10 加入五种复习题型、掌握度四档与隐私开关。逐项改动、取舍判据与创新点见 `docs/09_多Agent融合完整说明.md`，本轮变更见 `docs/10_变更记录_七问与产品映射.md`。
 
 产品词库 1,405 条与研究用的语义层不同。研究部分的 170 条中式英语语料用于统计错误类型分布，不进入产品界面。
+
+
+### 界面布局与交互审查（2026-12-18）
+
+本轮以成熟协作产品的信息层级与导航一致性、Apple Human Interface Guidelines 的反馈和可访问性原则作为审查参照；只借鉴设计方法，不复制其配色、组件皮肤或品牌语言。
+
+- **保留**：今日页的中心焦点与主行动、复习页桌面端左主区/右分类栏、数据页的 KPI 与主辅分析、四栏导航及极简线稿小鱼。
+- **调整**：移动端复习页将类别筛选提前到练习内容之前；资料页网格限制在内容宽度内，并让四本内置笔记本在桌面端形成均衡的四列，窄屏逐步收敛为两列/单列。
+- **可读性**：提高 KPI、证据账本、资料卡和学习主题卡的关键辅助文字字号，保持暖纸白、深墨灰、暗金与陶土红的原有变量。
+- **键盘与辅助技术**：主导航改用语义化 nav landmark；动态点击区域获得 button 角色、Tab 焦点和 Enter/Space 激活；导入浮层补充 dialog 语义、焦点回收、Escape 关闭与焦点限制，关闭后从可访问树隐藏；关键操作状态提供 polite live announcement。
+- **不改动**：不重新设计首页构图、不增加第五栏、不改变 FSRS-5 公式或功能流程、不改鱼的轮廓、眼睛、字符层、鱼群参数或摆尾逻辑。
+
+本轮新增浏览器回归检查覆盖桌面/移动端复习布局顺序、资料页网格列数、辅助文字字号、动态控件键盘激活和导入弹层关闭行为。验收仍以当前分支 CI 为准；这些自动化测试不替代 VoiceOver/NVDA、真实 iOS Safari 与 Android 浏览器人工走查。
+
+参考：Linear《A calmer interface for a product in motion》（2026-03-12，导航一致性、注意力层级与结构性分隔线）：<https://linear.app/now/behind-the-latest-design-refresh>；Apple Human Interface Guidelines《Layout》《Design principles》：<https://developer.apple.com/design/human-interface-guidelines/layout/>、<https://developer.apple.com/design/human-interface-guidelines/design-principles/>.
+
+
+### 数据页第二轮审查（2026-12-18）
+
+本轮先对指标口径做了逐项核对，再调整排版；不改 FSRS 公式、不改复习记录、不把估算值伪装成真实测验结果。
+
+- **当前风险摘要**：按有练习记录的类别计算其已练习条目的平均复发风险（1−R），只比较有样本的类别；没有记录时显示明确空状态，不把未练类别展示为 0% 风险。
+- **指标命名**：累计评分记录显示为 Review Events；原 DUE TODAY 实际是已练习条目中估算风险大于 30% 的数量，改称 Review Priority；原 MASTERY 只对已练习条目求平均 R，改称 Mean Retrievability；连续天数来自手动打卡，明确标记为 Check-in Streak。
+- **层级**：风险类别与七日可提取性曲线保持为主分析；手动打卡作为辅助行为指标；全词库掌握度分布与可选后端账本并列；18 周热力图独立放在下方。
+- **口径修正**：热力图的文字摘要此前统计了全部历史日期，却只展示最近 18 周。本轮改为只汇总图中可见的 126 天；后端账本把 EVIDENCE 更名为 LATEST EVENT，避免把最新事件 ID 误读成事件数量。
+- **响应式**：桌面端将掌握度与后端账本并列，窄屏自动堆叠；保留暖纸白、暗金、细线和无阴影的编辑式视觉。
+
+新增浏览器回归测试会注入一组短期/历史外的合成复习记录，分别核对风险摘要的分母、指标名称、桌面/移动辅助区排布，以及热力图仅统计可见时间窗。合成记录只用于测试，不写入真实用户数据。
+
+
+### 日历时间因果特征原语（2026-12-18）
+
+新增 `add_causal_temporal_features()`，独立于既有 learner-disjoint 特征流水线，供 calendar-time/prequential 评估使用。它按绝对 UTC `event_ts` 构造全局、item、learner、learner-item 历史先验、严格早于当前事件的最近间隔，以及 1/7/30 天窗口计数与成功率。
+
+同一 UTC 时间戳的事件先聚合，再计算历史，因此同秒事件互不读取对方标签；窗口为 `[t-window, t)`，包含下界、排除当前时刻。未知 learner/item 使用当时的全局历史先验，平滑参数可配置。函数保持输入行顺序/index，不修改输入。
+
+**重要边界**：该特征构造按在线/序贯评估语义工作。未来事件可使用已经发生、时间严格早于当前事件的历史测试结果；它不表示所有未来测试标签在同一时刻都已知。旧 `add_sequence_features()`、L0–L4 learner-disjoint 训练脚本没有被替换。当前完成的是合成数据下的特征原语和无泄漏测试，尚未接入时间切分训练/验证/测试流程，也没有真实 calendar-time 指标。
+
+
+### 日历时间三段式评估准备与分区清单（2026-12-18）
+
+新增 `prepare_calendar_time_evaluation()`：在明确的 UTC 验证 cutoff 与最终测试 cutoff 下，先生成严格 past-only 特征，再拆分 train、validation、final test。验证期与测试期分别按各自 cutoff 前是否见过学习者拆为 known/unseen；cohort 身份依据完整历史事件流判断，首次接触事件即使不作为预测目标，也会让该学习者成为后续的 known learner。验证期首次出现、到最终测试期再次出现的学习者会归入 test-known。
+
+输入全集、每个总分区和 known/unseen 子分区的 manifest 记录事件行数、学习者数、正负标签数、UTC 时间范围、事件行 SHA-256 和学习者集合 SHA-256。事件哈希基于 user/item/UTC timestamp/outcome 的无序行哈希，保留重复行数量，因此不依赖输入行序，同时能检测目标标签变化。
+
+该函数负责因果特征、目标事件筛选和三段式分区；Duolingo 目标事件要求存在严格早于当前 UTC 时间戳的同学习者/同条目历史，且 `elapsed_days >= 0`。首次接触事件只作为后续历史，不进入预测目标。新增 `scripts/54_temporal_model_ladder.py`，提供 L0 训练期正例率、L1 逻辑回归、L2 条目/学习者历史、L3 时间窗模型的独立时间外推训练入口。它要求操作者显式传入 UTC cutoff，不自动挑选时间点；验证期结束后用 train+validation 重拟合，再对 final test 评估一次。**尚未选定真实 UTC cutoff、尚未在真实数据上运行，因此没有真实时间外推指标**。
+
+
+
+时间外推实验（必须先依据数据覆盖范围预先冻结 UTC 时间点，不得看完分数再调 cutoff）：
+
+```bash
+python scripts/54_temporal_model_ladder.py \
+  --validation-cutoff 2013-06-01T00:00:00Z \
+  --test-cutoff 2013-09-01T00:00:00Z
+```
+
+上面日期仅为命令格式示例，**不是本项目已确定的实验 cutoff**。真实执行前应先检查 `summary_duolingo.json` 的 UTC 覆盖范围和各时间窗样本量，再在实验记录中冻结日期与门槛。结果写入 `results/temporal_model_ladder.json`；该脚本不会覆盖 learner-disjoint `model_ladder.json`。
 
 ## 排期的适用条件
 
@@ -100,6 +160,9 @@ Duolingo `learning_traces.13m`（Settles & Meeder, 2016, ACL；MIT 开源）。�
 
 ## 方法：五层模型
 
+> **科研审计状态（2026-12-17）**：下面的数值均为历史实验快照，不可作为当前无泄漏 held-out 性能证据。复核发现：旧模型阶梯的 user_rate 使用了学习者全量标签；随后虽改为只使用训练分区的 item_rate，但训练行仍使用包含自身目标标签的完整训练集统计，存在目标自泄漏。AKT 旧脚本还曾逐 epoch 查看测试 AUC 并据此选择 checkpoint，且重叠窗口重复计入目标事件。当前工作分支进一步改为按 user_id 分组交叉拟合训练集 item_rate，并要求 AKT 结果携带明确的切分、checkpoint 与单次测试评估协议元数据；旧 JSON 会被模型阶梯拒绝。由于原始数据不在仓库，当前尚未在修正协议下重训，所有旧指标仍须重算。
+
+
 每层须回答「相对上一层增加何种信息」。若简单基线已接近主模型，复杂度不成立。
 
 | 层 | 模型 | 特征数 | 检验目标 | AUC / 学习者内 | 产出 |
@@ -108,11 +171,19 @@ Duolingo `learning_traces.13m`（Settles & Meeder, 2016, ACL；MIT 开源）。�
 | 1 | 逻辑回归（间隔 + 次数 + 历史正确率） | 3 | 基础信号强度 | 0.5446 / 0.5103 | `model_ladder.json: L1` |
 | 2 | 题目身份 + 近期性（HistGradientBoosting） | 5 | 非序列方法上限 | 0.6264 / 0.5996 | `model_ladder.json: L2` |
 | 3 | 加入时间窗 24h / 7d / 30d | 8 | 时间窗增量 | 0.6261 / 0.5996 | `model_ladder.json: L3` |
-| 4 | AKT 单调注意力（18,319 知识点） | 序列 | 序列建模增益 | **0.7157 / 0.6350** | `akt_duolingo_mono.json: best` |
+| 4 | AKT-inspired 单头因果注意力变体（18,319 知识点） | 序列 | 序列建模增益 | **旧快照，待重算** | `scripts/20_akt_duolingo.py` |
 
-层 4 取 decay=1.0（精度优先档）。`model_ladder.json` 另记有一档 AKT（decay=0，AUC 0.7027 / 学习者内 0.6062），两者相差 1.30pp。
+模型代码中的 `decay` 是固定超参数，对点积得分加入 `−decay·log(1+|i−j|)` 加性偏置；它不是原论文 AKT 的可学习指数衰减率。当前层 4 的旧数值已因测试集选择和特征协议问题撤销为有效证据，须按新协议重训。
 
-**序列增益的量化**：学习者内 AUC 上，非序列的层 2 为 0.5996，层 4 为 0.6062，增量 **+0.0066**；事件级梯度提升树 0.7212 高于序列模型的 0.7157。保留序列架构是为跨域迁移预留，不是本数据上的收益。
+**标签口径边界**：Duolingo 的 outcome 是 learner-lexeme session 是否达到完全正确；它不是单次延迟回忆，也不能直接证明 IELTS 错句的长期记忆收益。开启 `--keep-partial` 时，部分正确 session 会以 outcome=0 保留，改变了目标定义，见 `docs/02_数据与特征.md` §2.1。
+
+**时间验证边界**：新预处理 schema 额外保留 `event_ts`（统一单位后的 UTC Unix 秒），而 `t_days` 仍只是每位学习者内部的相对天数。`scripts/54_temporal_model_ladder.py` 已接入因果特征、三段式时间切分和 L0–L3 模型训练；但它必须使用操作者事先冻结的 cutoff，不能从测试结果反向选择。当前没有原始数据副本和已冻结 cutoff，因此尚无真实 calendar-time holdout 指标。
+
+**学习者内 AUC 口径**：旧 `within_user_auc` 是 pair-weighted 版本，即每位学习者按其正负样本对数加权；它不等于给每位学习者相同权重的 macro AUC。新实验会并列报告 `within_user_auc_pair_weighted` 与 `within_user_auc_macro`，并注明符合条件的学习者数及样本对数。两种口径不可互换。
+
+**新协议的推断与校准输出（实现已接入，尚无新训练数值）**：AKT 与基线模型结果会按 `user_id` 学习者簇进行 percentile bootstrap，报告学习者内两种 AUC、Brier、log-loss、10 等宽箱 ECE 的 95% 区间及 reliability bins。对严格对齐的 L1/L2/L3 共同测试事件，另输出 L2−L1、L3−L2、L3−L1 的 paired learner-cluster 差值区间；必须匹配唯一 row IDs、标签和用户顺序。全局 AUC 差值仍只给点估计，不提供区间；AKT L4 因序列抽样及逐事件 row ID 尚未对齐，不参加这些 paired contrasts。若 AKT 测试序列触发上限抽样，其单模型区间只描述实际纳入的评估样本。当前原始数据未提供，尚无任何新区间或校准结果可供引用；所有 paired contrasts 也未做多重比较校正，不能作为确认性模型优越性结论。
+
+**序列增益的量化（旧实验快照，待重算）**：历史文档曾报告层 2 到层 4 的学习者内 AUC 增量为 +0.0066；该差值不再作为有效测试结论。完整模型比较必须在统一的 train/validation/test 学习者切分和目标掩码下重跑。
 
 「五」节的四档前沿为同一配置在序列长度 80、样本 4,000 条下的结果，与本表（长度 150）口径不同，数值不可直接比较。
 
@@ -198,7 +269,7 @@ HLR 的 MAE 高于常数预测 0.0004。本日志中回忆率对任何自变量�
 
 ### 五、注意力：精度与可解释性的连续权衡
 
-AKT 注意力为单调形式（距离越远权重越低），普通因果掩码仅屏蔽未来，不保证单调。引入 `−decay·log(1+距离)` 项后取四档：
+本项目实现的是 AKT-inspired 单头因果注意力变体：在点积得分上加入 `−decay·log(1+|i−j|)` 加性 recency bias。它会惩罚远距离位置，但内容相似度仍可能使较远位置获得更高权重，因此不保证注意力权重严格单调，也不是原论文的完整 AKT 机制。原论文采用乘法指数衰减与 context-aware distance，并指出其减法式替代没有达到相当表现。见 [Ghosh et al. (2020)](https://doi.org/10.1145/3394486.3403282)。
 
 | 档位 | decay | 全局 AUC | 学习者内 AUC | 同知识点注意力 | 相对均匀分布 |
 |---|---|---|---|---|---|
@@ -363,7 +434,7 @@ pip install -r requirements-ocr.txt
 python tools/ocr_server.py
 ```
 
-仅监听 `127.0.0.1:8080`。测试样本一页中英混排文本，6 行全部识别正确。未安装该组件时网页使用 Tesseract 浏览器端 OCR，中文识别率较低。识别结果进入校对界面逐条确认后才入库，未确认的文本不生成复习卡片。
+仅监听 `127.0.0.1:8080`。默认 CORS 只放行 `http://localhost:8899`、`http://127.0.0.1:8899` 与项目 GitHub Pages；opaque 的 `Origin: null`（`file://` / sandbox）默认拒绝。使用本地 OCR 服务时请通过 `python -m http.server 8899` 打开网页；确有需要时可显式设置 `OCR_ALLOWED_ORIGINS="null,http://localhost:8899,http://127.0.0.1:8899,https://miluoso.github.io"`，但这会允许任何具有 opaque origin 的页面，不建议在浏览不可信网页时开启。测试样本一页中英混排文本，6 行全部识别正确。未安装该组件时网页使用 Tesseract 浏览器端 OCR，中文识别率较低。识别结果进入校对界面逐条确认后才入库，未确认的文本不生成复习卡片。
 
 网页导入同时支持图片与 PDF：PDF 在本地逐页拆图后走同一 OCR 流程，文件不上传。手写内容在浏览器中先做灰度与 Otsu 二值化增强再识别。导入项标注来源（照片或 PDF 页码），便于回溯。
 
@@ -373,7 +444,7 @@ python tools/ocr_server.py
 
 生成功能（导图、挖空、出题）默认只用本地规则法，笔记原文不出设备。本机 `localhost` 环境可调用本地 Ollama；公网部署下，只有用户在设置面板主动勾选「允许云端 AI」后才会加载 Puter 公共模型并把英文句子发往第三方，未勾选则不加载该脚本。任一路径失败以规则法兜底，8 秒超时回退。
 
-可选后端的事件库只写类别、严重度、评分与原文的 SHA-256 前 16 位指纹，不存句子与答案原文。CORS 只放行本地来源与 `file://` 的空来源。
+可选后端的事件库只写类别、严重度、评分与原文的 SHA-256 前 16 位指纹，不存句子与答案原文。CORS 默认只放行明确的本机 HTTP 来源和项目 GitHub Pages；`Origin: null`（`file://` / sandbox）需开发者显式 opt-in。
 
 设置面板提供全量备份导出／导入与一键清除（5 类 key 加授权开关与匿名 ID）。完整数据流、第三方清单与清除方式见 [PRIVACY.md](PRIVACY.md)。
 
@@ -433,6 +504,7 @@ python scripts/52_verify_readme.py
 | `32_gap_within_item.py` | `results/gap_within_item.json` | 组内配对 −1.28pp |
 | `33_forgetting_layers.py` | `figures/forgetting_by_mastery.png` | 层间 10.2pp 对层内 4.7pp |
 | `39_model_ladder.py` | `results/model_ladder.json` | 五层阶梯，时间窗 −0.0003 |
+| `54_temporal_model_ladder.py` | `results/temporal_model_ladder.json` | 独立日历时间外推 L0–L3；需预先冻结 UTC cutoff |
 | `38_hlr.py` | `results/hlr.json` | HLR 未超越常数预测 |
 | `43_attention_pareto.py` | `results/attention_pareto.json` | 四档精度–可解释性前沿 |
 | `41_attention_utility.py` | `results/attention_utility.json` | 单档注意力效用 |

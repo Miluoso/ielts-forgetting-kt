@@ -281,7 +281,8 @@ main{height:100vh;padding:74px 0 78px}
 .nav button .ic svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:1.5;
   stroke-linecap:round;stroke-linejoin:round}
 .nav button.on{color:var(--acc2);font-weight:400}
-@media(max-width:560px){.line{font-size:22px}.q{font-size:.98rem}.top{padding:0 20px}.panel{right:18px}}
+@media(max-width:560px){.line{font-size:22px}.q{font-size:.98rem}.top{padding:0 20px}.panel{right:18px}.nav button{min-height:40px}}
+@media(max-width:800px){.nav button{min-height:40px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* ===== 拍照导入 · 中式表达归因（作品三） ===== */
 .pmask{position:fixed;inset:0;z-index:20;background:rgba(6,8,14,.55);display:flex;align-items:center;justify-content:center;
@@ -549,22 +550,156 @@ main{height:100vh;padding:74px 0 78px}
 .duo-note{font-size:.62rem;color:var(--ink2);line-height:1.8;margin-top:6px}
 .duo-note b{color:var(--acc);font-weight:400}
 .lock-tip{font-size:.64rem;color:var(--warn);margin-left:8px}
+/* ===== 产品体验升级 v1：层级、操作反馈与响应式布局（不触碰海洋画布） ===== */
+:root{--content-gutter:clamp(18px,3.2vw,48px)}
+main{padding-top:82px;padding-bottom:82px}
+.view{padding-left:var(--content-gutter);padding-right:var(--content-gutter);scrollbar-gutter:stable}
+.view.on{animation:view-enter .22s ease-out}
+@keyframes view-enter{from{opacity:.72;transform:translateY(3px)}to{opacity:1;transform:none}}
+.skeleton-today .center{max-width:680px}
+.skeleton-review .layout{max-width:1080px;grid-template-columns:minmax(0,1fr) 184px;gap:clamp(28px,4vw,56px)}
+.skeleton-review .stage{max-width:760px}
+.skeleton-data .layout,.skeleton-learn .learn-wrap{max-width:1080px}
+.skeleton-review .q.prompt,.quiz-box,.cloze-line{max-width:720px}
+.eyebrow{letter-spacing:.18em}.line{max-width:34ch;margin-left:auto;margin-right:auto;text-wrap:pretty}
+.today-main{min-height:48px;min-width:236px}
+.today-main,.learn-btns button,.rate button,.quiz-box .qz-opt,.quiz-box .qz-yn button,.lib-add,.chip,.mini,.nav button,.top button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.today-main:focus-visible,.chip:focus-visible,.mini:focus-visible,.rate button:focus-visible,.quiz-box button:focus-visible,.learn-btns button:focus-visible,.learn-back:focus-visible,.nd-back:focus-visible,.nd-tools button:focus-visible,.lib-card:focus-visible,.lib-add:focus-visible,.nav button:focus-visible,.top button:focus-visible,.bar input:focus-visible,.bar textarea:focus-visible,.learn-write textarea:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.rate button,.quiz-box .qz-opt,.quiz-box .qz-yn button,.learn-btns button{min-height:44px}
+.mode-sw{gap:4px;padding:3px;border-radius:12px}.mode-sw span{min-height:38px;display:inline-flex;align-items:center;padding:7px 14px}
+.kpi{padding:18px;min-height:92px}.kpi .k,.ledger-row .k{line-height:1.5}
+.data-grid{gap:clamp(24px,3.6vw,42px)}.ledger{border-radius:8px;overflow:hidden}.ledger-row{padding:15px 16px}
+.lib-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:14px}.lib-card{min-height:148px;padding:20px 18px 16px}
+.learn-grid{gap:16px}.learn-cell{min-height:148px;padding:20px 18px}.bar{min-height:48px}.bar input,.bar textarea{min-width:0}
+.search-pop,.panel{box-shadow:0 12px 36px rgba(30,26,18,.09)}
+@media(min-width:1200px){.view{padding-top:18px;padding-bottom:36px}.skeleton-review .layout{gap:64px}.skeleton-data .layout{padding-top:16px}.skeleton-today .center{padding-top:24px}}
+@media(max-width:800px){main{padding-top:68px;padding-bottom:74px}.view{padding:8px 20px 28px}.skeleton-review .layout{grid-template-columns:minmax(0,1fr);gap:22px}.skeleton-review .rail{border-left:0;border-top:1px solid var(--hair);padding:16px 0 0;position:static}.skeleton-review .rail .chip{display:inline-flex;width:auto;margin:0 7px 8px 0;min-height:38px;align-items:center}.skeleton-review .rail .meta{margin-top:12px}.skeleton-review .stage{width:100%;max-width:none}.data-grid{grid-template-columns:minmax(0,1fr);gap:26px}.kpis{margin-bottom:22px}.nav{height:66px;padding-bottom:env(safe-area-inset-bottom)}.nav button{min-width:64px;min-height:44px;padding:3px 8px;gap:4px}}
+@media(max-width:560px){.view{padding-left:16px;padding-right:16px}.top{top:14px;padding:0 16px}.search-pop{top:48px;right:12px;width:calc(100vw - 24px)}.panel{top:48px;right:12px}.skeleton-today .center{padding-top:6px}.skeleton-today .line{font-size:clamp(18px,5vw,21px)}.today-num{font-size:clamp(62px,19vw,88px)}.today-main{width:min(100%,340px);min-height:48px}.today-subs{width:100%;gap:8px}.today-subs .chip{flex:1;min-width:calc(50% - 8px);padding:10px 8px}.q.prompt{font-size:1.12rem;line-height:1.75;margin:20px auto}.mode-sw{max-width:100%}.mode-sw span{padding:7px 10px;font-size:.66rem}.answer-row{gap:8px}.rate{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rate button{min-width:0;padding:9px 8px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi{padding:14px 12px;min-height:82px}.ledger{grid-template-columns:repeat(2,minmax(0,1fr))}.learn-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.learn-cell{padding:15px 13px;min-height:132px}.lib-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.lib-card{padding:14px 12px;min-height:128px}.days{gap:6px!important}}
+@media(max-width:380px){.view{padding-left:12px;padding-right:12px}.learn-grid,.lib-grid{grid-template-columns:minmax(0,1fr)}.today-subs .chip{min-width:100%}.brow{grid-template-columns:64px minmax(0,1fr) 38px;gap:8px}.ledger{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.view.on{animation:none}}
+
+/* ===== 体验精修：布局顺序、资料网格与可读性 ===== */
+#v3 .layout{width:100%;max-width:1080px;margin:0 auto}
+#libRoot{width:100%;max-width:1080px;margin:0 auto}
+#libRoot .lib-grid{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));
+  gap:16px;
+}
+.kpi .k{font-size:.72rem;line-height:1.5}
+.ledger-row .k{font-size:.7rem;line-height:1.5}
+.lib-card .meta{font-size:.7rem;line-height:1.5}
+.learn-cell .lk{font-size:.68rem}
+.learn-cell .lm{font-size:.7rem;line-height:1.55}
+.mode-sw span{font-size:.72rem}
+.rate button small{font-size:.68rem;line-height:1.4}
+.cloze-tip,.flashcard .fc-face,.flashcard .fc-tip{font-size:.7rem;line-height:1.5}
+.hm-foot,.mastery-legend span{font-size:.7rem}
+.pbox .px{
+  appearance:none;-webkit-appearance:none;
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:44px;min-height:44px;padding:0 10px;
+  border:0;background:transparent;font:inherit;
+  color:var(--ink2);cursor:pointer;border-radius:3px;
+}
+.pbox .px:hover{color:var(--acc);background:var(--glass-b)}
+.pbox .px:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+[data-keyboard-action="true"]:focus-visible{
+  outline:2px solid var(--acc);outline-offset:3px;
+}
+#pmask .pbox{max-height:min(86vh,860px);overflow-y:auto;overscroll-behavior:contain}
+/* 关闭时退出可访问树，同时保留淡出过渡。 */
+.pmask{visibility:hidden;transition:opacity .25s,visibility 0s linear .25s}
+.pmask.on{visibility:visible;transition-delay:0s}
+@media(max-width:800px){
+  /* 手机上先呈现筛选，再呈现题目，减少反复滚动。 */
+  #v1 .layout{display:flex;flex-direction:column;gap:18px}
+  #v1 .rail{
+    order:0;width:100%;border:0;border-bottom:1px solid var(--hair);
+    padding:0 0 14px;position:static;
+  }
+  #v1 .stage{order:1;width:100%}
+  #v1 .rail .rl{margin-bottom:8px}
+  #v1 .rail .cat-desc{margin:0 0 10px}
+  #v1 .rail .chip{display:inline-flex;width:auto;min-height:40px;align-items:center;margin:0 7px 7px 0}
+}
+@media(max-width:720px){
+  #libRoot .lib-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+}
+@media(max-width:560px){
+  .mode-sw span{font-size:.68rem}
+}
+@media(max-width:420px){
+  #libRoot .lib-grid{grid-template-columns:minmax(0,1fr)}
+}
+
+
+/* ===== 数据页第二轮：核心指标层级、口径说明与长页节奏 ===== */
+.data-insight{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  gap:20px;padding:17px 20px;margin:-4px 0 18px;
+  border:1px solid var(--hair);border-left:2px solid var(--acc);
+  border-radius:8px;background:var(--glass);
+}
+.data-insight .di-k{font:400 .68rem/1.4 var(--serif);letter-spacing:.14em;color:var(--acc2)}
+.data-insight .di-title{font-size:1.16rem;line-height:1.4;color:var(--ink);margin-top:5px}
+.data-insight .di-meta{font-size:.74rem;line-height:1.6;color:var(--ink2);margin-top:4px}
+.data-insight-score{text-align:right;min-width:112px}
+.data-insight-score strong{display:block;font:300 clamp(28px,3.4vw,38px)/1 var(--serif);font-variant-numeric:tabular-nums;color:var(--acc)}
+.data-insight-score span{display:block;font-size:.68rem;color:var(--ink2);margin-top:6px;letter-spacing:.04em}
+.kpis .kpi{min-width:0;min-height:100px;padding:15px 14px}
+.kpis .kpi-primary{background:var(--glass-b);border-left:2px solid var(--acc)}
+.kpi .kpi-hint{font-size:.7rem;line-height:1.45;color:var(--ink2);margin-top:7px}
+.kpi-primary .v{color:var(--acc)}
+.data-grid{gap:clamp(22px,3vw,34px)}
+.data-panel{min-width:0}
+.data-panel .sec-t,.data-secondary-grid .sec-t,.hm-wrap .sec-t{
+  font-size:.72rem;line-height:1.45;letter-spacing:.12em;margin-bottom:8px;
+}
+.sec-desc{font-size:.74rem;line-height:1.65;color:var(--ink2);margin:0 0 14px;max-width:62ch}
+.data-panel .curve{margin-top:26px;padding-top:18px;border-top:1px solid var(--hair)}
+.data-panel .curve .lb{text-align:left;letter-spacing:.06em}
+.data-grid .check{margin-top:20px;padding-top:18px}
+.data-secondary-grid{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);
+  gap:clamp(22px,3vw,34px);margin-top:30px;align-items:start;
+}
+.data-secondary-grid .mastery-wrap,.data-secondary-grid .ledger-wrap{
+  min-width:0;margin:0;padding-top:18px;border-top:1px solid var(--hair);
+}
+.data-secondary-grid .sec-desc{min-height:2.9em}
+.data-secondary-grid .ledger{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hm-wrap{margin-top:30px;padding-top:20px}
+.hm{max-width:780px}
+@media(max-width:800px){
+  .data-secondary-grid{grid-template-columns:minmax(0,1fr);gap:22px}
+  .data-secondary-grid .sec-desc{min-height:0}
+}
+@media(max-width:560px){
+  .data-insight{grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:14px}
+  .data-insight-score{min-width:80px}
+  .data-insight .di-title{font-size:1.02rem}
+  .data-insight .di-meta,.sec-desc{font-size:.72rem}
+  .kpis .kpi{min-height:108px;padding:13px 11px}
+  .kpi .kpi-hint{font-size:.68rem}
+  .data-secondary-grid .ledger{grid-template-columns:minmax(0,1fr)}
+}
+
 </style>
 </head>
 <body>
-<canvas id="sea"></canvas>
+<canvas id="sea" aria-hidden="true"></canvas>
 
 <div class="top">
   <div class="tools">
-    <button class="icobtn" id="searchBtn" onclick="toggleSearch()" title="搜索词句" aria-label="搜索"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.4 15.4 21 21"/></svg></button>
-    <button class="menu" id="menuBtn" onclick="toggleMenu()">设置 ☰</button>
+    <button class="icobtn" id="searchBtn" onclick="toggleSearch()" title="搜索词句" aria-label="搜索" aria-controls="searchPop" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.4 15.4 21 21"/></svg></button>
+    <button class="menu" id="menuBtn" onclick="toggleMenu()" aria-controls="panel" aria-expanded="false">设置 ☰</button>
   </div>
 </div>
-<div class="search-pop" id="searchPop">
-  <div class="bar"><input autocomplete="off" id="search" oninput="doSearch()" placeholder="Search Phrase"></div>
+<div class="search-pop" id="searchPop" role="search" aria-label="词句搜索">
+  <div class="bar"><input autocomplete="off" id="search" type="search" aria-label="搜索词句" oninput="doSearch()" placeholder="Search Phrase"></div>
   <div class="results" id="results"></div>
 </div>
-<div class="panel" id="panel">
+<div class="panel" id="panel" role="group" aria-label="设置">
   <button onclick="toggleTheme()">day / night</button>
   <hr>
   <button onclick="exportData()">export backup</button>
@@ -587,7 +722,7 @@ main{height:100vh;padding:74px 0 78px}
       <div class="today-rule"></div>
       <div class="today-actions">
         <button class="today-main" onclick="goLearn()">开始学习 →</button>
-        <div class="today-stat"><span id="todayStat">picking today's lines…</span></div>
+        <div class="today-stat" role="status" aria-live="polite"><span id="todayStat">picking today's lines…</span></div>
         <div class="today-subs">
           <span class="chip" onclick="go(1)">开始复习</span>
           <span class="chip" onclick="go(2)">看体检</span>
@@ -637,7 +772,7 @@ main{height:100vh;padding:74px 0 78px}
             <button onclick="rate(2)">良好<small>3 天</small></button>
             <button onclick="rate(3)">简单<small>7 天</small></button>
           </div>
-          <div class="note" id="note"></div>
+          <div class="note" id="note" role="status" aria-live="polite" aria-atomic="true"></div>
         </div>
       </div>
       <div class="rail">
@@ -657,19 +792,43 @@ main{height:100vh;padding:74px 0 78px}
   <div class="view skeleton-data" id="v2">
     <div class="layout">
       <div class="eyebrow">RESULT</div>
-      <div class="line">最薄弱的是这<em>一类</em>。</div>
+      <div class="line">先看当前风险，再看变化。</div>
+      <div class="data-insight" aria-label="当前复习优先级">
+        <div class="data-insight-copy">
+          <div class="di-k">HIGHEST CURRENT RISK</div>
+          <div class="di-title" id="dataRiskName">开始几次复习后显示</div>
+          <div class="di-meta" id="dataRiskMeta">只比较已有练习记录的类别；尚无记录时不推断薄弱项。</div>
+        </div>
+        <div class="data-insight-score">
+          <strong id="dataRiskValue">—</strong>
+          <span>estimated risk</span>
+        </div>
+      </div>
       <div class="kpis">
-        <div class="kpi"><div class="k">REVIEWS</div><div class="v" id="kpiReviews">0</div></div>
-        <div class="kpi"><div class="k">DUE TODAY</div><div class="v" id="kpiDue">0</div></div>
-        <div class="kpi"><div class="k">MASTERY</div><div class="v"><em id="kpiMastery">—</em></div></div>
-        <div class="kpi"><div class="k">STREAK</div><div class="v" id="kpiStreak">0<small style="font-size:.4em; color:var(--ink2)"> d</small></div></div>
+        <div class="kpi">
+          <div class="k">REVIEW EVENTS</div><div class="v" id="kpiReviews">0</div>
+          <div class="kpi-hint">累计评分记录</div>
+        </div>
+        <div class="kpi kpi-primary">
+          <div class="k">REVIEW PRIORITY</div><div class="v" id="kpiDue">0</div>
+          <div class="kpi-hint">已练习且估算风险高于 30%</div>
+        </div>
+        <div class="kpi">
+          <div class="k">MEAN RETRIEVABILITY</div><div class="v"><em id="kpiMastery">—</em></div>
+          <div class="kpi-hint">仅统计已练习条目的平均 R</div>
+        </div>
+        <div class="kpi">
+          <div class="k">CHECK-IN STREAK</div><div class="v" id="kpiStreak">0<small> d</small></div>
+          <div class="kpi-hint">连续打卡天数，不等于复习天数</div>
+        </div>
       </div>
       <div class="data-grid">
-        <div>
-          <div class="sec-t">RECOVERY RISK BY TYPE</div>
+        <section class="data-panel data-risk" aria-labelledby="riskSectionTitle">
+          <div class="sec-t" id="riskSectionTitle">RECOVERY RISK BY TYPE</div>
+          <div class="sec-desc">已练习条目的当前平均复发风险（1−R）；点击类别可展开相关复习历史。</div>
           <div class="bars" id="bars"></div>
           <div class="curve">
-            <div class="lb" id="curveLb">mastery · last 7 days</div>
+            <div class="lb" id="curveLb">mean retrievability · last 7 days</div>
             <svg id="curveSvg" preserveAspectRatio="none" viewBox="0 0 320 110">
               <line stroke="var(--hair)" stroke-width="1" x1="0" x2="320" y1="16" y2="16"/>
               <line stroke="var(--hair)" stroke-width="1" x1="0" x2="320" y1="88" y2="88"/>
@@ -682,27 +841,33 @@ main{height:100vh;padding:74px 0 78px}
               <polyline fill="none" id="cline" points stroke="var(--acc2)" stroke-width="2"/>
             </svg>
           </div>
-        </div>
-        <div>
-          <div class="sec-t">CONSISTENCY</div>
+        </section>
+        <section class="data-panel data-consistency" aria-labelledby="consistencySectionTitle">
+          <div class="sec-t" id="consistencySectionTitle">CHECK-IN CONSISTENCY</div>
+          <div class="sec-desc">这里统计的是手动打卡；它与评分记录、实际复习次数分开计算。</div>
           <div class="check">
             <div class="streak"><b id="streakN">0</b> day streak</div>
             <div class="days" id="checkDays"></div>
             <div class="choices"><span class="chip" id="checkBtn" onclick="checkIn()">check in</span></div>
           </div>
-        </div>
+        </section>
       </div>
-      <div class="mastery-wrap">
-        <div class="sec-t">MASTERY · BY RETRIEVABILITY</div>
-        <div class="mastery-bar" id="masteryBar"></div>
-        <div class="mastery-legend" id="masteryLegend"></div>
-      </div>
-      <div class="ledger-wrap">
-        <div class="sec-t">EVIDENCE LEDGER</div>
-        <div class="ledger" id="ledgerBox"></div>
+      <div class="data-secondary-grid">
+        <section class="mastery-wrap" aria-labelledby="masterySectionTitle">
+          <div class="sec-t" id="masterySectionTitle">WHOLE LIBRARY · RETRIEVABILITY</div>
+          <div class="sec-desc">稳固 R≥85%；稳定 60–85%；将忘低于 60%；未练习单独计数。</div>
+          <div class="mastery-bar" id="masteryBar"></div>
+          <div class="mastery-legend" id="masteryLegend"></div>
+        </section>
+        <section class="ledger-wrap" aria-labelledby="ledgerSectionTitle">
+          <div class="sec-t" id="ledgerSectionTitle">OPTIONAL BACKEND LEDGER</div>
+          <div class="sec-desc">连接本地后端时显示最新事件编号与服务成本；未连接时本机复习照常。</div>
+          <div class="ledger" id="ledgerBox"></div>
+        </section>
       </div>
       <div class="hm-wrap">
         <div class="sec-t">REVIEW ACTIVITY · LAST 18 WEEKS</div>
+        <div class="sec-desc">每格代表一天；只汇总当前图中可见的 126 天。</div>
         <div class="hm" id="heatmap"></div>
         <div class="hm-foot">
           <span id="hmStat">存在这台设备上 · 每一次复习都留下一个格子</span>
@@ -721,19 +886,19 @@ main{height:100vh;padding:74px 0 78px}
 
 <!-- 拍照导入浮层 -->
 <div class="pmask" id="pmask" onclick="if(event.target===this)closePhoto()">
-  <div class="pbox">
-    <div class="ph"><b>拍照导入 · 中式表达归因</b><span class="px" onclick="closePhoto()">×</span></div>
+  <div class="pbox" role="dialog" aria-modal="true" aria-labelledby="photoDialogTitle" tabindex="-1">
+    <div class="ph"><b id="photoDialogTitle">拍照导入 · 中式表达归因</b><button type="button" class="px" aria-label="关闭导入窗口" onclick="closePhoto()">×</button></div>
     <div id="pbody"></div>
   </div>
 </div>
 </main>
 
-<div class="nav">
-  <button class="on" onclick="go(0)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></span>今日</button>
+<nav class="nav" aria-label="主导航">
+  <button class="on" onclick="go(0)" aria-current="page"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></span>今日</button>
   <button onclick="go(1)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 16l9-9 3 3-9 9H6v-3z"/></svg></span>复习</button>
   <button onclick="go(3)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v16H6.5A2.5 2.5 0 004 21.5z"/><path d="M4 5.5V21.5"/></svg></span>资料</button>
   <button onclick="go(2)"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-5"/><path d="M13 16V7"/><path d="M18 16v-8"/></svg></span>数据</button>
-</div>
+</nav>
 
 <script>
 var BANK=[{"t": "固定句式", "b": "With the development of society, people's living standards have improved.", "g": "As society has developed, living standards have improved.", "w": "“with the development of X”是万能开头，考官一眼看出是模板。开篇换成 As … has developed，直接把时间状语从句改成主句。", "cn": "社会在进步，人们的生活水平也提高了。"}, {"t": "固定句式", "b": "With the improvement of people's living standards, consumption has grown.", "g": "As living standards have improved, consumption has grown.", "w": "同一个错误句式的变体。As + 完成时 才是地道的时间状语。", "cn": "生活水平提高后，消费也跟着增长了。"}, {"t": "固定句式", "b": "With the advent of the Internet, communication has become easier.", "g": "The Internet has made communication far easier.", "w": "with the advent of 本身没问题，但接在句首当万能开头就会显得模板化。把它放到第二句做补充更自然。", "cn": "互联网让沟通变得容易多了。"}, {"t": "固定句式", "b": "With the increase of online shopping, traditional stores have declined.", "g": "As online shopping has grown, traditional stores have declined.", "w": "数量变化用 As … has grown / has risen 更直接。", "cn": "网购兴起的同时，传统店铺衰落了。"}, {"t": "观点表达", "b": "According to my opinion, the government should act.", "g": "In my view, the government should act.", "w": "According to 只接他人或资料（according to Smith），不接自己的观点。这是典型的语法直译错误。", "cn": "在我看来，政府应该采取行动。"}, {"t": "观点表达", "b": "In my point of view, this policy is unfair.", "g": "From my perspective, this policy is unfair.", "w": "正确搭配是 in my view / from my perspective，没有 in my point of view。", "cn": "依我看，这项政策并不公平。"}, {"t": "观点表达", "b": "According to my own opinion, the plan is too costly.", "g": "For my part, the plan is too costly.", "w": "own opinion 同样是中文直译。For my part 是正式写作里表达立场的标准说法。", "cn": "就我而言，这个计划成本太高。"}, {"t": "观点表达", "b": "I think that the plan is too costly.", "g": "The plan is too costly.", "w": "学术写作里第一人称+think 可以用，但不要每段都 I think that。直接陈述观点更像考官范文。", "cn": "这个计划成本太高了。"}, {"t": "观点表达", "b": "I think that A is right, and I think that B is wrong.", "g": "A is right, whereas B is not.", "w": "避免 think 重复。用 whereas / by contrast 表达对比更学术。", "cn": "A 是对的，而 B 不对。"}, {"t": "连接词", "b": "Although the policy is costly, but it may be necessary.", "g": "Although the policy is costly, it may be necessary.", "w": "Although 和 but 不能同时用，这是中文“虽然…但是…”直译出来的典型错误。", "cn": "尽管这项政策成本高，但可能有必要。"}, {"t": "连接词", "b": "Because the funding is limited, so fewer people can benefit.", "g": "Because funding is limited, fewer people can benefit.", "w": "中文“因为…所以…”直译。英语里 because 从句后不能再加 so。", "cn": "因为资金有限，能受益的人就更少了。"}, {"t": "连接词", "b": "Though the idea sounds good, yet it is impractical.", "g": "The idea sounds good, but it is impractical.", "w": "though 和 yet 同样不能连用。", "cn": "这个想法听上去不错，但不切实际。"}, {"t": "连接词", "b": "As well as providing jobs, it is important for the economy.", "g": "It supports the economy by providing jobs.", "w": "英语的 As well as 是介词短语，不能像“既…又…”那样接完整谓语句子。这是中式并列结构的直译。", "cn": "它通过提供就业来支撑经济。"}, {"t": "数量表达", "b": "More and more people are doing this.", "g": "An increasing number of people are doing this.", "w": "more and more 作主语时要用复数动词，且是典型的翻译腔。用 a growing number of 更书面。", "cn": "越来越多的人这么做。"}, {"t": "数量表达", "b": "There are many people who believe that it is not fair.", "g": "Many people believe that it is not fair.", "w": "There are + many people who 绕了一圈。去掉 who 从句直接用 Many people believe 更干净利落。", "cn": "很多人认为这不公平。"}, {"t": "数量表达", "b": "There are a lot of people benefited from this.", "g": "Many people benefited from this.", "w": "a lot of 后面直接跟可数名词复数；benefit 用过去式或 have benefited。", "cn": "很多人从中获益。"}, {"t": "程度表达", "b": "This is very important for society.", "g": "This is crucial for society.", "w": "very + 形容词是口语；雅思 7.5 要用 crucial / vital / essential / significant。", "cn": "这对社会至关重要。"}, {"t": "程度表达", "b": "It is extremely important to protect the environment.", "g": "Protecting the environment is essential.", "w": "同 very。真正地道的强调靠句法（倒装、强调句），不靠程度副词。", "cn": "保护环境是必不可少的。"}, {"t": "程度表达", "b": "It is very important to note that this policy is costly.", "g": "This policy carries a considerable cost.", "w": "“It is important to note that…”是空转句式，删掉不损失任何信息，反而更显自信。", "cn": "这项政策代价不菲。"}, {"t": "程度表达", "b": "As we all know, the environment is deteriorating.", "g": "Environmental degradation is a well-documented trend.", "w": "“大家都知道”是没有信息量的断言，直接给事实或用被动式显得客观。", "cn": "环境恶化是一个有据可查的趋势。"}, {"t": "搭配错误", "b": "Volunteers make great contributions to the community.", "g": "Volunteers contribute significantly to the community.", "w": "contribution 前面不加动词，contribute 后面不加 to。make contributions to 是典型的搭配直译错误。", "cn": "志愿者为社区做出了很大贡献。"}, {"t": "搭配错误", "b": "Education plays an important role in social development.", "g": "Education is central to social development.", "w": "play an important role in 语法没错，但用得太多，考官一看就是背的。换成 is central to / underpins 更地道。", "cn": "教育对社会发展起着核心作用。"}, {"t": "搭配错误", "b": "The government should pay attention to the development of the countryside.", "g": "The government should prioritise rural development.", "w": "pay attention to + 名词是中文“关注…的发展”直译。用 prioritise / address / invest in 表达“重视并投入”。", "cn": "政府应当优先发展农村。"}, {"t": "搭配错误", "b": "The programme aims to improve the level of English teaching.", "g": "The programme aims to raise the standard of English teaching.", "w": "“提高水平”不能直译成 improve the level of。level 用在抽象领域时不搭。", "cn": "该项目旨在提高英语教学水平。"}, {"t": "搭配错误", "b": "Students can learn knowledge from these books.", "g": "Students can acquire knowledge from these books.", "w": "learn 后面不加 knowledge、English 这类学习内容。acquire knowledge / learn English。", "cn": "学生能从这些书里获取知识。"}, {"t": "搭配错误", "b": "Please open the light.", "g": "Please turn on the light.", "w": "open 用于门窗、文件；电器一律用 turn on。", "cn": "请把灯打开。"}, {"t": "搭配错误", "b": "He needs to eat medicine twice a day.", "g": "He needs to take medicine twice a day.", "w": "吃药是 take medicine，不是 eat。", "cn": "他需要一天吃两次药。"}, {"t": "搭配错误", "b": "He saw a book about history last night.", "g": "He read a book about history last night.", "w": "看书的动作是 read，see 只表示“看见”。", "cn": "他昨晚读了一本历史书。"}, {"t": "搭配错误", "b": "There was very big rain yesterday.", "g": "There was heavy rain yesterday.", "w": "rain 不可数，且固定用 heavy / torrential。", "cn": "昨天雨下得很大。"}, {"t": "搭配错误", "b": "I very like this policy.", "g": "I really like this policy. / I am very fond of this policy.", "w": "very 不能直接修饰动词。副词修饰动词用 really；强调喜欢用 be very fond of。", "cn": "我真的很喜欢这项政策。"}, {"t": "搭配错误", "b": "The reason is because the funding stopped.", "g": "The reason is that the funding stopped.", "w": "reason is that 后面接完整从句；because 后面直接接原因，不能接整句。", "cn": "原因是资金中断了。"}, {"t": "句子直译", "b": "People in modern society are increasingly demanding better healthcare.", "g": "Demand for better healthcare is growing steadily.", "w": "“现代社会中的人越来越多地…”是把中文主语长串直译过去。改成以“需求”作主语，句子立刻利落。", "cn": "对更好医疗的需求在稳步增长。"}, {"t": "句子直译", "b": "It is good for us to exercise regularly.", "g": "Regular exercise benefits us in the long run.", "w": "“对我们来说做…是好的”是中文的“主语+是+形容词”直译。改成副词开头更地道。", "cn": "规律运动从长远看对我们有好处。"}, {"t": "句子直译", "b": "I cannot help to agree with this view.", "g": "I cannot help agreeing with this view.", "w": "help 后面接动名词。", "cn": "我不得不同意这个观点。"}, {"t": "句子直译", "b": "In the future, people will more and more stay at home.", "g": "In the future, an increasing number of people will work from home.", "w": "“将来人们会越来越多地…”直译。future 本身已含趋势意，去掉 more and more。", "cn": "将来会有更多人在家工作。"}, {"t": "句子直译", "b": "It is undeniable that air pollution is a serious problem.", "g": "Air pollution poses a serious threat to public health.", "w": "“不可否认的是”是中文套话，删掉后用更强的正面陈述替代。", "cn": "空气污染对公众健康构成严重威胁。"}, {"t": "句子直译", "b": "There is no doubt that education matters.", "g": "Education is fundamental to social mobility.", "w": "同“无庸讳言”类中文套话，直接给判断。", "cn": "教育是社会流动的基础。"}, {"t": "名词化", "b": "The implementation of the policy requires funding.", "g": "Implementing the policy requires funding.", "w": "现代学术英语偏好动词化（the nominalisation trend）。一段里出现多个 -tion 名词会显得臃肿。", "cn": "推行这项政策需要资金。"}, {"t": "名词化", "b": "The government made a decision to expand the scheme.", "g": "The government decided to expand the scheme.", "w": "decision 后面直接跟动词不定式，不需要 make。", "cn": "政府决定扩大该计划。"}, {"t": "名词化", "b": "Researchers carried out a study on remote working.", "g": "Researchers investigated remote working.", "w": "carry out a study 是中式翻译；investigate / examine / conduct 更自然。", "cn": "研究人员调查了远程办公。"}, {"t": "学术语域", "b": "In short, the government should intervene.", "g": "On balance, the government should intervene.", "w": "In a word 是口语；On balance / Overall 才是书面语。", "cn": "总的来说，政府应该介入。"}, {"t": "学术语域", "b": "As far as I am concerned, this is a fair point.", "g": "This is a fair point.", "w": "口语残留，考官会直接扣分（尤其 TR）。", "cn": "这是个合理的观点。"}, {"t": "学术语域", "b": "Firstly, … Secondly, … Thirdly, …", "g": "To begin with, … Moreover, … Consequently, …", "w": "机械的 Firstly/Secondly 在 7 分作文里是减分项。用有逻辑含义的连接词（Moreover / Consequently / By contrast）代替序号。", "cn": "首先……此外……因此……"}, {"t": "学术语域", "b": "We all know that climate change is real.", "g": "Climate change is now a well-documented reality.", "w": "“我们都知道”是没有信息量的断言，还把作者和读者混为一谈。", "cn": "气候变化如今是有据可查的现实。"}, {"t": "学术语域", "b": "I am very happy that more people now study abroad.", "g": "Studying abroad has become far more common.", "w": "主观情绪词在学术写作里几乎没有信息量，删掉后直接陈述事实。", "cn": "出国留学已经普遍得多。"}, {"t": "学术语域", "b": "It is expensive. What is more, it is slow.", "g": "It is expensive, and it is also slow.", "w": "What is more 是中文“而且”的直译，书面英语用 and / moreover / furthermore。", "cn": "它既贵，又慢。"}, {"t": "连接词", "b": "In despite of the rain, the event went ahead.", "g": "Despite the rain, the event went ahead.", "w": "despite / in spite of 后面直接跟名词，不能加 in。", "cn": "尽管下雨，活动还是照常举行。"}, {"t": "连接词", "b": "Due to the reason that costs rose, demand fell.", "g": "Because costs rose, demand fell.", "w": "because 已经包含原因，due to / owing to 后面不能再接 the reason that。", "cn": "因为成本上升，需求下降了。"}, {"t": "连接词", "b": "Exercise is important for the sake of health.", "g": "Exercise is important for good health.", "w": "for the sake of 多用于抽象目的（for the sake of clarity），日常场合直接用 for + 名词。", "cn": "锻炼对健康很重要。"}, {"t": "连接词", "b": "The scheme was launched with the purpose to reduce waste.", "g": "The scheme was launched to reduce waste.", "w": "purpose 后面用 of；表达目的直接用 to / in order to。", "cn": "该计划是为减少浪费而启动的。"}, {"t": "搭配错误", "b": "The report discusses about the impact of policy.", "g": "The report discusses the impact of policy.", "w": "discuss / mention / describe 都是及物动词，后面不加 about。", "cn": "报告讨论了政策的影响。"}, {"t": "搭配错误", "b": "Students should pay attention on the teacher's explanation.", "g": "Students should pay attention to the teacher's explanation.", "w": "pay attention to / focus on 固定接 to。", "cn": "学生应该留意老师的讲解。"}, {"t": "搭配错误", "b": "The government must take a measure to reduce pollution.", "g": "The government must take measures to reduce pollution.", "w": "measure 表示具体措施时用复数 measures。", "cn": "政府必须采取措施减少污染。"}, {"t": "搭配错误", "b": "Economic growth has improved the living standard.", "g": "Economic growth has raised living standards.", "w": "标准搭配是 living standards（复数）。", "cn": "经济增长提高了生活水平。"}, {"t": "搭配错误", "b": "Reading widely can enhance the knowledge.", "g": "Reading widely broadens your knowledge.", "w": "knowledge 不可数，不能 enhance / increase；用 broaden / deepen / expand。", "cn": "广泛阅读能拓宽你的知识面。"}, {"t": "搭配错误", "b": "Chinese firms have advantage on cheap labour.", "g": "Chinese firms have an advantage in low labour costs.", "w": "优势是 have an advantage in / over，不是 on。", "cn": "中国企业在低劳动力成本方面有优势。"}, {"t": "搭配错误", "b": "Being bilingual is a big advantage to apply for jobs.", "g": "Being bilingual is a big advantage when applying for jobs.", "w": "advantage 后面用 in / when doing，不是 to + 动词。", "cn": "会双语在求职时是很大的优势。"}, {"t": "搭配错误", "b": "Please close the light when you leave.", "g": "Please turn off the light when you leave.", "w": "电器一律用 turn on / turn off，open 只用于门窗和文件。", "cn": "离开时请把灯关掉。"}, {"t": "搭配错误", "b": "He touched the phone to ask for a leave.", "g": "He called the office to ask for leave.", "w": "打电话是 call / phone sb，不说 touch the phone。", "cn": "他打电话到办公室请假。"}, {"t": "搭配错误", "b": "He can say three languages.", "g": "He can speak three languages.", "w": "语言用 speak，不用 say。", "cn": "他会说三种语言。"}, {"t": "搭配错误", "b": "Children should learn English language early.", "g": "Children should learn English early.", "w": "learn English 就够了，language 是多余的。", "cn": "孩子应该早点学英语。"}, {"t": "搭配错误", "b": "She made a big progress in speaking.", "g": "She made significant progress in speaking.", "w": "progress 不可数，且 big 太口语；学术写作用 significant / considerable。", "cn": "她在口语上取得了显著进步。"}, {"t": "搭配错误", "b": "The school emphasized the importance of students to read widely.", "g": "The school emphasized the importance of reading widely.", "w": "importance of 后接动名词，不是 to do。", "cn": "学校强调了广泛阅读的重要性。"}, {"t": "搭配错误", "b": "We need a solution of this problem.", "g": "We need a solution to this problem.", "w": "solution to / answer to 是固定搭配。", "cn": "我们需要这个难题的解决办法。"}, {"t": "搭配错误", "b": "They did a research on students' health.", "g": "They conducted research into students' health.", "w": "research 是不可数名词，不能加 a；conduct research into / on。", "cn": "他们研究了学生的健康状况。"}, {"t": "搭配错误", "b": "He gave many informations about the topic.", "g": "He gave a great deal of information about the topic.", "w": "information / advice / equipment / homework 均不可数。", "cn": "他提供了大量关于这个话题的信息。"}, {"t": "数量表达", "b": "A amount of people disagree with this view.", "g": "A large number of people disagree with this view.", "w": "a number of 修饰可数复数，a large number of people 才是「很多人」。", "cn": "很多人不同意这个观点。"}, {"t": "数量表达", "b": "A growing amount of students study abroad.", "g": "A growing number of students study abroad.", "w": "people / students 是可数名词，要用 number of。", "cn": "越来越多的学生出国留学。"}, {"t": "数量表达", "b": "This is the most best solution available.", "g": "This is the best solution available.", "w": "best 本身就是最高级；more better 是中式比较级叠加。", "cn": "这是现有最好的解决方案。"}, {"t": "数量表达", "b": "The policy made life more cheaper.", "g": "The policy made life more affordable.", "w": "双音节以上形容词用 cheaper / easier，不能再加 more。", "cn": "这项政策让生活负担变轻了。"}, {"t": "语法错误", "b": "There have many people who disagree.", "g": "There are many people who disagree.", "w": "there be 句型用 There are / is，不用 have。", "cn": "有很多人不同意。"}, {"t": "语法错误", "b": "We should to take action now.", "g": "We should take action now.", "w": "情态动词后面直接跟动词原形，不加 to。", "cn": "我们现在应该行动。"}, {"t": "语法错误", "b": "The report suggests to reduce waste.", "g": "The report suggests reducing waste.", "w": "suggest / consider / avoid / mind 后接动名词，不接不定式。", "cn": "报告建议减少浪费。"}, {"t": "语法错误", "b": "I am used to work under pressure.", "g": "I am used to working under pressure.", "w": "be used to / look forward to 里的 to 是介词，后面接动名词。", "cn": "我习惯在压力下工作。"}, {"t": "语法错误", "b": "Students can able to access online courses.", "g": "Students are able to access online courses.", "w": "can / will 本身就是能，后面不再加 be able to。", "cn": "学生能够使用在线课程。"}, {"t": "语法错误", "b": "I have wrote three essays.", "g": "I have written three essays.", "w": "have + 过去分词；write 的过去分词是 written。", "cn": "我已经写了三篇文章。"}, {"t": "语法错误", "b": "He did not went to the meeting.", "g": "He did not go to the meeting.", "w": "did not 后面用动词原形。", "cn": "他没去开会。"}, {"t": "语法错误", "b": "Yesterday I go to the library.", "g": "Yesterday I went to the library.", "w": "有 yesterday / last week 等明确过去时间，动词用过去式。", "cn": "昨天我去了图书馆。"}, {"t": "冠词", "b": "Students in the school must wear uniform.", "g": "Students at school must wear uniform.", "w": "at school / at hospital 表示「在上学/在住院」这一状态时不加冠词。", "cn": "学生在校必须穿校服。"}, {"t": "冠词", "b": "He goes to work by a bike.", "g": "He goes to work by bike.", "w": "by + 交通工具（单数）表示方式时不加冠词。", "cn": "他骑自行车上班。"}, {"t": "学术语域", "b": "Today I want to talk about the value of higher education.", "g": "This essay will discuss the value of higher education.", "w": "口语开场「今天我想谈…」不适用于学术写作。", "cn": "本文将讨论高等教育的价值。"}, {"t": "学术语域", "b": "Firstly, I want to introduce the topic.", "g": "To begin with, the question of X merits close examination.", "w": "用带逻辑含义的连接词替代 First/Second 的编号式叙述。", "cn": "首先，X 这个问题值得仔细审视。"}, {"t": "学术语域", "b": "Many kids in cities face air pollution.", "g": "Many young people in cities face air pollution.", "w": "学术写作用 children / young people，不用 kids。", "cn": "城市里的很多年轻人面临空气污染。"}, {"t": "句子直译", "b": "The government should protect the environment for the next generation.", "g": "The government should protect the environment for future generations.", "w": "for the next generation 是中文「为下一代」直译，英语用 for future generations。", "cn": "政府应该为子孙后代保护环境。"}, {"t": "句子直译", "b": "Chinese students study hard for the exam.", "g": "Chinese students devote considerable effort to exam preparation.", "w": "study hard 是中式直译，学术语境用 devote effort to。", "cn": "中国学生在备考上投入了大量精力。"}, {"t": "句子直译", "b": "In nowadays society, people live faster.", "g": "In contemporary society, people live faster.", "w": "nowadays 本身是副词，前面不加 in。", "cn": "在当今社会，人们生活节奏更快。"}, {"t": "句子直译", "b": "With the increase of online shopping, shops closed.", "g": "As online shopping expanded, shops closed.", "w": "As + 过去分词是地道的时间状语从句。", "cn": "随着网购扩张，实体店关门了。"}, {"t": "连接词", "b": "Because of the reason that the policy failed, spending was cut.", "g": "Because the policy failed, spending was cut.", "w": "because of 后面直接接名词；再加 the reason that 是冗余，直接用 Because + 主语 + 动词。", "cn": "因为政策失败，开支被削减了。"}, {"t": "连接词", "b": "In the reason of budget cuts, the library closed.", "g": "Because of budget cuts, the library closed.", "w": "reason 表示理由时前面用 because / due to，不用 in the reason of。", "cn": "由于预算削减，图书馆关闭了。"}, {"t": "连接词", "b": "With the reason why people commute less, the city changed.", "g": "Because people commute less, the city changed.", "w": "表原因用 Because；with the reason why 不是英语说法。", "cn": "因为人们通勤少了，城市发生了变化。"}, {"t": "连接词", "b": "Thus, therefore, the trend will continue.", "g": "Therefore, the trend will continue.", "w": "thus 和 therefore 是同义词，不能并列；中文「因此thus，因此therefore」的直译。", "cn": "因此，这一趋势会延续下去。"}, {"t": "连接词", "b": "First of all, we should know that education matters.", "g": "First, education matters.", "w": "first of all 本身已含 first；we should know that 又是多余的铺垫。", "cn": "首先，教育很重要。"}, {"t": "连接词", "b": "The trend can be explained by the way of technology.", "g": "The trend can be explained by means of technology.", "w": "by means of 才是「通过某种方式」；by the way of 是「顺便说」的意思，意思完全错了。", "cn": "这一趋势可以用技术来解释。"}, {"t": "连接词", "b": "Besides, it also reduces emissions.", "g": "Besides, it reduces emissions.", "w": "Besides 本身表示「此外」，再加 also 就重复了。", "cn": "此外，它还能减少排放。"}, {"t": "搭配错误", "b": "The government made a progress in rural education.", "g": "The government made progress in rural education.", "w": "progress 是不可数名词，不能加 a。", "cn": "政府在农村教育方面取得了进展。"}, {"t": "搭配错误", "b": "The board made a decision to postpone the launch.", "g": "The board decided to postpone the launch.", "w": "make a decision to do 是中文「决定做」的直译；英语说 decide to do。", "cn": "董事会决定推迟发布。"}, {"t": "搭配错误", "b": "The policy will develop the economy growth.", "g": "The policy will drive economic growth.", "w": "develop 是及物动词，不能带 the…growth；固定说法是 drive / boost economic growth。", "cn": "这项政策将推动经济增长。"}, {"t": "搭配错误", "b": "Excess screen time is harmful for teenagers.", "g": "Excess screen time is harmful to teenagers.", "w": "be harmful to 是固定搭配。", "cn": "屏幕时间过长对青少年有害。"}, {"t": "搭配错误", "b": "Public transport is a benefit for the elderly.", "g": "Public transport is beneficial to the elderly.", "w": "be beneficial to 是地道说法；a benefit for 也可，但 benefit 作形容词不成立。", "cn": "公共交通对老年人有益。"}, {"t": "搭配错误", "b": "Overfishing is a danger for marine life.", "g": "Overfishing endangers marine life.", "w": "danger 作形容词不存在；用 dangerous / endanger。", "cn": "过度捕捞危及海洋生物。"}, {"t": "搭配错误", "b": "The law should have effect on rural schools.", "g": "The law should have an effect on rural schools.", "w": "have an effect on 中间需要冠词 an。", "cn": "这项法律应对农村学校产生影响。"}, {"t": "搭配错误", "b": "The ban will take effect for next year.", "g": "The ban will take effect next year.", "w": "take effect 后面直接接时间；for 是多余的中文痕迹。", "cn": "禁令将于明年生效。"}, {"t": "搭配错误", "b": "Parents should put more attention on children's habits.", "g": "Parents should pay more attention to children's habits.", "w": "「重视」是 pay attention to；put attention on 搭配不成立。", "cn": "家长应更多关注孩子的习惯。"}, {"t": "搭配错误", "b": "Production increased with the speed of 5% a year.", "g": "Production increased at a rate of 5% a year.", "w": "「以…速度」是 at the rate of；with the speed of 是中文直译。", "cn": "产量以每年 5% 的速度增长。"}, {"t": "搭配错误", "b": "On the contrary of what he said, the data are clear.", "g": "Contrary to what he said, the data are clear.", "w": "固定搭配是 contrary to。", "cn": "与他所说的相反，数据很清楚。"}, {"t": "搭配错误", "b": "She is busy in preparing the report.", "g": "She is busy preparing the report.", "w": "be busy doing 是固定搭配，不用 in。", "cn": "她正忙着准备报告。"}, {"t": "搭配错误", "b": "Economic growth can raise the people's living level.", "g": "Economic growth can raise living standards.", "w": "living standard 才是「生活水平」，且通常用复数 standards。", "cn": "经济增长能提高生活水平。"}, {"t": "句子直译", "b": "In my opinion, I think the policy should change.", "g": "In my opinion, the policy should change.", "w": "两个观点引导词叠用，选一个就够。", "cn": "在我看来，这项政策该改了。"}, {"t": "句子直译", "b": "Nowadays, more and more people work from home.", "g": "An increasing number of people now work from home.", "w": "这是中文「如今越来越多的人」的直译；地道说法是 An increasing number of / A growing number of。", "cn": "现在有越来越多的人在家办公。"}, {"t": "句子直译", "b": "Day by day, more and more people use apps.", "g": "Increasingly, people use apps.", "w": "中文「随着日子推移，越来越多」直译；用 Increasingly / Over time。", "cn": "人们越来越多地使用应用。"}, {"t": "语法错误", "b": "Despite of the rain, the event went ahead.", "g": "Despite the rain, the event went ahead.", "w": "despite 后面直接接名词，不加 of。", "cn": "尽管下雨，活动仍如期进行。"}, {"t": "语法错误", "b": "He is used to work in the evening.", "g": "He is used to working in the evening.", "w": "be used to doing 表示「习惯于」；be used to do 表示「过去常常」。", "cn": "他习惯晚上工作。"}, {"t": "语法错误", "b": "The report discusses about the causes.", "g": "The report discusses the causes.", "w": "discuss 是及物动词，后面不加 about。", "cn": "报告讨论了原因。"}, {"t": "语法错误", "b": "The number of students in the class are twenty.", "g": "The number of students in the class is twenty.", "w": "the number of 作主语时谓语用单数；a number of 才用复数。", "cn": "这个班的学生人数是二十。"}, {"t": "语法错误", "b": "Students can be able to access the database.", "g": "Students can access the database.", "w": "can 与 be able to 语义重复，删掉一个。", "cn": "学生可以使用这个数据库。"}, {"t": "语法错误", "b": "The reform will enable to more people to learn.", "g": "The reform will enable more people to learn.", "w": "enable sb to do 中间必须有人物，不能直接接 to。", "cn": "这项改革能让更多人学习。"}, {"t": "语法错误", "b": "The policy aims to make to improve rural schools.", "g": "The policy aims to improve rural schools.", "w": "make + 宾语 + 动词原形，中间不能再加 to。", "cn": "该政策旨在改善农村学校。"}, {"t": "数量表达", "b": "The number of users doubled to two times in a year.", "g": "The number of users doubled in a year.", "w": "「两倍」是 twice / double；two times 是「两次」。", "cn": "用户数一年内翻了一番。"}, {"t": "数量表达", "b": "Output is three times more than before.", "g": "Output is three times as high as before.", "w": "「三倍」用 three times as high as；three times more 会被理解成多出三倍（=四倍）。", "cn": "产量是以前的三倍。"}, {"t": "数量表达", "b": "Costs rose by twice more last year.", "g": "Costs doubled last year.", "w": "twice 本身已是两倍，twice more 意思混乱。", "cn": "成本去年翻了一番。"}, {"t": "数量表达", "b": "The people who live here peoples are friendly.", "g": "The people who live here are friendly.", "w": "people 本身已表复数，不加 peoples；peoples 指「民族」。", "cn": "住在这里的人很友好。"}, {"t": "学术语域", "b": "I think this policy failed because of funding.", "g": "This policy failed for lack of funding.", "w": "口语的 I think 直接进大作文会拉低语域分。", "cn": "这项政策因缺乏资金而失败。"}, {"t": "学术语域", "b": "I want to say that this is a serious problem.", "g": "This is a serious problem.", "w": "want to say 是口语，直接说即可。", "cn": "这是个严重的问题。"}, {"t": "学术语域", "b": "I am very interested in this topic.", "g": "This topic is of considerable interest.", "w": "个人兴趣与论证无关，写成客观判断。", "cn": "这个话题很有意思。"}, {"t": "学术语域", "b": "I am sure that the policy will work.", "g": "The policy is likely to work.", "w": "口语强调词；用 likely / it is clear that。", "cn": "这项政策可能会奏效。"}, {"t": "学术语域", "b": "You know, the city is growing fast.", "g": "The city is growing rapidly.", "w": "口语填充词，作文里直接删。", "cn": "这座城市正快速发展。"}, {"t": "学术语域", "b": "Air pollution is a big problem in cities.", "g": "Air pollution is a serious problem in cities.", "w": "口语的 big 在学术语域换 serious / significant。", "cn": "空气污染在城市里是个严重问题。"}, {"t": "学术语域", "b": "Cycling is good for health and the environment.", "g": "Cycling benefits both health and the environment.", "w": "口语 good 换成 beneficial / beneficial to 更贴学术语域。", "cn": "骑车对健康和环境都有好处。"}, {"t": "学术语域", "b": "Lots of people now work remotely.", "g": "A great number of people now work remotely.", "w": "口语 lots of 换 a great number of / many。", "cn": "现在很多人远程办公。"}, {"t": "冠词", "b": "A apple a day keeps the doctor away.", "g": "An apple a day keeps the doctor away.", "w": "a/an 看的是读音不是字母：apple、umbrella 以元音音素开头，要用 an。", "cn": "一天一个苹果，医生远离我。"}, {"t": "冠词", "b": "It took an university four years to build.", "g": "It took a university four years to build.", "w": "university 读音以辅音 /j/ 开头，用 a；one、user 同理。", "cn": "建一所大学花了四年。"}, {"t": "冠词", "b": "The China has a fast-growing economy.", "g": "China has a fast-growing economy.", "w": "国家名不加 the：说 China，不说 the China。", "cn": "中国经济增长迅速。"}, {"t": "冠词", "b": "Most the students in the class passed.", "g": "Most students in the class passed.", "w": "most 后面直接接名词，不再加 the。", "cn": "班里大多数学生都通过了。"}, {"t": "冠词", "b": "Life was much easier in the 1990s.", "g": "Life was much easier in the 1990s.", "w": "说 in the 1990s；单数年份用 in 1990，不加 the。", "cn": "上世纪九十年代生活轻松得多。"}, {"t": "冠词", "b": "The both of the options were rejected.", "g": "Both options were rejected.", "w": "both of 后面接复数名词时不再加 the。", "cn": "两个选项都被否决了。"}, {"t": "冠词", "b": "A number of the students disagreed with the plan.", "g": "A number of students disagreed with the plan.", "w": "a number of 后面直接跟复数名词，不加 the。", "cn": "一些学生不同意这个计划。"}, {"t": "名词化", "b": "The utilization of energy should be improved.", "g": "The use of energy should be improved.", "w": "名词化的 utilization 太生硬，学术里直接用 use。", "cn": "能源的使用方式应当改进。"}, {"t": "名词化", "b": "The policy gives attention to improving housing.", "g": "The policy considers improving housing.", "w": "名词化 give attention to 不地道；用 pay attention to / consider doing。", "cn": "该政策考虑改善住房。"}, {"t": "名词化", "b": "The proliferation of electric cars has changed cities.", "g": "The spread of electric cars has changed cities.", "w": "proliferation 太书面；spread 更常见也更自然。", "cn": "电动车的普及改变了城市。"}, {"t": "名词化", "b": "It is difficult for students to be able to access the library.", "g": "It is difficult for students to access the library.", "w": "difficult/easy 和 be able to 语义重复，删掉一个。", "cn": "学生很难使用这个图书馆。"}, {"t": "名词化", "b": "The policy has succeeded in the aspect of education.", "g": "The policy has succeeded in terms of education.", "w": "固定说法是 in terms of；in the aspect of 是中文「在……方面」直译。", "cn": "这项政策在教育方面成功了。"}, {"t": "名词化", "b": "Reading supports the cultivation of the ability to think.", "g": "Reading develops the ability to think.", "w": "名词化的 cultivation of ability 不地道；用 develop / build up。", "cn": "阅读培养思考能力。"}, {"t": "程度表达", "b": "It is very hard for graduates to find jobs.", "g": "It is difficult for graduates to find jobs.", "w": "very hard / very easy 是口语；学术写作用 difficult / easy。", "cn": "毕业生找工作很难。"}, {"t": "程度表达", "b": "Clean water is absolutely essential to life.", "g": "Clean water is essential to life.", "w": "absolutely essential 属于双重强调，删掉一个就更有力。", "cn": "清洁的水对生命必不可少。"}, {"t": "程度表达", "b": "The proposal is completely useless.", "g": "The proposal is of little value.", "w": "口语式的完全否定换成更书面的表达。", "cn": "这个提议没什么价值。"}, {"t": "程度表达", "b": "The results are more or less the same.", "g": "The results are broadly similar.", "w": "口语的 more or less 在学术里用 broadly / approximately。", "cn": "结果大致相似。"}, {"t": "程度表达", "b": "Sleep is especially important for teenagers.", "g": "Sleep is particularly important for teenagers.", "w": "esp. 后接形容词时 particularly 更正式；especially 更口语。", "cn": "睡眠对青少年尤其重要。"}, {"t": "数量表达", "b": "A few people disagree with the plan.", "g": "Few people disagree with the plan.", "w": "a few 是「有几个」（肯定），few 才是「几乎没有」；a few people 容易被误读。", "cn": "几乎没人反对这个计划。"}, {"t": "数量表达", "b": "Many information was collected in the survey.", "g": "Much information was collected in the survey.", "w": "information、advice、equipment、furniture 都是不可数名词，用 much / a great deal of。", "cn": "调查收集了大量信息。"}, {"t": "数量表达", "b": "The cost rose dozens of times in a decade.", "g": "The cost rose dozens of times in a decade.", "w": "dozens of 后接可数复数；说「多次」用 many times / repeatedly。", "cn": "成本在十年间涨了几十倍。"}, {"t": "数量表达", "b": "A thousand of students were surveyed.", "g": "A thousand students were surveyed.", "w": "a thousand of 是错的：数词后直接接名词。", "cn": "一千名学生接受了调查。"}, {"t": "数量表达", "b": "Two third of the students agreed with the plan.", "g": "Two thirds of the students agreed with the plan.", "w": "分数大于一时用复数 thirds。", "cn": "三分之二的学生同意该计划。"}, {"t": "观点表达", "b": "To my mind, the change is long overdue.", "g": "In my view, the change is long overdue.", "w": "口语的 to my mind 换成 in my view / from my perspective。", "cn": "在我看来，这一改变早该发生了。"}, {"t": "观点表达", "b": "It is my opinion that the policy should change.", "g": "I would argue that the policy should change.", "w": "口语的 it is my opinion that 换成 I would argue that。", "cn": "我认为这项政策应该改变。"}, {"t": "观点表达", "b": "What I want to say is that this policy is unfair.", "g": "I would argue that this policy is unfair.", "w": "口语开场白直接换成书面论证句式。", "cn": "我认为这项政策不公平。"}, {"t": "观点表达", "b": "I hold the view that the reform is necessary.", "g": "I would argue that the reform is necessary.", "w": "学术里常用 I would argue that，比 I hold the view that 更自然。", "cn": "我认为这项改革有必要。"}, {"t": "观点表达", "b": "Personally, I think the plan will fail.", "g": "In my view, the plan is likely to fail.", "w": "Personally 偏口语；正式作文直接给判断。", "cn": "在我看来，这个计划很可能失败。"}, {"t": "搭配错误", "b": "She was afraid of to speak in public.", "g": "She was afraid of speaking in public.", "w": "be afraid of 后接动名词。", "cn": "她害怕当众讲话。"}, {"t": "搭配错误", "b": "I am glad to see you here.", "g": "It is a pleasure to see you here.", "w": "glad/pleased 是人的情绪；指客观情况用 It is a pleasure to…", "cn": "很高兴在这里见到你。"}, {"t": "搭配错误", "b": "Thanks for your help and your suggestion.", "g": "Thank you for your help and suggestions.", "w": "advice/suggestion 不可数，用复数 suggestions；正式作文用 Thank you for。", "cn": "谢谢你的帮助和建议。"}, {"t": "搭配错误", "b": "He is good at to solve maths problems.", "g": "He is good at solving maths problems.", "w": "be good at 后接动名词。", "cn": "他擅长解数学题。"}, {"t": "搭配错误", "b": "The outcome depends on that the policy is implemented.", "g": "The outcome depends on whether the policy is implemented.", "w": "「取决于是否」用 depends on whether；从句用 that 时不能接 whether。", "cn": "结果取决于这项政策是否落实。"}, {"t": "搭配错误", "b": "She insisted on to pay the bill herself.", "g": "She insisted on paying the bill herself.", "w": "insist on 后接动名词。", "cn": "她坚持自己付账。"}, {"t": "搭配错误", "b": "He succeeded in to finish the project on time.", "g": "He succeeded in finishing the project on time.", "w": "succeed in 后接动名词。", "cn": "他按时完成了项目。"}, {"t": "搭配错误", "b": "She put off her homework for a whole week.", "g": "She put off doing her homework for a whole week.", "w": "put off doing 是固定搭配；put off homework 会被读成「推迟工作」。", "cn": "她把作业拖了整整一周。"}, {"t": "搭配错误", "b": "You should take a rest after working all day.", "g": "You should have a rest after working all day.", "w": "休息用 have / take a break；take rest 不成立。", "cn": "工作一整天后你该休息一下。"}, {"t": "搭配错误", "b": "Let me have one rest before the exam starts.", "g": "Let me have a rest before the exam starts.", "w": "have a rest 中用 a，不用 one。", "cn": "考试前让我休息一下。"}, {"t": "搭配错误", "b": "The city failed to reach the goal of five million.", "g": "The city failed to reach five million.", "w": "reach 后直接接数量，不加 the goal of。", "cn": "这座城市人口没能达到五百万。"}, {"t": "搭配错误", "b": "Education plays a important role in development.", "g": "Education plays an important role in development.", "w": "play an important role 固定用 an（important 以元音音素开头）。", "cn": "教育在发展中起重要作用。"}, {"t": "搭配错误", "b": "The policy caused a serious effect on public health.", "g": "The policy had a serious effect on public health.", "w": "「造成影响」用 have an effect on；cause an effect 不地道。", "cn": "这项政策对公共卫生产生了严重影响。"}];
@@ -747,7 +912,7 @@ var PHRASES=[{"t":"重点短语","g":"in advance","cn":"事先","b":"","w":""},{
 function isPhrase(i){return i>=PHRASE_BASE}
 function itemAt(i){if(i>=IELTS_BASE)return IELTSX[i-IELTS_BASE];if(i>=CET_BASE)return CET6[i-CET_BASE];if(i>=PHRASE_BASE)return PHRASES[i-PHRASE_BASE];return BANK[i]}
 var KEY_PHREC='kt_phrase_rec',phrec=[];
-function phSave(){try{localStorage.setItem(KEY_PHREC,JSON.stringify(phrec))}catch(e){}}
+function phSave(){try{localStorage.setItem(KEY_PHREC,JSON.stringify(phrec));return true}catch(e){return false}}
 function phLoad(){phrec=jGetArr(KEY_PHREC)}
 function recOf(i){return isPhrase(i)?phrec:rec}
 
@@ -818,13 +983,31 @@ var KEY_PHOTO='kt_photo',photoState={mode:'idle',items:[],enhance:true};
 function setEnhance(on){photoState.enhance=!!on;var seg=document.getElementById('pEnhSeg');
   if(seg){var s=seg.querySelectorAll('span');if(s[0])s[0].classList.toggle('on',!!on);if(s[1])s[1].classList.toggle('on',!on)}}
 function loadPhoto(){return jGetArr(KEY_PHOTO)}
-function savePhoto(a){try{localStorage.setItem(KEY_PHOTO,JSON.stringify(a))}catch(e){}}
+function savePhoto(a){try{localStorage.setItem(KEY_PHOTO,JSON.stringify(a));return true}catch(e){return false}}
 /* 把用户导入的句子并入 BANK（索引自动续在末尾，rec 存索引，全系统无缝复用） */
 function mergePhotoIntoBank(){
  loadPhoto().forEach(function(n){BANK.push({t:n.t,b:n.b,g:n.g,w:n.w,cn:n.cn,photo:1})});
 }
-function openPhoto(){renderPhotoBody();document.getElementById('pmask').classList.add('on')}
-function closePhoto(){document.getElementById('pmask').classList.remove('on')}
+/* 重建导入词条时始终从内置词库快照开始，避免清空/恢复后索引残留或重复追加。 */
+function rebuildPhotoBank(){
+  if(!Array.isArray(BANK_BASE))return;
+  BANK.length=0;
+  Array.prototype.push.apply(BANK,BANK_BASE);
+  mergePhotoIntoBank();
+}
+var photoReturnFocus=null;
+function openPhoto(){
+  photoReturnFocus=document.activeElement;
+  renderPhotoBody();
+  document.getElementById('pmask').classList.add('on');
+  var close=document.querySelector('#pmask .px');
+  if(close)close.focus();
+}
+function closePhoto(){
+  document.getElementById('pmask').classList.remove('on');
+  if(photoReturnFocus&&photoReturnFocus.isConnected&&typeof photoReturnFocus.focus==='function')photoReturnFocus.focus();
+  photoReturnFocus=null;
+}
 function pstatus(t){var e=document.getElementById('pstatusBatch');if(e)e.textContent=t}
 function pAttrHtml(a){
  var h='<div class="pt">归因 · 规则法（可解释 · 可核查）</div><div>';
@@ -857,7 +1040,7 @@ function renderPhotoBody(){
       '<div class="pnote"><b>隐私</b> · 图片与 PDF 全程只在这台设备处理，不上传服务器。浏览器 OCR 引擎首次使用时会下载。</div>';
  }else{
    h+='<div class="pbhead"><b>'+n.items.length+' 张待处理</b><span class="pbtn" onclick="pReset()">重选</span></div>'+
-      '<div class="pstatus" id="pstatusBatch"></div>'+
+      '<div class="pstatus" id="pstatusBatch" role="status" aria-live="polite" aria-atomic="true"></div>'+
       '<div class="pbtns"><span class="pbtn pri" onclick="pOcrLocal()">批量识别 · 本地</span><span class="pbtn" onclick="pOcrBrowser()">批量识别 · 浏览器</span></div>'+
       '<div class="pbtns"><span class="pbtn" onclick="pRunAttrAll()">全部归因</span><span class="pbtn pri" onclick="pSave()">全部入库并加入复习</span></div>'+
       '<div class="plist">';
@@ -904,13 +1087,13 @@ function loadPdfJs(cb){
  sc.onerror=function(){done(false)};
  document.head.appendChild(sc);
 }
-function pdfPagesToItems(file,done){
+function pdfPagesToItems(file,done,maxPages){
  loadPdfJs(function(ok){
    if(!ok){done([]);return}
    var fr=new FileReader();
    fr.onload=function(){
      window.pdfjsLib.getDocument({data:new Uint8Array(fr.result)}).promise.then(function(pdf){
-       var out=[],n=Math.min(pdf.numPages,30),i=1;   /* 单次最多 30 页，避免超大文件卡死 */
+       var pageCap=Math.max(0,Math.min(30,maxPages==null?30:maxPages)),out=[],n=Math.min(pdf.numPages,pageCap),i=1;   /* 总导入页数最多 30 */
        function next(){
          if(i>n){done(out);return}
          pdf.getPage(i).then(function(page){
@@ -932,16 +1115,30 @@ function pdfPagesToItems(file,done){
    fr.readAsArrayBuffer(file);
  });
 }
+var MAX_IMAGE_FILE_BYTES=8*1024*1024,MAX_PDF_FILE_BYTES=20*1024*1024,MAX_IMPORT_ITEMS=30;
 function pFileReady(files){
- var imgs=[],pdfs=[];
+ var imageFiles=[],pdfs=[];
+ if(!files||!files.length){pstatus('请选择图片或 PDF');return}
+ if(files.length>MAX_IMPORT_ITEMS){pstatus('一次最多导入 '+MAX_IMPORT_ITEMS+' 个文件');return}
+ /* 先完整校验，再创建 blob URL，避免中途遇到坏文件时泄漏已创建的 URL。 */
  for(var i=0;i<files.length;i++){
-   var f=files[i];
-   if(/^image\//.test(f.type))imgs.push({file:f,img:URL.createObjectURL(f),raw:'',good:'',cn:'',attr:null,srcType:'hand'});
-   else if(/\.pdf$/i.test(f.name)||f.type==='application/pdf')pdfs.push(f);
+   var f=files[i],isPdf=/\.pdf$/i.test(f.name)||f.type==='application/pdf';
+   if(isPdf){
+     if(f.size>MAX_PDF_FILE_BYTES){pstatus('PDF 单个文件不能超过 20 MB');return}
+     pdfs.push(f);
+   }else if(['image/jpeg','image/png','image/webp'].indexOf(f.type)>=0){
+     if(f.size>MAX_IMAGE_FILE_BYTES){pstatus('图片单个文件不能超过 8 MB');return}
+     imageFiles.push(f);
+   }else{
+     pstatus('仅支持 JPEG、PNG、WebP 图片和 PDF');return;
+   }
  }
- if(!imgs.length&&!pdfs.length){pstatus('请选择图片或 PDF');return}
+ if(!imageFiles.length&&!pdfs.length){pstatus('请选择图片或 PDF');return}
+ var imgs=imageFiles.map(function(f){
+   return {file:f,img:URL.createObjectURL(f),raw:'',good:'',cn:'',attr:null,srcType:'hand'};
+ });
  function finish(pdfItems){
-   var all=imgs.concat(pdfItems);
+   var all=imgs.concat(pdfItems).slice(0,MAX_IMPORT_ITEMS);
    photoState.mode='edit';photoState.items=all;
    renderPhotoBody();
    pstatus('已载入 '+all.length+' 页。点「批量识别」，引擎现在才加载；也可直接在原文框里手动输入。');
@@ -950,17 +1147,31 @@ function pFileReady(files){
  var collected=[],k=0;
  function stepPdf(){
    if(k>=pdfs.length){finish(collected);return}
+   var remaining=Math.max(0,MAX_IMPORT_ITEMS-imgs.length-collected.length);
+   if(!remaining){finish(collected);return}
    pdfPagesToItems(pdfs[k],function(items){
      collected=collected.concat(items);k++;stepPdf();
-   });
+   },remaining);
  }
  stepPdf();
 }
+
+function pReleasePhotoUrls(items){
+ (items||[]).forEach(function(it){
+   if(it&&typeof it.img==='string'&&it.img.indexOf('blob:')===0){
+     try{URL.revokeObjectURL(it.img)}catch(e){}
+     it.img='';
+   }
+ });
+}
 function pRemove(i){
+ var item=photoState.items[i];
+ pReleasePhotoUrls(item?[item]:[]);
  photoState.items.splice(i,1);
  if(!photoState.items.length){photoState.mode='idle';photoState.items=[];}
  renderPhotoBody();if(photoState.mode==='edit')pstatus('已删除，剩 '+photoState.items.length+' 张。');
 }
+
 function pSyncItem(i){
  var it=photoState.items[i],r=document.getElementById('pRaw'+i),g=document.getElementById('pGood'+i),c=document.getElementById('pCn'+i);
  if(!it)return;
@@ -1098,7 +1309,7 @@ function pOcrBrowserRun(){
 }
 function pSave(){
  pSyncAll();
- var added=[];
+ var added=[],bankStart=BANK.length;
  photoState.items.forEach(function(it){
    var raw=(it.raw||'').trim();if(!raw)return;
    var a=it.attr||attributePhoto(raw),good=(it.good||'').trim()||a.hits[0].fix;
@@ -1109,7 +1320,11 @@ function pSave(){
    added.push({t:a.cat,b:raw,g:good,w:w,cn:cn,src:src,ts:Date.now()});
  });
  if(!added.length){pstatus('没有可入库的内容，请先识别或输入文字。');return}
- savePhoto(loadPhoto().concat(added));
+ if(!savePhoto(loadPhoto().concat(added))){
+   BANK.splice(bankStart,added.length);
+   pstatus('本机存储空间不足，内容没有入库。请先导出备份或清理不需要的记录。');
+   return;
+ }
  buildQueue();updateToday();renderCats();
  /* 新导入的句子优先排到队首，立刻可复习 */
  var start=BANK.length-added.length;
@@ -1117,9 +1332,10 @@ function pSave(){
  while(queue.length>12)queue.pop();
  pos=0;load();
  if(typeof renderBars==='function'){renderBars();renderCurve()}
+ pReleasePhotoUrls(photoState.items);
  photoState={mode:'idle',items:[],enhance:photoState.enhance};renderPhotoBody();closePhoto();go(1);
 }
-function pReset(){photoState={mode:'idle',items:[],enhance:photoState.enhance};renderPhotoBody()}
+function pReset(){pReleasePhotoUrls(photoState.items);photoState={mode:'idle',items:[],enhance:photoState.enhance};renderPhotoBody()}
 function catOf(t){for(var i=0;i<CATS.length;i++)if(CATS[i].names.indexOf(t)>=0)return i;return 0}
 /* 类别化初始稳定性：易忘类（观点/搭配）s0 更低 → 天生衰减更快。
    系数跨度 0.72~1.10 ≈ 实测 2.5 倍遗忘率差异的方向与量级。 */
@@ -1135,22 +1351,28 @@ function prescribe(ci,risk){
   return {lv:'产出',act:a.make,n:'3-5 句'};
 }
 
+/* 安全存储访问：浏览器拒绝 localStorage 时不让启动脚本中断。 */
+function storageGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function storageSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
+function storageRemove(k){try{localStorage.removeItem(k);return true}catch(e){return false}}
 /* 安全读 storage：类型不符或内容损坏时回落到空值，避免 .length / 属性访问崩溃 */
-function jGetArr(k){try{var v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
-function jGetObj(k){try{var v=JSON.parse(localStorage.getItem(k)||'{}');return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}}catch(e){return {}}}
+function jGetArr(k){try{var v=JSON.parse(storageGet(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
+function jGetObj(k){try{var v=JSON.parse(storageGet(k)||'{}');return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}}catch(e){return {}}}
 var KEY='kt_v2', CK='kt_checkin', rec=[], checkins=[];
 rec=jGetArr(KEY);
 checkins=jGetArr(CK);
-function save(){localStorage.setItem(KEY,JSON.stringify(rec))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(rec));return true}catch(e){return false}}
 
 var V=[document.getElementById('v0'),document.getElementById('v1'),document.getElementById('v2'),document.getElementById('v3'),document.getElementById('v4')];
 var cur=0, learnOn=false;
 function go(n){
   learnOn=false;document.querySelector('.nav').style.display='';
   V[cur].classList.remove('on');
-  var old=document.querySelector('.nav button.on');if(old)old.classList.remove('on');
+  var old=document.querySelector('.nav button.on');
+  if(old){old.classList.remove('on');old.removeAttribute('aria-current')}
   cur=n;V[cur].classList.add('on');
-  var btn=document.querySelector('.nav button[onclick="go('+n+')"]');if(btn)btn.classList.add('on');
+  var btn=document.querySelector('.nav button[onclick="go('+n+')"]');
+  if(btn){btn.classList.add('on');btn.setAttribute('aria-current','page')}
   if(n===0)updateToday();
   if(n===1&&!queue.length)buildQueue();
   if(n===2){renderBars();renderCurve();renderCheck();renderKpis();renderHeatmap()}
@@ -1167,25 +1389,38 @@ function goLearn(){
 function backFromLearn(){
   V[4].classList.remove('on');cur=0;learnOn=false;
   V[0].classList.add('on');document.querySelector('.nav').style.display='';
-  var btn=document.querySelector('.nav button[onclick="go(0)"]');if(btn)btn.classList.add('on');
+  var btn=document.querySelector('.nav button[onclick="go(0)"]');
+  if(btn){btn.classList.add('on');btn.setAttribute('aria-current','page')}
   updateToday();
 }
-function toggleMenu(){document.getElementById('panel').classList.toggle('show');
-  document.getElementById('searchPop').classList.remove('show')}
-function closeMenu(){document.getElementById('panel').classList.remove('show')}
+function toggleMenu(){
+  var p=document.getElementById('panel'),on=!p.classList.contains('show');
+  p.classList.toggle('show',on);
+  document.getElementById('searchPop').classList.remove('show');
+  document.getElementById('searchBtn').setAttribute('aria-expanded','false');
+  document.getElementById('menuBtn').setAttribute('aria-expanded',String(on));
+}
+function closeMenu(){
+  document.getElementById('panel').classList.remove('show');
+  document.getElementById('menuBtn').setAttribute('aria-expanded','false');
+}
 function toggleSearch(){
   var p=document.getElementById('searchPop'),on=!p.classList.contains('show');
   document.getElementById('panel').classList.remove('show');
+  document.getElementById('menuBtn').setAttribute('aria-expanded','false');
   p.classList.toggle('show',on);
+  document.getElementById('searchBtn').setAttribute('aria-expanded',String(on));
   if(on){var s=document.getElementById('search');s.focus()}
 }
 /* 点击空白处收起搜索浮层 / 设置面板 */
 document.addEventListener('click',function(e){
   if(!e.target.closest('.search-pop')&&!e.target.closest('#searchBtn')&&!e.target.closest('.top .menu')){
-    document.getElementById('searchPop').classList.remove('show')
+    document.getElementById('searchPop').classList.remove('show');
+    document.getElementById('searchBtn').setAttribute('aria-expanded','false');
   }
   if(!e.target.closest('#panel')&&!e.target.closest('#menuBtn')){
-    document.getElementById('panel').classList.remove('show')
+    document.getElementById('panel').classList.remove('show');
+    document.getElementById('menuBtn').setAttribute('aria-expanded','false');
   }
 });
 function toggleTheme(){
@@ -1196,20 +1431,30 @@ function toggleTheme(){
 }
 function clearData(){
   if(!confirm('清除全部本地学习数据（含照片、短语、AI 缓存、授权与匿名 ID）？不可撤销。'))return;
-  DATA_KEYS.forEach(function(k){localStorage.removeItem(k)});
-  localStorage.removeItem('kt_ai_cloud');localStorage.removeItem('kt_uid');
-  rec=[];checkins=[];queue=[];phrec=[];photoState.items=[];
+  var clearOk=true;
+  DATA_KEYS.forEach(function(k){if(!storageRemove(k))clearOk=false});
+  if(!storageRemove('kt_ai_cloud'))clearOk=false;
+  if(!storageRemove('kt_uid'))clearOk=false;
+  pReleasePhotoUrls(photoState.items);
+  photoState={mode:'idle',items:[],enhance:photoState.enhance};
+  rec=[];checkins=[];queue=[];phrec=[];card=null;pos=0;
+  rebuildPhotoBank();
   AI_ALLOW_CLOUD=false;AI_STATE='rule';
   var _chk=document.getElementById('aiCloudChk');if(_chk)_chk.checked=false;
-  closeMenu();
-  document.getElementById('todayStat').textContent='cleared. start again.';
-  document.getElementById('rxHint').textContent='';
+  closeMenu();closePhoto();
+  renderCats();buildQueue();updateToday();renderCheck();renderKpis();
+  renderBars();renderCurve();renderHeatmap();renderPhotoBody();
+  if(cur===3)renderLib();
+  if(!clearOk){
+    var stat=document.getElementById('todayStat');
+    if(stat)stat.textContent='浏览器拒绝清除部分本地数据，请检查存储权限';
+  }
 }
 /* 一键备份 / 恢复（E-57）：导出全部本地学习数据为 JSON，可原样导回。 */
 var DATA_KEYS=['kt_v2','kt_checkin','kt_phrase_rec','kt_photo','kt_ai_cache'];
 function exportData(){
   var out={app:'ielts-forgetting-kt',version:1,exported:new Date().toISOString(),data:{}};
-  DATA_KEYS.forEach(function(k){out.data[k]=localStorage.getItem(k)});
+  DATA_KEYS.forEach(function(k){out.data[k]=storageGet(k)});
   var blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);
   a.download='ielts-forgetting-kt-'+todayStr()+'.json';
@@ -1217,23 +1462,61 @@ function exportData(){
   setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
   closeMenu();
 }
+function validateBackupValue(key,value){
+  if(value===null)return null;
+  if(typeof value!=='string'||value.length>12*1024*1024)throw new Error('invalid data');
+  var parsed=JSON.parse(value);
+  var arrayKeys=['kt_v2','kt_checkin','kt_phrase_rec','kt_photo'];
+  if(arrayKeys.indexOf(key)>=0&&!Array.isArray(parsed))throw new Error('invalid data shape');
+  if(key==='kt_ai_cache'&&(!parsed||typeof parsed!=='object'||Array.isArray(parsed)))throw new Error('invalid data shape');
+  return value;
+}
 function importData(ev){
   var f=ev.target.files&&ev.target.files[0];if(!f)return;
-  var r=new FileReader();
+  if(f.size>50*1024*1024){alert('backup file exceeds 50 MB');ev.target.value='';return}
+  var r=new FileReader(),previous={};
+  DATA_KEYS.forEach(function(k){previous[k]=storageGet(k)});
   r.onload=function(){
     try{
       var j=JSON.parse(r.result);
-      if(!j||j.app!=='ielts-forgetting-kt'||!j.data)throw new Error('bad file');
-      DATA_KEYS.forEach(function(k){if(j.data[k]!=null)localStorage.setItem(k,j.data[k])});
+      if(!j||j.app!=='ielts-forgetting-kt'||j.version!==1||!j.data||
+         typeof j.data!=='object'||Array.isArray(j.data))throw new Error('bad file');
+      var incoming={};
+      DATA_KEYS.forEach(function(k){
+        var value=Object.prototype.hasOwnProperty.call(j.data,k)?j.data[k]:null;
+        incoming[k]=validateBackupValue(k,value);
+      });
+      /* 先验证全部字段，再提交；文件里为 null/缺失的键代表清空，而不是沿用旧数据。 */
+      DATA_KEYS.forEach(function(k){
+        if(incoming[k]===null)localStorage.removeItem(k);
+        else localStorage.setItem(k,incoming[k]);
+      });
       rec=jGetArr(KEY);
       checkins=jGetArr(CK);
-      phrec=jGetArr(KEY_PHREC);
-      queue=[];closeMenu();
-      renderCats();updateToday();renderCheck();renderKpis();renderHeatmap();
+      phLoad();
+      rebuildPhotoBank();
+      queue=[];card=null;pos=0;
+      renderCats();buildQueue();updateToday();renderCheck();renderKpis();
+      renderBars();renderCurve();renderHeatmap();
+      renderPhotoBody();
+      if(cur===3)renderLib();
+      closeMenu();
       document.getElementById('todayStat').textContent='restored · '+rec.length+' records';
-    }catch(e){alert('import failed: invalid backup file')}
+    }catch(e){
+      DATA_KEYS.forEach(function(k){
+        try{
+          if(previous[k]===null)localStorage.removeItem(k);
+          else localStorage.setItem(k,previous[k]);
+        }catch(restoreError){}
+      });
+      rec=jGetArr(KEY);checkins=jGetArr(CK);phLoad();
+      queue=[];card=null;pos=0;
+      rebuildPhotoBank();
+      alert('import failed: invalid or incompatible backup file');
+    }
     ev.target.value='';
   };
+  r.onerror=function(){alert('import failed: unable to read file');ev.target.value=''};
   r.readAsText(f);
 }
 
@@ -1299,7 +1582,7 @@ size();addEventListener('resize',size);draw();
    ============================================================ */
 var FSRS_W=[0.40255,1.18385,3.173,15.69105,7.1949,0.5345,1.4604,0.0046,1.54575,
             0.1192,1.01925,1.9395,0.11,0.29605,2.2698,0.2315,2.9898,0.51655,0.6621];
-var FSRS_F=19/81, FSRS_C=-0.5, FSRS_TARGET=0.90, FSRS_S_MIN=0.01;
+var FSRS_F=19/81, FSRS_C=-0.5, FSRS_TARGET=0.90, FSRS_S_MIN=0.01, FSRS_S_MAX=36500;
 function fsClampD(d){return Math.min(10,Math.max(1,d))}
 function fsD0(g){return fsClampD(FSRS_W[4]-Math.exp(FSRS_W[5]*(g-1))+1)}
 function fsS0(g,ci){return Math.min(100,FSRS_W[g-1]*catS0(ci||0))}
@@ -1309,15 +1592,26 @@ function fsNextD(d,g){var de=-FSRS_W[6]*(g-3),dp=d+de*((10-d)/9);return fsClampD
 function fsNextS(d,s,r,g){
   var td=11-d,ts=Math.pow(s,-FSRS_W[9]),tr=Math.exp(FSRS_W[10]*(1-r))-1,
       h=(g===2?FSRS_W[15]:1),b=(g===4?FSRS_W[16]:1);
-  return Math.max(FSRS_S_MIN,s*(1+td*ts*tr*h*b*Math.exp(FSRS_W[8])))
+  return Math.min(FSRS_S_MAX,Math.max(FSRS_S_MIN,s*(1+td*ts*tr*h*b*Math.exp(FSRS_W[8]))))
 }
-function fsForgetS(d,s,r){return Math.max(FSRS_S_MIN,Math.min(s,FSRS_W[11]*Math.pow(d,-FSRS_W[12])*(Math.pow(s+1,FSRS_W[13])-1)*Math.exp(FSRS_W[14]*(1-r))))}
+function fsForgetS(d,s,r){var raw=FSRS_W[11]*Math.pow(d,-FSRS_W[12])*(Math.pow(s+1,FSRS_W[13])-1)*Math.exp(FSRS_W[14]*(1-r)),cap=s*Math.exp(-FSRS_W[17]*FSRS_W[18]);return Math.min(FSRS_S_MAX,Math.max(FSRS_S_MIN,Math.min(cap,raw)))}
+function fsSameDayS(s,g){return Math.min(FSRS_S_MAX,Math.max(FSRS_S_MIN,s*Math.exp(FSRS_W[17]*(g-3+FSRS_W[18]))))}
 /* 评分 g:1..4 → 新的 D/S 与下次间隔（天） */
 function fsNext(st,g,t,ci){
   var s=st.s,d=st.d,r;
-  if(s==null){s=fsS0(g,ci);d=fsD0(g)}
-  else{r=fsR(t,s);if(g===1)s=fsForgetS(d,s,r);else s=fsNextS(d,s,r,g);d=fsNextD(d,g)}
-  return {s:s,d:d,iv:fsInterval(s,FSRS_TARGET),r:(s==null?1:fsR(t||0,s))};
+  if(s==null){s=fsS0(g,ci);d=fsD0(g);r=1}
+  else{
+    var elapsed=Math.max(0,Number(t)||0);
+    r=fsR(elapsed,s);
+    /* FSRS-5 canonical same-day branch is elapsedDays===0.
+       This product stores fractional days, so <1 day is its explicit
+       continuous-time short-term extension, not a claim about canonical FSRS. */
+    if(elapsed<1)s=fsSameDayS(s,g);
+    else if(g===1)s=fsForgetS(d,s,r);
+    else s=fsNextS(d,s,r,g);
+    d=fsNextD(d,g);
+  }
+  return {s:s,d:d,iv:fsInterval(s,FSRS_TARGET),r:r};
 }
 /* 每条记录的 D/S：从该句历史评分序列重建（复用现有算法逻辑） */
 function memoryState(i){
@@ -1445,11 +1739,15 @@ function applyObjLock(){
 }
 function next(){pos++;if(pos>=queue.length){buildQueue();return}load()}
 function rate(g){
-  /* g:0..3 → FSRS 1..4；按该句历史重建 D/S，再算新间隔 */
-  var fg=g+1, st=memoryState(card), t=st.last?Math.max(0,(Date.now()-st.last)/DAY):0;
-  var n=fsNext(st,fg,t,catOf(BANK[card].t));
-  rec.push({i:card,g:g,t:Date.now(),s:n.s,d:n.d,iv:n.iv});save();
-  var days=Math.max(1,Math.round(n.iv));
+  /* 五种题型统一经过 writeGrade：先持久化，再异步同步证据总线。 */
+  if(card==null)return;
+  var st=memoryState(card),t=st.last?Math.max(0,(Date.now()-st.last)/DAY):0;
+  var n=fsNext(st,g+1,t,catOf(BANK[card].t));
+  var days=writeGrade(card,g);
+  if(days===null){
+    document.getElementById('note').textContent='本机存储空间不足，评分未保存';
+    return;
+  }
   document.getElementById('note').textContent=g===0?'again soon':('~'+days+' d · R '+(n.r*100).toFixed(0)+'%');
   setTimeout(next,1000)
 }
@@ -1479,11 +1777,24 @@ function renderBars(){
       m[k].s+=(1-R);m[k].n++;
     });
   });
-  var a=CATS.map(function(c,i){return{t:c.k,v:m[c.k].n?m[c.k].s/m[c.k].n:0,ci:i}})
-          .sort(function(x,y){return y.v-x.v}).slice(0,5);
-  if(!rec.length){box.innerHTML='<div class="sub" style="margin:0">warming up…</div>';return}
+  var a=CATS.map(function(c,i){
+    return {t:c.k,v:m[c.k].n?m[c.k].s/m[c.k].n:0,n:m[c.k].n,ci:i};
+  }).filter(function(x){return x.n>0}).sort(function(x,y){return y.v-x.v}).slice(0,5);
+  var name=document.getElementById('dataRiskName');
+  var value=document.getElementById('dataRiskValue');
+  var meta=document.getElementById('dataRiskMeta');
+  if(!a.length){
+    if(name)name.textContent='暂无可比较的复习记录';
+    if(value)value.textContent='—';
+    if(meta)meta.textContent='先完成几次复习；系统不会把尚未练习的类别误判为低风险。';
+    box.innerHTML='<div class="sub" style="margin:0">完成几次复习后，这里会按已练习条目的当前平均风险排序。</div>';
+    return;
+  }
+  if(name)name.textContent=a[0].t;
+  if(value)value.textContent=Math.round(a[0].v*100)+'%';
+  if(meta)meta.textContent='基于 '+a[0].n+' 条已练习条目的平均 FSRS 复发风险；只比较有记录的类别。';
   box.innerHTML=a.map(function(x){var p=Math.round(x.v*100);
-    return '<div class="brow" data-ci="'+x.ci+'" onclick="toggleAttn('+x.ci+',this)"><span class="lb">'+x.t+'</span><div class="track"><div class="fill" data-w="'+p+'"></div></div><span class="vl">'+p+'%</span></div>'+
+    return '<div class="brow" data-ci="'+x.ci+'" title="'+x.n+' 条已练习内容 · 平均估算风险 '+p+'%" aria-label="'+x.t+'：'+p+'% 估算复发风险，'+x.n+' 条已练习内容" onclick="toggleAttn('+x.ci+',this)"><span class="lb">'+x.t+'</span><div class="track"><div class="fill" data-w="'+p+'"></div></div><span class="vl">'+p+'%</span></div>'+
            '<div class="attn-panel" id="attn-'+x.ci+'"></div>'
   }).join('');
   setTimeout(function(){box.querySelectorAll('.fill').forEach(function(e){e.style.width=e.dataset.w+'%'})},40)
@@ -1538,7 +1849,7 @@ function toggleAttn(ci,el){
 /* 成长曲线：按 FSRS 复原每天此刻的可提取性 R（t = 当天 - 上次复习） */
 function renderCurve(){
   if(!rec.length){document.getElementById('cline').setAttribute('points','');document.getElementById('curveLb').textContent='start a review to see the curve';return}
-  document.getElementById('curveLb').textContent='mastery · last 7 days';
+  document.getElementById('curveLb').textContent='mean retrievability of reviewed items · last 7 days';
   var now=Date.now(),pts=[];
   for(var d=6;d>=0;d--){
     var day=new Date(now-d*DAY).setHours(0,0,0,0);
@@ -1564,7 +1875,15 @@ function memoryStateAt(i,upto){
 function todayStr(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function checkIn(){
   var t=todayStr();if(checkins.indexOf(t)>=0)return;
-  checkins.push(t);localStorage.setItem(CK,JSON.stringify(checkins));renderCheck()
+  checkins.push(t);
+  try{
+    localStorage.setItem(CK,JSON.stringify(checkins));
+    renderCheck();
+  }catch(e){
+    checkins.pop();
+    var stat=document.getElementById('todayStat');
+    if(stat)stat.textContent='本机存储空间不足，打卡未保存';
+  }
 }
 function renderCheck(){
   var days=[],base=new Date();
@@ -1613,34 +1932,30 @@ function renderMastery(){
    数据直接来自本地复习记录 rec，与「数据」页其它数字同源 */
 function renderHeatmap(){
   var box=document.getElementById('heatmap');if(!box)return;
-  var DAYMS=86400000, weeks=18, total=weeks*7;
-  // 统计每天复习次数
-  var byDay={};
+  var weeks=18,total=weeks*7,byDay={};
   rec.forEach(function(r){
     if(!r.t)return;
     var d=new Date(r.t);d.setHours(0,0,0,0);
     var k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
     byDay[k]=(byDay[k]||0)+1;
   });
-  // 起点：以今天为最后一格的周日倒推，对齐到周日起
-  var end=new Date();end.setHours(0,0,0,0);
-  var endDow=end.getDay(); // 0=周日
-  var last=new Date(end);last.setDate(end.getDate()+(6-endDow)); // 本周末
-  var start=new Date(last);start.setDate(last.getDate()-(total-1)); // 倒推 126 天
+  // 以本周六为可视范围终点，固定显示 18 周；未来日期仅作淡化占位。
+  var today=new Date();today.setHours(0,0,0,0);
+  var end=new Date(today);end.setDate(today.getDate()+(6-today.getDay()));
+  var start=new Date(end);start.setDate(end.getDate()-(total-1));
   function lvl(n){return n<=0?0:n<=2?1:n<=5?2:n<=9?3:4}
-  var html='';
+  var html='',activeDays=0,visibleReviews=0;
   for(var i=0;i<total;i++){
     var d=new Date(start);d.setDate(start.getDate()+i);
     var k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
-    var n=byDay[k]||0, lv=lvl(n);
-    var future=d>end;
+    var n=byDay[k]||0,lv=lvl(n),future=d>today;
+    if(!future){visibleReviews+=n;if(n>0)activeDays++}
     var label=(d.getMonth()+1)+'/'+d.getDate()+' · '+n+' 次复习';
     html+='<span class="cell'+(lv?' l'+lv:'')+'" title="'+label+'"'+
       (future?' style="opacity:.35"':'')+'></span>';
   }
   box.innerHTML=html;
-  var active=Object.keys(byDay).length;
-  document.getElementById('hmStat').textContent=rec.length+' 次复习 · '+active+' 个有记录的日子 · 都存在这台设备上';
+  document.getElementById('hmStat').textContent='近 18 周 '+visibleReviews+' 次复习 · '+activeDays+' 个有记录的日子 · 仅统计本机记录';
 }
 
 /* 全局搜索：搜错句 / 地道写法 / 类别 */
@@ -1884,14 +2199,20 @@ updateToday=function(){
 /* ============ AI 层：本机 Ollama + 公共 Puter + 规则兜底（用时才探测，8秒超时） ============ */
 var AI_STATE='rule',AI_CACHE_KEY='kt_ai_cache';
 /* 云端 AI 显式授权：默认关闭，勾选后才允许笔记原文出网（隐私最小默认，P1） */
-var AI_ALLOW_CLOUD=localStorage.getItem('kt_ai_cloud')==='1';
+var AI_ALLOW_CLOUD=storageGet('kt_ai_cloud')==='1';
 function isCloudAllowed(){return AI_ALLOW_CLOUD}
 function setCloudAI(on){
-  AI_ALLOW_CLOUD=!!on;
-  if(on)localStorage.setItem('kt_ai_cloud','1');
-  else{localStorage.removeItem('kt_ai_cloud');AI_STATE='rule'}
+  var next=!!on;
+  var persisted=next?storageSet('kt_ai_cloud','1'):storageRemove('kt_ai_cloud');
+  if(!persisted){
+    var box=document.getElementById('aiCloudChk');if(box)box.checked=AI_ALLOW_CLOUD;
+    if(typeof toast==='function')toast('本机存储不可用，授权设置未更改');
+    return;
+  }
+  AI_ALLOW_CLOUD=next;
+  if(!next)AI_STATE='rule';
   var box=document.getElementById('aiCloudChk');if(box)box.checked=AI_ALLOW_CLOUD;
-  if(typeof toast==='function')toast(on?'云端 AI 已开启（笔记将发往第三方）':'云端 AI 已关闭，仅本地生成');
+  if(typeof toast==='function')toast(next?'云端 AI 已开启（笔记将发往第三方）':'云端 AI 已关闭，仅本地生成');
 }
 function aiCache(){return jGetObj(AI_CACHE_KEY)}
 function aiGet(noteId,tool){var c=aiCache();return c[noteId]&&c[noteId][tool]}
@@ -1970,8 +2291,8 @@ function aiBuild(noteId,tool){
    设计约束：本层不碰任何界面元素，只发数据 + 读账本，四栏风格不变。 */
 var API_BASE='http://127.0.0.1:8765', apiOnline=false, _apiChecked=false;
 /* 匿名设备 ID：首次生成随机 UUID 并落本地，用于后端按用户隔离；不发真实身份（P2） */
-var UID=localStorage.getItem('kt_uid')||('u_'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4));
-localStorage.setItem('kt_uid',UID);
+var UID=storageGet('kt_uid')||('u_'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4));
+storageSet('kt_uid',UID);
 function apiCheck(){
   if(_apiChecked){cbApiDone();return}
   _apiChecked=true;
@@ -1985,8 +2306,9 @@ function apiCheck(){
 function apiSyncGrade(i,g){
   if(!apiOnline)return;
   var sev=g===0?'major':(g===1?'minor':'style');
+  var ts=Date.now(),ci=catOf(itemAt(i).t),catSeed=(catS0(ci)-1)/.12;
   var body={item_id:i,event_type:'grade',severity:sev,source_agent:'frontend',
-            payload:{g:g,t:Date.now()},ts:Date.now()};
+            payload:{g:g,t:ts,cat_seed:catSeed},ts:ts,event_key:UID+':'+i+':'+ts};
   fetch(API_BASE+'/api/emit?user_id='+encodeURIComponent(UID),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(function(){});
 }
 /* 口语讲解：把中式表达错送进证据总线 */
@@ -2003,7 +2325,7 @@ function renderLedger(){
   fetch(API_BASE+'/api/cost?user_id='+encodeURIComponent(UID)).then(function(r){return r.json()}).then(function(c){
     fetch(API_BASE+'/api/ledger?limit=1&user_id='+encodeURIComponent(UID)).then(function(r){return r.json()}).then(function(l){
       var n=(l.events&&l.events.length)?l.events[0].id:0;
-      box.innerHTML='<div class="ledger-row"><span class="k">EVIDENCE</span><span class="v">'+n+'</span></div>'+
+      box.innerHTML='<div class="ledger-row"><span class="k">LATEST EVENT</span><span class="v">'+n+'</span></div>'+
                     '<div class="ledger-row"><span class="k">TOKENS</span><span class="v">'+(c.tokens||0)+'</span></div>'+
                     '<div class="ledger-row"><span class="k">USD</span><span class="v">'+(c.usd||0)+'</span></div>';
     }).catch(function(){});
@@ -2152,14 +2474,35 @@ function renderQuiz(n){
 }
 function quizNext(total){var pages=Math.max(1,Math.ceil(total/4));quizPage=(quizPage+1)%pages;renderNote()}
 function qzShow(id){var e=document.getElementById(id);if(e)e.style.display=e.style.display==='none'?'':'none'}
-function qzJudge(btn,correct,i){btn.className=correct?'ok':'no';writeGrade(i,correct?2:0,correct?'判断正确':'判断有误，已记入遗忘曲线')}
-function rateNote(nid,i,g){var days=writeGrade(i,g,'');noteMsg=['已记 · 再次','已记 · 困难','已记 · 良好','已记 · 简单'][g]+(g?' · ~'+days+' d':'');renderNote()}
+function qzJudge(btn,correct,i){
+  btn.className=correct?'ok':'no';
+  var days=writeGrade(i,correct?2:0,correct?'判断正确':'判断有误');
+  if(days===null){
+    var row=btn.closest('.qz-row');
+    if(row){
+      var msg=document.createElement('div');msg.className='duo-note';
+      msg.textContent='本机存储空间不足，评分未保存';
+      row.appendChild(msg);
+    }
+  }
+}
+function rateNote(nid,i,g){
+  var days=writeGrade(i,g,'');
+  if(days===null){noteMsg='本机存储空间不足，评分未保存';renderNote();return}
+  noteMsg=['已记 · 再次','已记 · 困难','已记 · 良好','已记 · 简单'][g]+(g?' · ~'+days+' d':'');
+  renderNote();
+}
 function writeGrade(i,g,msg){
   var fg=g+1,st=memoryState(i),t=st.last?Math.max(0,(Date.now()-st.last)/DAY):0;
   var nn=fsNext(st,fg,t,catOf(itemAt(i).t));
-  recOf(i).push({i:i,g:g,t:Date.now(),s:nn.s,d:nn.d,iv:nn.iv});
-  if(isPhrase(i))phSave();else save();
-  apiSyncGrade(i,g);   /* 后端在线时同步进证据总线；离线静默跳过 */
+  var target=recOf(i),entry={i:i,g:g,t:Date.now(),s:nn.s,d:nn.d,iv:nn.iv};
+  target.push(entry);
+  var stored=isPhrase(i)?phSave():save();
+  if(!stored){
+    target.pop();
+    return null;
+  }
+  apiSyncGrade(i,g);   /* 仅在本地持久化成功后同步到后端 */
   return Math.max(1,Math.round(nn.iv));
 }
 
@@ -2266,11 +2609,12 @@ function judgeDictation(){
   var good=it.g||it.b||'';
   var r=dictationRatio(mine,good),g=ratioToGrade(r);
   var days=writeGrade(i,g);        /* 同一账本、同一 FSRS；g 由默写还原度自动得出 */
-  learnSeen++;
+  if(days!==null)learnSeen++;
   var stage=document.getElementById('learnStage');
+  var savedNote=days===null?'本机存储空间不足，本次评分未保存':'还原度 · 下次约 '+days+' 天';
   stage.innerHTML='<div class="learn-judge">'+
     '<div class="grade">'+GRADETXT[g]+'</div>'+
-    '<div class="ratio">'+Math.round(r*100)+'% <small>还原度 · 下次约 '+days+' 天</small></div>'+
+    '<div class="ratio">'+Math.round(r*100)+'% <small>'+esc(savedNote)+'</small></div>'+
     '<div class="cmp">'+compareWords(mine,good)+'</div>'+
     '<div class="std"><b>地道 · </b>'+esc(good)+'</div>'+
     (it.w?'<div class="std"><b>为什么 · </b>'+esc(it.w)+'</div>':'')+
@@ -2303,10 +2647,64 @@ function startDictVoice(){
   }catch(e){var b=document.querySelector('.learn-write .lw-row button');if(b)b.textContent='语音输入'}
 }
 
+var BANK_BASE=BANK.slice();
 mergePhotoIntoBank();phLoad();
 var _chk=document.getElementById('aiCloudChk');if(_chk)_chk.checked=isCloudAllowed();
 renderCats();updateToday();renderCheck();renderKpis();renderHeatmap();
 apiCheck();
+
+/* 自定义点击区域统一获得键盘语义；动态渲染的内容由 observer 同步增强。 */
+function enhanceKeyboardActions(root){
+  var scope=root&&root.querySelectorAll?root:document;
+  var nodes=[];
+  if(scope.matches&&scope.matches('[onclick]'))nodes.push(scope);
+  Array.prototype.push.apply(nodes,scope.querySelectorAll('[onclick]'));
+  nodes.forEach(function(el){
+    if(el.id==='pmask'||/^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(el.tagName))return;
+    if(el.hasAttribute('data-keyboard-action'))return;
+    el.setAttribute('role','button');
+    el.setAttribute('tabindex','0');
+    el.setAttribute('data-keyboard-action','true');
+  });
+}
+document.addEventListener('keydown',function(e){
+  var photo=document.getElementById('pmask');
+  if(e.key==='Escape'){
+    if(photo&&photo.classList.contains('on')){e.preventDefault();closePhoto();return}
+    var searchPop=document.getElementById('searchPop');
+    if(searchPop&&searchPop.classList.contains('show')){
+      searchPop.classList.remove('show');
+      document.getElementById('searchBtn').setAttribute('aria-expanded','false');
+      document.getElementById('searchBtn').focus();return;
+    }
+    var panel=document.getElementById('panel');
+    if(panel&&panel.classList.contains('show')){closeMenu();document.getElementById('menuBtn').focus();return}
+  }
+  if(photo&&photo.classList.contains('on')&&e.key==='Tab'){
+    var box=photo.querySelector('.pbox');
+    var focusable=Array.prototype.slice.call(box.querySelectorAll(
+      'button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[data-keyboard-action="true"]'
+    )).filter(function(el){return el.offsetParent!==null});
+    if(!focusable.length){e.preventDefault();box.focus();return}
+    var first=focusable[0],last=focusable[focusable.length-1];
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+    return;
+  }
+  if(e.key!=='Enter'&&e.key!==' ')return;
+  var target=e.target&&e.target.closest?e.target.closest('[data-keyboard-action="true"]'):null;
+  if(target&&target===e.target){e.preventDefault();target.click()}
+});
+enhanceKeyboardActions(document);
+var keyboardActionObserver=new MutationObserver(function(records){
+  records.forEach(function(record){
+    record.addedNodes.forEach(function(node){
+      if(node.nodeType===1)enhanceKeyboardActions(node);
+    });
+  });
+});
+keyboardActionObserver.observe(document.body,{childList:true,subtree:true});
+
 </script>
 </body>
 </html>

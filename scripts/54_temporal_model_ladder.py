@@ -63,10 +63,13 @@ def parse_utc_timestamp(value: str) -> float:
     try:
         numeric = float(value)
     except ValueError:
-        timestamp = pd.Timestamp(value)
-        if timestamp.tzinfo is None:
+        try:
+            timestamp = pd.Timestamp(value)
+        except (TypeError, ValueError) as exc:
+            raise argparse.ArgumentTypeError("cutoff must be Unix seconds or ISO-8601") from exc
+        if pd.isna(timestamp) or timestamp.tzinfo is None:
             raise argparse.ArgumentTypeError(
-                "ISO cutoff must include an explicit timezone, preferably Z"
+                "ISO cutoff must be valid and include an explicit timezone, preferably Z"
             )
         numeric = timestamp.tz_convert("UTC").timestamp()
     if not np.isfinite(numeric) or numeric <= 0:
@@ -434,6 +437,15 @@ def main() -> None:
         },
         "source_provenance": source_provenance,
         "partition_manifest": manifest,
+        "sample_thresholds": {
+            "minimum_train_events": int(args.min_train_events),
+            "minimum_validation_events": int(args.min_validation_events),
+            "minimum_test_events": int(args.min_test_events),
+            "minimum_learners_per_window": int(args.min_learners_per_window),
+            "observed_train_events": manifest["partitions"]["train"]["event_rows"],
+            "observed_validation_events": manifest["partitions"]["validation"]["event_rows"],
+            "observed_test_events": manifest["partitions"]["test"]["event_rows"],
+        },
         "validation": results["validation"],
         "final_test": results["final_test"],
         "paired_model_comparisons": diagnostics["paired_model_comparisons"],

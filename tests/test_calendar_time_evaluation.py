@@ -50,7 +50,7 @@ class CalendarTimeEvaluationPreparationTests(unittest.TestCase):
         )
         self.assertEqual(
             result["test"]["event_id"].tolist(),
-            ["test-known-a", "test-known-new", "test-new"],
+            ["test-known-a", "test-known-new", "test-new", "eve-test-review"],
         )
         self.assertEqual(set(result["validation_known_users"]["user_id"]), {"alice", "bob"})
         self.assertEqual(set(result["validation_unseen_users"]["user_id"]), {"carol"})
@@ -69,7 +69,7 @@ class CalendarTimeEvaluationPreparationTests(unittest.TestCase):
         self.assertEqual(manifest["test_cutoff_unix_seconds"], 350.0)
         self.assertEqual(manifest["partitions"]["train"]["event_rows"], 2)
         self.assertEqual(manifest["partitions"]["validation"]["event_rows"], 4)
-        self.assertEqual(manifest["partitions"]["test"]["event_rows"], 3)
+        self.assertEqual(manifest["partitions"]["test"]["event_rows"], 4)
         self.assertEqual(
             manifest["partitions"]["validation"]["event_rows"],
             manifest["partitions"]["validation_known_users"]["event_rows"]

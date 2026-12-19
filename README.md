@@ -504,6 +504,7 @@ python scripts/52_verify_readme.py
 | `32_gap_within_item.py` | `results/gap_within_item.json` | 组内配对 −1.28pp |
 | `33_forgetting_layers.py` | `figures/forgetting_by_mastery.png` | 层间 10.2pp 对层内 4.7pp |
 | `39_model_ladder.py` | `results/model_ladder.json` | 五层阶梯，时间窗 −0.0003 |
+| `54_temporal_model_ladder.py` | `results/temporal_model_ladder.json` | 独立日历时间外推 L0–L3；需预先冻结 UTC cutoff |
 | `38_hlr.py` | `results/hlr.json` | HLR 未超越常数预测 |
 | `43_attention_pareto.py` | `results/attention_pareto.json` | 四档精度–可解释性前沿 |
 | `41_attention_utility.py` | `results/attention_utility.json` | 单档注意力效用 |

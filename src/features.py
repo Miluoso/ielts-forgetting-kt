@@ -730,8 +730,11 @@ def prepare_calendar_time_evaluation(
     if not population_mask.any():
         raise ValueError("evaluation filters select no evaluation events")
     population = featured.loc[population_mask].copy()
+    # Learner-known status is based on the complete history stream, not only
+    # modelable target rows. A first-contact event may be excluded as a target
+    # while still making the learner known for a later review prediction.
     outer = split_by_calendar_time(
-        population, test_cutoff, timestamp_col=timestamp_col, user_col=user_col
+        featured, test_cutoff, timestamp_col=timestamp_col, user_col=user_col
     )
     inner = split_by_calendar_time(
         outer["train"], validation_cutoff,
@@ -741,15 +744,26 @@ def prepare_calendar_time_evaluation(
     timestamps = pd.to_numeric(
         population[timestamp_col], errors="coerce"
     ).to_numpy(dtype=np.float64)
-    train = inner["train"]
+    train = population.loc[timestamps < validation_cutoff].copy()
     validation = population.loc[
         (timestamps >= validation_cutoff) & (timestamps < test_cutoff)
     ].copy()
     test = population.loc[timestamps >= test_cutoff].copy()
-    validation_known = inner["future_known_users"]
-    validation_unseen = inner["future_unseen_users"]
-    test_known = outer["future_known_users"]
-    test_unseen = outer["future_unseen_users"]
+    if train.empty or validation.empty or test.empty:
+        raise ValueError(
+            "evaluation target filter must leave non-empty train, validation, and test windows"
+        )
+
+    validation_seen_users = pd.Index(pd.unique(inner["train"][user_col]))
+    test_seen_users = pd.Index(pd.unique(outer["train"][user_col]))
+    validation_known = validation.loc[
+        validation[user_col].isin(validation_seen_users)
+    ].copy()
+    validation_unseen = validation.loc[
+        ~validation[user_col].isin(validation_seen_users)
+    ].copy()
+    test_known = test.loc[test[user_col].isin(test_seen_users)].copy()
+    test_unseen = test.loc[~test[user_col].isin(test_seen_users)].copy()
 
     def utc_iso(value: float) -> str:
         return pd.to_datetime(value, unit="s", utc=True).isoformat()

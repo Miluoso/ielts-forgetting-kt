@@ -635,6 +635,8 @@ def prepare_calendar_time_evaluation(
     prior_strength: float = 20.0,
     windows_days: tuple[float, ...] = WINDOWS,
     evaluation_mask: np.ndarray | pd.Series | None = None,
+    require_prior_user_item_event: bool = False,
+    elapsed_days_col: str = "elapsed_days",
 ) -> dict:
     """Build causal features and a train/validation/future-test partition.
 
@@ -651,8 +653,11 @@ def prepare_calendar_time_evaluation(
     The manifest contains order-invariant hashes of the full history input,
     selected evaluation population, and every partition. The optional boolean
     evaluation_mask filters rows only after causal features are built, so
-    excluded earlier events can still provide legitimate history. This helper
-    does not train a model or choose a checkpoint.
+    excluded earlier events can still provide legitimate history.
+    require_prior_user_item_event additionally restricts targets to events
+    with a strictly earlier same-learner/same-item timestamp and non-negative
+    elapsed_days. This avoids row-order leakage for tied timestamps. This
+    helper does not train a model or choose a checkpoint.
     """
     if not isinstance(df, pd.DataFrame):
         raise TypeError("df must be a pandas DataFrame")
@@ -686,10 +691,28 @@ def prepare_calendar_time_evaluation(
         prior_strength=prior_strength,
         windows_days=windows_days,
     )
-    if evaluation_mask is None:
+    if not isinstance(require_prior_user_item_event, (bool, np.bool_)):
+        raise ValueError("require_prior_user_item_event must be boolean")
+    if require_prior_user_item_event:
+        if elapsed_days_col not in featured.columns:
+            raise ValueError(
+                f"{elapsed_days_col!r} is required when filtering review events"
+            )
+        elapsed = pd.to_numeric(
+            featured[elapsed_days_col], errors="coerce"
+        ).to_numpy(dtype=np.float64)
+        population_mask = (
+            (featured["user_item_events_before"].to_numpy(dtype=np.int64) > 0)
+            & np.isfinite(elapsed)
+            & (elapsed >= 0)
+        )
+        population_filter = (
+            "strict_prior_same_user_item_timestamp_and_nonnegative_elapsed_days"
+        )
+    else:
         population_mask = np.ones(len(featured), dtype=bool)
         population_filter = "all_history_events"
-    else:
+    if evaluation_mask is not None:
         if isinstance(evaluation_mask, pd.Series):
             if not evaluation_mask.index.equals(df.index):
                 raise ValueError("evaluation_mask Series index must match df index")
@@ -702,10 +725,10 @@ def prepare_calendar_time_evaluation(
             raise ValueError("evaluation_mask must be one-dimensional and match df length")
         if raw_mask.dtype.kind != "b":
             raise ValueError("evaluation_mask must contain boolean values only")
-        population_mask = raw_mask.astype(bool, copy=False)
-        if not population_mask.any():
-            raise ValueError("evaluation_mask selects no evaluation events")
-        population_filter = "caller_supplied_boolean_mask_after_history_features"
+        population_mask = population_mask & raw_mask.astype(bool, copy=False)
+        population_filter += "+caller_supplied_boolean_mask_after_history_features"
+    if not population_mask.any():
+        raise ValueError("evaluation filters select no evaluation events")
     population = featured.loc[population_mask].copy()
     outer = split_by_calendar_time(
         population, test_cutoff, timestamp_col=timestamp_col, user_col=user_col

@@ -834,12 +834,12 @@ def prepare_calendar_time_evaluation(
     if summaries["test"]["min_event_ts"] < test_cutoff:
         raise RuntimeError("test events precede the declared test cutoff")
 
-    train_users = pd.Index(pd.unique(train[user_col]))
+    pre_validation_users = pd.Index(pd.unique(inner["train"][user_col]))
     pre_test_users = pd.Index(pd.unique(outer["train"][user_col]))
-    if len(validation_known) and not validation_known[user_col].isin(train_users).all():
-        raise RuntimeError("validation-known cohort contains a learner absent from training")
-    if len(validation_unseen) and validation_unseen[user_col].isin(train_users).any():
-        raise RuntimeError("validation-unseen cohort overlaps training learners")
+    if len(validation_known) and not validation_known[user_col].isin(pre_validation_users).all():
+        raise RuntimeError("validation-known cohort contains a learner absent from pre-validation history")
+    if len(validation_unseen) and validation_unseen[user_col].isin(pre_validation_users).any():
+        raise RuntimeError("validation-unseen cohort overlaps pre-validation history")
     if len(test_known) and not test_known[user_col].isin(pre_test_users).all():
         raise RuntimeError("test-known cohort contains a learner absent before test cutoff")
     if len(test_unseen) and test_unseen[user_col].isin(pre_test_users).any():

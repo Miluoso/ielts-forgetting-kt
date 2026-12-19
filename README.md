@@ -81,7 +81,19 @@
 
 输入全集、每个总分区和 known/unseen 子分区的 manifest 记录事件行数、学习者数、正负标签数、UTC 时间范围、事件行 SHA-256 和学习者集合 SHA-256。事件哈希基于 user/item/UTC timestamp/outcome 的无序行哈希，保留重复行数量，因此不依赖输入行序，同时能检测目标标签变化。
 
-该函数是数据准备和协议清单，不负责模型训练、验证调参、checkpoint 选择或测试预测。**目前没有选定真实 UTC cutoff、没有训练时间外推模型，也没有真实时间测试结果**；cutoff 必须在查看结果前根据原始数据覆盖范围与样本量门槛冻结。
+该函数负责因果特征、目标事件筛选和三段式分区；Duolingo 目标事件要求存在严格早于当前 UTC 时间戳的同学习者/同条目历史，且 `elapsed_days >= 0`。首次接触事件只作为后续历史，不进入预测目标。新增 `scripts/54_temporal_model_ladder.py`，提供 L0 训练期正例率、L1 逻辑回归、L2 条目/学习者历史、L3 时间窗模型的独立时间外推训练入口。它要求操作者显式传入 UTC cutoff，不自动挑选时间点；验证期结束后用 train+validation 重拟合，再对 final test 评估一次。**尚未选定真实 UTC cutoff、尚未在真实数据上运行，因此没有真实时间外推指标**。
+
+
+
+时间外推实验（必须先依据数据覆盖范围预先冻结 UTC 时间点，不得看完分数再调 cutoff）：
+
+```bash
+python scripts/54_temporal_model_ladder.py \
+  --validation-cutoff 2013-06-01T00:00:00Z \
+  --test-cutoff 2013-09-01T00:00:00Z
+```
+
+上面日期仅为命令格式示例，**不是本项目已确定的实验 cutoff**。真实执行前应先检查 `summary_duolingo.json` 的 UTC 覆盖范围和各时间窗样本量，再在实验记录中冻结日期与门槛。结果写入 `results/temporal_model_ladder.json`；该脚本不会覆盖 learner-disjoint `model_ladder.json`。
 
 ## 排期的适用条件
 
@@ -165,7 +177,7 @@ Duolingo `learning_traces.13m`（Settles & Meeder, 2016, ACL；MIT 开源）。�
 
 **标签口径边界**：Duolingo 的 outcome 是 learner-lexeme session 是否达到完全正确；它不是单次延迟回忆，也不能直接证明 IELTS 错句的长期记忆收益。开启 `--keep-partial` 时，部分正确 session 会以 outcome=0 保留，改变了目标定义，见 `docs/02_数据与特征.md` §2.1。
 
-**时间验证边界**：新预处理 schema 额外保留 `event_ts`（统一单位后的 UTC Unix 秒），而 `t_days` 仍只是每位学习者内部的相对天数。时间外推评估必须在原始数据重新预处理后按 `event_ts` 设定全局 cutoff；当前仍未运行 calendar-time holdout。 已提供经模拟数据测试的 `split_by_calendar_time()` 原语，可分开 future-known 与 future-unseen learners；它还未接入模型训练，不能称作真实时间外推结果。
+**时间验证边界**：新预处理 schema 额外保留 `event_ts`（统一单位后的 UTC Unix 秒），而 `t_days` 仍只是每位学习者内部的相对天数。`scripts/54_temporal_model_ladder.py` 已接入因果特征、三段式时间切分和 L0–L3 模型训练；但它必须使用操作者事先冻结的 cutoff，不能从测试结果反向选择。当前没有原始数据副本和已冻结 cutoff，因此尚无真实 calendar-time holdout 指标。
 
 **学习者内 AUC 口径**：旧 `within_user_auc` 是 pair-weighted 版本，即每位学习者按其正负样本对数加权；它不等于给每位学习者相同权重的 macro AUC。新实验会并列报告 `within_user_auc_pair_weighted` 与 `within_user_auc_macro`，并注明符合条件的学习者数及样本对数。两种口径不可互换。
 

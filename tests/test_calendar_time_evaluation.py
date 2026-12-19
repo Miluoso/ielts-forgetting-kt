@@ -147,6 +147,36 @@ class CalendarTimeEvaluationPreparationTests(unittest.TestCase):
                 ),
             )
 
+
+    def test_review_target_filter_uses_strict_prior_same_timestamp_history(self):
+        events = pd.DataFrame(
+            {
+                "user_id": ["alice"] * 6,
+                "item_id": ["x"] * 6,
+                "event_ts": [50, 75, 100, 100, 110, 120],
+                "elapsed_days": [-1, 0.2, 0.2, 0.2, 0.1, 0.1],
+                "outcome": [1, 0, 1, 0, 1, 0],
+            },
+            index=[1, 2, 3, 4, 5, 6],
+        )
+        result = prepare_calendar_time_evaluation(
+            events, 100, 110, require_prior_user_item_event=True
+        )
+        # First contact at t=50 is not a prediction target; all later review
+        # events are eligible, including both tied t=100 rows.
+        self.assertEqual(result["manifest"]["partitions"]["input"]["event_rows"], 5)
+        self.assertEqual(result["train"].index.tolist(), [2])
+        self.assertEqual(result["validation"].index.tolist(), [3, 4])
+        self.assertEqual(result["test"].index.tolist(), [5, 6])
+        # The two t=100 events both see exactly the same pre-timestamp history.
+        self.assertEqual(
+            result["validation"]["user_item_events_before"].tolist(), [2, 2]
+        )
+        self.assertEqual(
+            result["manifest"]["evaluation_population_filter"],
+            "strict_prior_same_user_item_timestamp_and_nonnegative_elapsed_days",
+        )
+
     def test_invalid_or_non_increasing_cutoffs_are_rejected(self):
         for validation_cutoff, test_cutoff in (
             (350, 200), (200, 200), (float("nan"), 350), (200, float("inf")),

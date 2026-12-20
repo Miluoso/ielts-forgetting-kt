@@ -97,7 +97,7 @@ class Event(ContractModel):
         allowed_keys = {
             "grade": {"g", "t", "cat_seed", "score", "answer_fp", "user_fp"},
             "speak": {"category", "sentence_fp", "answer_fp", "user_fp", "score"},
-            "chinglish": {"category", "sentence_fp"},
+            "chinglish": {"category", "sentence_fp", "score", "answer_fp", "user_fp"},
             "variant_fail": {"category", "answer_fp", "user_fp", "score"},
             "review_pass": {"target_event_id", "reason_code"},
             "cost": {"tokens", "usd"},

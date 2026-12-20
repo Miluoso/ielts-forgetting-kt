@@ -131,9 +131,6 @@ class Event(ContractModel):
             grade = self.payload.get("g")
             if type(grade) is not int or not 0 <= grade <= 3:
                 raise ValueError("frontend grade events require payload.g in 0..3")
-            timestamp = self.payload.get("t")
-            if type(timestamp) is not int or timestamp <= 0:
-                raise ValueError("frontend grade events require a positive integer payload.t")
             cat_seed = self.payload.get("cat_seed")
             if cat_seed is not None:
                 if (isinstance(cat_seed, bool) or not isinstance(cat_seed, (int, float))

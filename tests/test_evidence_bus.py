@@ -128,6 +128,22 @@ class EvidenceBusTests(unittest.TestCase):
         self.assertAlmostEqual(actual["s"], expected["s"], places=12)
         self.assertAlmostEqual(actual["d"], expected["d"], places=12)
 
+    def test_schema_version_is_recorded_after_initialization(self):
+        connection = sqlite3.connect(eb.DB_PATH)
+        try:
+            version = connection.execute("PRAGMA user_version").fetchone()[0]
+        finally:
+            connection.close()
+        self.assertEqual(version, eb.SCHEMA_VERSION)
+
+    def test_database_from_newer_schema_is_not_opened_as_older_code(self):
+        connection = sqlite3.connect(eb.DB_PATH)
+        connection.execute("PRAGMA user_version = 99")
+        connection.commit()
+        connection.close()
+        with self.assertRaisesRegex(RuntimeError, "newer than supported"):
+            eb.init_db()
+
     def test_additive_migration_preserves_legacy_rows(self):
         legacy_path = Path(self.tmp.name) / "legacy.sqlite3"
         connection = sqlite3.connect(legacy_path)

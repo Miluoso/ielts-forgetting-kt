@@ -464,11 +464,11 @@ python tools/ocr_server.py
 
 ## 发布与预览
 
-- **正式地址**：<https://miluoso.github.io/ielts-forgetting-kt/>。仓库默认分支为 `main`；如果 Pages 仍以 `main` 为发布源，PR #3 保持 Draft 时，开发分支的修改不会自动出现在正式地址。当前可确认开发分支和 `main` 的 `index.html` 不同；Pages 的实际 Source 设置无法通过当前 GitHub 连接器读取，因此 README 不把它写成已核实事实。
-- **唯一成品来源**：`assets/app_v10_source.html` → `python scripts/44_publish_app.py` → `index.html`。CI 会重新生成并检查 `index.html` 是否与 source 同步。
-- **受控发布**：新增 `.github/workflows/pages-preview.yml` 手动部署工作流，仅允许从 `codex/product-experience-upgrade` 分支触发。首次使用前，仓库管理员需在 GitHub **Settings → Pages → Build and deployment → Source** 将来源切换为 **GitHub Actions**；之后在 **Actions → Deploy Pages preview → Run workflow** 选择该开发分支运行。该工作流只打包 `index.html`，不会发布研究数据、模型文件或整个仓库。
-- **重要**：切换 Pages 来源并运行工作流会更新当前项目 Pages 正式地址，而不是创建第二个并行网址；因此这是一次明确的公开发布动作。PR 仍可保持 Draft，不需要合并，但发布内容会公开可访问。切换前请确认希望公开当前开发分支页面。
-- 若尚未完成 Pages 来源切换或手动部署，正式地址仍可能显示 `main` 上的旧版；开发分支 CI 通过只代表构建验证成功，不代表网页已部署。
+- **正式地址**：<https://miluoso.github.io/ielts-forgetting-kt/>。仓库默认分支是 `main`，而 PR #3 的开发分支尚未合并；如果 Pages 仍从 `main` 发布，网页就会继续显示旧版。
+- **无需合并 PR 的发布方式**：在 GitHub 仓库打开 **Settings → Pages → Build and deployment → Source**，选择 **Deploy from a branch**；Branch 选择 `codex/product-experience-upgrade`，Folder 选择 `/ (root)`，保存。这样 GitHub Pages 会直接从开发分支根目录读取 `index.html`，PR #3 仍可保持 Draft / Open。
+- **发布链唯一来源**：`assets/app_v10_source.html` → `python scripts/44_publish_app.py` → `index.html`。CI 会重新生成并检查 `index.html` 是否与 source 同步；只编辑 source，不直接改生成文件。
+- **发布范围**：切换 Pages 分支会把该分支根目录作为公开站点来源，不会只发布某一个文件。仓库中被 Git 跟踪的内容可能通过仓库页面访问；不要把原始数据、个人记录、密钥或本地模型文件提交到该分支。当前数据目录和模型产物按仓库规则排除。
+- **设置限制**：当前 GitHub 连接器没有修改 Pages Source 设置的权限接口，因此该设置需要仓库管理员在网页设置中完成。切换后等待 GitHub Pages 部署完成，再用无痕窗口打开正式地址验证；若仍显示旧版，再检查 Pages 的最新 deployment commit 是否为开发分支当前提交。
 
 ## 复现
 

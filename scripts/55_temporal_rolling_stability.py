@@ -255,6 +255,7 @@ def main() -> None:
             "final_test": results["final_test"],
             "paired_model_comparisons": diagnostics["paired_model_comparisons"],
         })
+        del partitions, manifest, results, diagnostics
 
     pooled, pooled_comparisons = aggregate_final_tests(window_runs)
     artifact = {

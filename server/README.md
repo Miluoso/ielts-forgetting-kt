@@ -78,6 +78,19 @@ docker compose down
 - CORS 只限制浏览器脚本跨源读取，不阻止 curl、其他本机进程或能直连端口的客户端。不要把端口改成公网/不可信局域网监听；真正公网部署前必须补齐认证、授权、速率限制和数据保留策略。
 - 也可通过 `EVIDENCE_DB_PATH` 指定本机后端 SQLite 文件路径。
 
+### SQLite 在线备份
+
+证据账本与浏览器 localStorage 的 JSON 备份是两套不同的数据。备份 SQLite 时使用 SQLite Online Backup API，可一致地包含已提交的 WAL 数据，并在替换目标文件前执行 `PRAGMA integrity_check`。
+
+```bash
+python scripts/60_backup_local_db.py --destination ./backups/evidence-$(date +%F).sqlite3
+```
+
+- 默认源数据库为 `server/evidence.sqlite3`；也可先设置 `EVIDENCE_DB_PATH` 指向实际数据库。
+- 目标目录不存在时会自动创建；临时快照验证通过后才原子替换目标文件。
+- 不要把备份提交到 Git；应放在受访问控制的本地备份位置，并按个人数据保留策略保护。
+- 该命令只创建备份，不执行恢复。恢复前应停止后端并保留当前数据库副本；恢复流程仍需单独演练。
+
 ## 端点
 
 | 方法 | 路径 | 作用 |

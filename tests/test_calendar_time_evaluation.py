@@ -59,8 +59,8 @@ class CalendarTimeEvaluationPreparationTests(unittest.TestCase):
             set(result["test_known_users"]["user_id"]), {"alice", "carol", "eve"}
         )
         self.assertEqual(set(result["test_unseen_users"]["user_id"]), {"dave"})
-        # Eve's first-contact event is not a target, but it still makes Eve
-        # known by the final-test cutoff.
+        # Under the default full-history population, Eve's first contact is
+        # retained in train and makes Eve known by the final-test cutoff.
         self.assertIn("eve-test-review", result["test_known_users"]["event_id"].tolist())
 
         manifest = result["manifest"]

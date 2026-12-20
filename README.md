@@ -141,7 +141,7 @@ DAS3H 报告复习强度均一化分配存在可量化损失（加时间窗 AUC 
 
 ## 数据
 
-Duolingo `learning_traces.13m`（Settles & Meeder, 2016, ACL；MIT 开源）。原始 12,854,226 行 / 6 种语言，清洗后 8,553,715 行、可建模 8,446,006 行 / 107,709 学习者。
+Duolingo `learning_traces.13m`（Settles & Meeder, 2016, ACL；数据集许可须以 Harvard Dataverse DOI 记录中的当前 Terms 为准，不能由官方代码仓库的 MIT 许可推定）。原始 12,854,226 行 / 6 种语言，清洗后 8,553,715 行、可建模 8,446,006 行 / 107,709 学习者。
 
 | 阶段 | 行数 |
 |---|---|

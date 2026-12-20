@@ -48,6 +48,30 @@ class ContractTests(unittest.TestCase):
             Event(item_id=0, event_type="grade", source_agent="frontend",
                   payload={"text": "x" * (17 * 1024)})
 
+    def test_event_payload_rejects_raw_text_fields_and_nested_values(self):
+        with self.assertRaisesRegex(ValidationError, "unsupported event payload fields"):
+            Event(item_id=0, event_type="grade", source_agent="frontend",
+                  payload={"g": 2, "t": 1730000000000, "answer": "private sentence"})
+        with self.assertRaisesRegex(ValidationError, "nested data"):
+            Event(item_id=0, event_type="grade", source_agent="test",
+                  payload={"metadata": {"answer_fp": "0123456789abcdef"}})
+
+    def test_evidence_events_accept_only_fingerprint_identifiers(self):
+        grade = Event(
+            item_id=0, event_type="grade", source_agent="grader",
+            payload={"score": 0.0, "answer_fp": "0123456789abcdef",
+                     "user_fp": "fedcba9876543210"},
+        )
+        chinglish = Event(
+            item_id=0, event_type="chinglish", source_agent="explainer",
+            payload={"category": "V", "sentence_fp": "0123456789abcdef"},
+        )
+        self.assertEqual(grade.payload["answer_fp"], "0123456789abcdef")
+        self.assertEqual(chinglish.payload["category"], "V")
+        with self.assertRaisesRegex(ValidationError, "fingerprint"):
+            Event(item_id=0, event_type="chinglish", source_agent="explainer",
+                  payload={"category": "V", "sentence_fp": "original sentence"})
+
     def test_event_key_accepts_frontend_device_key(self):
         event = Event(item_id=0, event_type="grade", source_agent="frontend",
                       payload={"g": 2, "t": 1730000000000},

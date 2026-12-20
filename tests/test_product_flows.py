@@ -249,5 +249,37 @@ class ProductFlowTests(unittest.TestCase):
         self.assertIsNone(result["stored"])
         page.close()
 
+    def test_csv_import_deduplicates_and_exports_user_notes(self):
+        page = self.page
+        csv_text = (
+            'category,original,corrected,explanation,translation,source,timestamp\r\n'
+            '"时态","He go to school.","He goes to school.",'
+            '"第三人称单数","他去上学","manual",1730000000000\r\n'
+        )
+        upload = {
+            "name": "custom-vocabulary.csv",
+            "mimeType": "text/csv",
+            "buffer": csv_text.encode("utf-8"),
+        }
+        page.on("dialog", lambda dialog: dialog.accept())
+        page.locator("#importCsvFile").set_input_files(upload)
+        page.wait_for_function(
+            "BANK.filter(item => item.photo && item.b === 'He go to school.').length === 1"
+        )
+        page.locator("#importCsvFile").set_input_files(upload)
+        page.wait_for_timeout(150)
+        self.assertEqual(
+            page.evaluate("BANK.filter(item => item.photo && item.b === 'He go to school.').length"),
+            1,
+        )
+        with page.expect_download() as download_info:
+            page.evaluate("exportCsv()")
+        download = download_info.value
+        exported = Path(download.path()).read_text(encoding="utf-8-sig")
+        self.assertIn("He go to school.", exported)
+        self.assertIn("He goes to school.", exported)
+        self.assertIn("第三人称单数", exported)
+        self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
+
 if __name__ == "__main__":
     unittest.main()

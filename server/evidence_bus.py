@@ -165,6 +165,104 @@ def backup_database(destination: str | Path) -> dict:
             pass
 
 
+def restore_database(
+    source: str | Path,
+    safety_backup_destination: str | Path,
+    *,
+    backend_stopped: bool = False,
+) -> dict:
+    """Restore a verified same-schema snapshot after the local backend is stopped."""
+    if backend_stopped is not True:
+        raise ValueError("stop the local backend and explicitly confirm before restoring")
+    live_path = Path(DB_PATH).expanduser().resolve()
+    source_path = Path(source).expanduser().resolve()
+    safety_path = Path(safety_backup_destination).expanduser().resolve()
+    if source_path == live_path or safety_path == live_path or safety_path == source_path:
+        raise ValueError("live database, restore source, and safety backup must be distinct")
+    if not source_path.is_file():
+        raise FileNotFoundError(f"restore source does not exist: {source_path}")
+    if not live_path.is_file():
+        raise FileNotFoundError(f"live evidence database does not exist: {live_path}")
+
+    # Reject corrupt or incompatible snapshots before creating or changing anything.
+    check = sqlite3.connect(str(source_path), timeout=10.0)
+    try:
+        integrity = check.execute("PRAGMA integrity_check").fetchone()
+        schema_version = int(check.execute("PRAGMA user_version").fetchone()[0])
+        has_events = check.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='events'"
+        ).fetchone()
+        restored_events = int(check.execute("SELECT COUNT(*) FROM events").fetchone()[0]) if has_events else 0
+    finally:
+        check.close()
+    if not integrity or integrity[0] != "ok":
+        raise sqlite3.DatabaseError("restore source failed SQLite integrity_check")
+    if schema_version != SCHEMA_VERSION:
+        raise ValueError(
+            f"restore source schema {schema_version} does not match supported {SCHEMA_VERSION}"
+        )
+    if not has_events:
+        raise sqlite3.DatabaseError("restore source is missing the events table")
+
+    safety_result = backup_database(safety_path)
+    live_path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary_name = tempfile.mkstemp(
+        prefix=f".{live_path.name}.restore.", suffix=".tmp",
+        dir=str(live_path.parent),
+    )
+    os.close(fd)
+    temporary_path = Path(temporary_name)
+    try:
+        with _lock:
+            source_connection = sqlite3.connect(str(source_path), timeout=10.0)
+            target_connection = sqlite3.connect(str(temporary_path), timeout=10.0)
+            try:
+                source_connection.backup(target_connection)
+                copied_integrity = target_connection.execute(
+                    "PRAGMA integrity_check"
+                ).fetchone()
+                copied_version = int(
+                    target_connection.execute("PRAGMA user_version").fetchone()[0]
+                )
+                if not copied_integrity or copied_integrity[0] != "ok":
+                    raise sqlite3.DatabaseError("restored snapshot failed integrity_check")
+                if copied_version != SCHEMA_VERSION:
+                    raise ValueError("restore snapshot schema changed during copy")
+            finally:
+                target_connection.close()
+                source_connection.close()
+
+            live_connection = sqlite3.connect(str(live_path), timeout=10.0)
+            try:
+                checkpoint = live_connection.execute(
+                    "PRAGMA wal_checkpoint(TRUNCATE)"
+                ).fetchone()
+                if checkpoint and int(checkpoint[0]) != 0:
+                    raise sqlite3.DatabaseError(
+                        "live database has an active WAL reader/writer; stop all users before restore"
+                    )
+            finally:
+                live_connection.close()
+
+            Path(str(live_path) + "-wal").unlink(missing_ok=True)
+            Path(str(live_path) + "-shm").unlink(missing_ok=True)
+            os.replace(temporary_path, live_path)
+
+        return {
+            "path": str(live_path),
+            "integrity": "ok",
+            "schema_version": SCHEMA_VERSION,
+            "restored_events": restored_events,
+            "safety_backup": safety_result["path"],
+            "safety_backup_events": safety_result["events"],
+        }
+    finally:
+        try:
+            temporary_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
 def emit(event: Event, user_id: str = "default") -> int:
     """Append one event; repeated event_key submissions return the original ID."""
     user_id = _validate_user_id(user_id)

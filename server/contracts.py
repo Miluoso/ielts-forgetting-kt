@@ -102,13 +102,13 @@ class Event(ContractModel):
             "review_pass": {"target_event_id", "reason_code"},
             "cost": {"tokens", "usd"},
         }[self.event_type]
+        if any(type(value) not in (str, int, float, bool) for value in self.payload.values()):
+            raise ValueError("event payload values must be scalar; nested data is not stored")
         unexpected = set(self.payload) - allowed_keys
         if unexpected:
             raise ValueError(
                 "unsupported event payload fields; raw text and arbitrary metadata are not stored"
             )
-        if any(type(value) not in (str, int, float, bool) for value in self.payload.values()):
-            raise ValueError("event payload values must be scalar; nested data is not stored")
 
         for key in ("answer_fp", "user_fp", "sentence_fp"):
             value = self.payload.get(key)

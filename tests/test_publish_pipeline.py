@@ -9,6 +9,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PublishPipelineTests(unittest.TestCase):
+    def test_stylesheet_is_external_and_present(self):
+        source = (ROOT / "assets" / "app_v10_source.html").read_text(encoding="utf-8")
+        published = (ROOT / "index.html").read_text(encoding="utf-8")
+        stylesheet = ROOT / "assets" / "app.css"
+        self.assertTrue(stylesheet.is_file())
+        self.assertIn('<link rel="stylesheet" href="assets/app.css">', source)
+        self.assertIn('<link rel="stylesheet" href="assets/app.css">', published)
+        self.assertNotRegex(source, r"<style\\b")
+
     def test_index_is_up_to_date(self):
         index_path = ROOT / "index.html"
         before = index_path.read_bytes()

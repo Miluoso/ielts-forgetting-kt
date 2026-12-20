@@ -42,7 +42,7 @@ class CalendarTimeEvaluationPreparationTests(unittest.TestCase):
             test_cutoff_unix_seconds=350,
         )
         self.assertEqual(
-            result["train"]["event_id"].tolist(), ["train-a", "train-b"]
+            result["train"]["event_id"].tolist(), ["train-a", "train-b", "eve-first-contact"]
         )
         self.assertEqual(
             result["validation"]["event_id"].tolist(),
@@ -67,7 +67,7 @@ class CalendarTimeEvaluationPreparationTests(unittest.TestCase):
         self.assertEqual(manifest["protocol"], "calendar_time_prequential_v1")
         self.assertEqual(manifest["validation_cutoff_unix_seconds"], 200.0)
         self.assertEqual(manifest["test_cutoff_unix_seconds"], 350.0)
-        self.assertEqual(manifest["partitions"]["train"]["event_rows"], 2)
+        self.assertEqual(manifest["partitions"]["train"]["event_rows"], 3)
         self.assertEqual(manifest["partitions"]["validation"]["event_rows"], 4)
         self.assertEqual(manifest["partitions"]["test"]["event_rows"], 4)
         self.assertEqual(
@@ -109,9 +109,9 @@ class CalendarTimeEvaluationPreparationTests(unittest.TestCase):
         before = self.events.copy(deep=True)
         result = prepare_calendar_time_evaluation(self.events, 200, 350)
         pd.testing.assert_frame_equal(self.events, before)
-        self.assertEqual(result["train"].index.tolist(), [10, 20])
+        self.assertEqual(result["train"].index.tolist(), [10, 20, 51])
         self.assertEqual(result["validation"].index.tolist(), [11, 31, 32, 21])
-        self.assertEqual(result["test"].index.tolist(), [12, 33, 41])
+        self.assertEqual(result["test"].index.tolist(), [12, 33, 41, 52])
 
 
     def test_evaluation_mask_filters_targets_after_full_history_features(self):

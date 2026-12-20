@@ -35,6 +35,32 @@ class EvidenceBusTests(unittest.TestCase):
         with patch.dict(os.environ, {"EVIDENCE_DB_PATH": str(configured)}):
             self.assertEqual(eb.database_path_from_env(), configured)
 
+    def test_online_backup_contains_committed_wal_data_and_passes_integrity(self):
+        eb.emit(make_event(event_key="backup-event"), "u_one")
+        destination = Path(self.tmp.name) / "backups" / "snapshot.sqlite3"
+        result = eb.backup_database(destination)
+        self.assertEqual(result["integrity"], "ok")
+        self.assertEqual(result["events"], 1)
+        connection = sqlite3.connect(destination)
+        try:
+            self.assertEqual(connection.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+            rows = connection.execute(
+                "SELECT user_id, event_key FROM events ORDER BY id"
+            ).fetchall()
+        finally:
+            connection.close()
+        self.assertEqual(rows, [("u_one", "backup-event")])
+
+    def test_backup_refuses_to_overwrite_live_database(self):
+        with self.assertRaisesRegex(ValueError, "must differ"):
+            eb.backup_database(eb.DB_PATH)
+
+    def test_backup_requires_existing_database(self):
+        missing = Path(self.tmp.name) / "missing.sqlite3"
+        eb.DB_PATH = missing
+        with self.assertRaises(FileNotFoundError):
+            eb.backup_database(Path(self.tmp.name) / "backup.sqlite3")
+
     def test_user_id_isolation(self):
         eb.emit(make_event(), "u_one")
         self.assertEqual(eb.replay(0, "u_one")["reps"], 1)

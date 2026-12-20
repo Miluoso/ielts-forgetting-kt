@@ -123,12 +123,9 @@ def aggregate_final_tests(window_runs: list[dict]) -> tuple[dict, dict]:
     frames = []
     prediction_parts: dict[str, list[np.ndarray]] = {}
     for run in window_runs:
-        partitions = run["partitions"]
-        test = partitions["test"].copy()
-        known = set(partitions["test_known_users"]["user_id"])
-        test["cohort_known"] = test["user_id"].isin(known).to_numpy()
+        test = run["test"].copy()
         frames.append(test)
-        for name, probabilities in run["diagnostics"]["final_test_predictions"].items():
+        for name, probabilities in run["predictions"].items():
             prediction_parts.setdefault(name, []).append(np.asarray(probabilities, dtype=np.float64))
 
     pooled = pd.concat(frames, axis=0)
@@ -239,7 +236,15 @@ def main() -> None:
             raise SystemExit(f"window {index} training period must contain both outcome classes")
         print(f"[{index}/{len(args.window)}] Fitting L0-L3...")
         results, diagnostics = temporal.run_ladder(partitions)
-        window_runs.append({"partitions": partitions, "diagnostics": diagnostics})
+        test_frame = partitions["test"][["user_id", "outcome"]].copy()
+        known_users = set(partitions["test_known_users"]["user_id"])
+        test_frame["cohort_known"] = test_frame["user_id"].isin(known_users).to_numpy()
+        # Retain only compact test identifiers and prediction arrays across
+        # windows; the full multi-million-row feature frames are released.
+        window_runs.append({
+            "test": test_frame,
+            "predictions": diagnostics["final_test_predictions"],
+        })
         window_artifacts.append({
             "window_index": index,
             "validation_cutoff_utc": manifest["validation_cutoff_utc"],

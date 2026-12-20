@@ -1605,10 +1605,14 @@ function importCsv(ev){
         var original=field('original'),corrected=field('corrected');
         if(!original&&!corrected)return;
         if(!original||!corrected)throw new Error('每条记录都必须同时包含 original 与 corrected');
+        var category=field('category');
+        var knownCategory=CATS.filter(function(cat){
+          return cat.k===category||cat.names.indexOf(category)>=0;
+        })[0];
         var item={
-          t:field('category')||'CSV 导入',b:original,g:corrected,
+          t:knownCategory?knownCategory.k:'CSV 导入',b:original,g:corrected,
           w:field('explanation'),cn:field('translation'),
-          photo:1,src:field('source')||'csv',ts:Date.now()
+          photo:1,src:'csv',ts:Date.now()
         };
         if(item.t.length>80||item.b.length>10000||item.g.length>10000||
            item.w.length>10000||item.cn.length>2000)

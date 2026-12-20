@@ -89,7 +89,19 @@ python scripts/60_backup_local_db.py --destination ./backups/evidence-$(date +%F
 - 默认源数据库为 `server/evidence.sqlite3`；也可先设置 `EVIDENCE_DB_PATH` 指向实际数据库。
 - 目标目录不存在时会自动创建；临时快照验证通过后才原子替换目标文件。
 - 不要把备份提交到 Git；应放在受访问控制的本地备份位置，并按个人数据保留策略保护。
-- 该命令只创建备份，不执行恢复。恢复前应停止后端并保留当前数据库副本；恢复流程仍需单独演练。
+- 恢复前必须停止本地 API/backend，并使用显式确认参数；恢复程序会先校验源备份，再自动备份当前数据库，要求 schema 版本完全匹配，验证临时副本后才替换 live DB。
+
+恢复示例（确认后端已停止后执行）：
+
+```bash
+python scripts/61_restore_local_db.py \
+  --source ./backups/evidence.sqlite3 \
+  --safety-backup ./backups/before-restore.sqlite3 \
+  --confirm-backend-stopped
+```
+
+- 当前恢复命令仅支持相同 schema 版本的备份；跨版本恢复应先完成独立迁移，不允许强制覆盖。
+- CI 使用临时数据库验证恢复与安全备份；真实机器上的停服、重启、恢复后核对仍需人工演练。
 
 ## 端点
 

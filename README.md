@@ -81,7 +81,7 @@
 
 输入全集、每个总分区和 known/unseen 子分区的 manifest 记录事件行数、学习者数、正负标签数、UTC 时间范围、事件行 SHA-256 和学习者集合 SHA-256。事件哈希基于 user/item/UTC timestamp/outcome 的无序行哈希，保留重复行数量，因此不依赖输入行序，同时能检测目标标签变化。
 
-该函数负责因果特征与三段式分区；默认保留完整事件流作为评估 population。调用方可通过 `require_prior_user_item_event=True` 显式筛选正式遗忘预测目标：要求存在严格早于当前 UTC 时间戳的同学习者/同条目历史，且 `elapsed_days >= 0`。因此首次接触事件可作为后续特征历史，但在该筛选模式下不进入预测目标。`scripts/54_temporal_model_ladder.py` 已显式启用这一筛选，提供 L0 训练期正例率、L1 逻辑回归、L2 条目/学习者历史、L3 时间窗模型。它要求操作者显式传入 UTC cutoff，不自动挑选时间点；验证期结束后用 train+validation 重拟合，再对 final test 评估一次。**尚未选定真实 UTC cutoff、尚未在真实数据上运行，因此没有真实时间外推指标**。
+该函数负责因果特征与三段式分区；默认保留完整事件流作为评估 population。调用方可通过 `require_prior_user_item_event=True` 显式筛选正式遗忘预测目标：要求存在严格早于当前 UTC 时间戳的同学习者/同条目历史，且 `elapsed_days >= 0`。因此首次接触事件可作为后续特征历史，但在该筛选模式下不进入预测目标。`scripts/54_temporal_model_ladder.py` 已显式启用这一筛选，提供 L0 训练期正例率、L1 逻辑回归、L2 条目/学习者历史、L3 时间窗模型。它要求操作者显式传入 UTC cutoff，不自动挑选时间点；验证期结束后用 train+validation 重拟合，再对 final test 评估一次。每个 cohort 的结果包含 learner-cluster bootstrap 区间、Brier、log-loss、ECE 与可靠性分箱；模型间比较只在完全相同的 final-test 事件行上进行配对 learner-cluster bootstrap。**当前仍是单个预先指定时间切分的实验入口；尚未实现多时间窗滚动稳定性汇总，也尚未选定真实 UTC cutoff、在真实数据上运行，因此没有真实时间外推指标。**
 
 
 

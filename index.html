@@ -704,7 +704,10 @@ main{padding-top:82px;padding-bottom:82px}
   <hr>
   <button onclick="exportData()">export backup</button>
   <button onclick="document.getElementById('importFile').click()">import backup</button>
+  <button onclick="exportCsv()">export vocabulary CSV</button>
+  <button onclick="document.getElementById('importCsvFile').click()">import vocabulary CSV</button>
   <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(event)">
+  <input type="file" id="importCsvFile" accept=".csv,text/csv" style="display:none" onchange="importCsv(event)">
   <hr>
   <label class="opt" for="aiCloudChk"><div><div class="ot">允许云端 AI</div><div class="od">开启后，笔记英文句子会发往第三方模型（Puter · GPT-4o-mini）；关闭时仅在本地规则生成。</div></div><input type="checkbox" id="aiCloudChk" onchange="setCloudAI(this.checked)"></label>
   <hr>
@@ -986,7 +989,7 @@ function loadPhoto(){return jGetArr(KEY_PHOTO)}
 function savePhoto(a){try{localStorage.setItem(KEY_PHOTO,JSON.stringify(a));return true}catch(e){return false}}
 /* 把用户导入的句子并入 BANK（索引自动续在末尾，rec 存索引，全系统无缝复用） */
 function mergePhotoIntoBank(){
- loadPhoto().forEach(function(n){BANK.push({t:n.t,b:n.b,g:n.g,w:n.w,cn:n.cn,photo:1})});
+ loadPhoto().forEach(function(n){BANK.push({t:n.t,b:n.b,g:n.g,w:n.w,cn:n.cn,photo:1,src:n.src||'import',ts:n.ts||0})});
 }
 /* 重建导入词条时始终从内置词库快照开始，避免清空/恢复后索引残留或重复追加。 */
 function rebuildPhotoBank(){
@@ -1518,6 +1521,117 @@ function importData(ev){
   };
   r.onerror=function(){alert('import failed: unable to read file');ev.target.value=''};
   r.readAsText(f);
+}
+
+/* CSV 词库交换：只导入/导出用户导入内容，不复制内置受版权保护材料。 */
+function csvCell(value){
+  var text=value==null?'':String(value);
+  if(/^[\s]*[=+\-@]/.test(text))text="'"+text;
+  return '"'+text.replace(/"/g,'""')+'"';
+}
+function parseCsv(text){
+  text=String(text).replace(/^\uFEFF/,'');
+  var rows=[],row=[],cell='',quoted=false;
+  for(var i=0;i<text.length;i++){
+    var ch=text[i];
+    if(quoted){
+      if(ch==='"'){
+        if(text[i+1]==='"'){cell+='"';i++}else quoted=false;
+      }else cell+=ch;
+    }else if(ch==='"'&&cell===''){
+      quoted=true;
+    }else if(ch===','){
+      row.push(cell);cell='';
+    }else if(ch==='\n'||ch==='\r'){
+      if(ch==='\r'&&text[i+1]==='\n')i++;
+      row.push(cell);
+      if(row.some(function(v){return v.trim()!==''}))rows.push(row);
+      row=[];cell='';
+    }else{
+      cell+=ch;
+    }
+  }
+  if(quoted)throw new Error('CSV 引号没有闭合');
+  if(cell.length||row.length){
+    row.push(cell);
+    if(row.some(function(v){return v.trim()!==''}))rows.push(row);
+  }
+  return rows;
+}
+function exportCsv(){
+  var rows=[['category','original','corrected','explanation','translation','source','timestamp']];
+  BANK.forEach(function(item){
+    if(!item.photo)return;
+    rows.push([
+      item.t||'导入',item.b||'',item.g||'',item.w||'',item.cn||'',
+      item.src||'import',item.ts||''
+    ]);
+  });
+  var csv='\uFEFF'+rows.map(function(row){
+    return row.map(csvCell).join(',');
+  }).join('\r\n');
+  var blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  var url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='ielts-vocabulary-'+todayStr()+'.csv';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(url)},1000);
+  closeMenu();
+}
+function importCsv(ev){
+  var file=ev.target.files&&ev.target.files[0];if(!file)return;
+  if(file.size>20*1024*1024){alert('CSV 文件超过 20 MB');ev.target.value='';return}
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{
+      var rows=parseCsv(reader.result);
+      if(!rows.length)throw new Error('CSV 文件为空');
+      var headers=rows.shift().map(function(v){return v.trim().toLowerCase()});
+      var positions={};headers.forEach(function(v,i){positions[v]=i});
+      if(positions.original==null||positions.corrected==null)
+        throw new Error('缺少 original 或 corrected 列');
+      if(rows.length>5000)throw new Error('单次最多导入 5000 条');
+      var current=loadPhoto(),seen={};
+      function signature(item){
+        return JSON.stringify([item.t||'',item.b||'',item.g||'',item.w||'',item.cn||'']);
+      }
+      current.forEach(function(item){seen[signature(item)]=true});
+      var added=[];
+      rows.forEach(function(row){
+        function field(name){
+          var value=positions[name]==null?'':String(row[positions[name]]||'');
+          if(/^'[=+\-@]/.test(value))value=value.slice(1);
+          return value.trim();
+        }
+        var original=field('original'),corrected=field('corrected');
+        if(!original&&!corrected)return;
+        if(!original||!corrected)throw new Error('每条记录都必须同时包含 original 与 corrected');
+        var item={
+          t:field('category')||'CSV 导入',b:original,g:corrected,
+          w:field('explanation'),cn:field('translation'),
+          photo:1,src:field('source')||'csv',ts:Date.now()
+        };
+        if(item.t.length>80||item.b.length>10000||item.g.length>10000||
+           item.w.length>10000||item.cn.length>2000)
+          throw new Error('某条记录超过字段长度限制');
+        var key=signature(item);
+        if(!seen[key]){seen[key]=true;added.push(item)}
+      });
+      if(!added.length){
+        alert('没有新增内容（可能为空或已存在）');
+        ev.target.value='';return;
+      }
+      if(!savePhoto(current.concat(added)))throw new Error('本机存储空间不足，未导入任何记录');
+      rebuildPhotoBank();buildQueue();updateToday();renderCats();
+      if(typeof renderBars==='function'){renderBars();renderCurve()}
+      if(cur===2)renderLib();
+      alert('已导入 '+added.length+' 条词句');
+    }catch(error){
+      alert('CSV 导入失败：'+(error&&error.message?error.message:'文件格式无效'));
+    }
+    ev.target.value='';
+  };
+  reader.onerror=function(){alert('CSV 文件读取失败');ev.target.value=''};
+  reader.readAsText(file,'UTF-8');
 }
 
 /* 字符之海：真正的线型鱼（流线鱼身 + 摆尾），身缀字符；稀疏微粒 */

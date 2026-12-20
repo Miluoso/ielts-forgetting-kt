@@ -88,6 +88,27 @@ class LocalAPICorsTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIsNone(response.headers.get("access-control-allow-origin"))
 
+    def test_emit_endpoint_rejects_raw_answer_payload(self):
+        response = self.client.post(
+            "/api/emit?user_id=alice",
+            json={
+                "item_id": 17,
+                "event_type": "grade",
+                "severity": "major",
+                "source_agent": "frontend",
+                "payload": {
+                    "g": 0,
+                    "t": int(time.time() * 1000),
+                    "answer": "this raw answer must not enter the evidence ledger",
+                },
+                "ts": int(time.time() * 1000),
+                "event_key": "raw-answer-rejected",
+            },
+        )
+        self.assertEqual(response.status_code, 422)
+        ledger = self.client.get("/api/ledger?user_id=alice").json()["events"]
+        self.assertEqual(ledger, [])
+
 
 if __name__ == "__main__":
     unittest.main()

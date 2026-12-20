@@ -56,6 +56,6 @@ class Explainer:
             event_type="chinglish",
             severity="minor",
             source_agent="explainer",
-            payload={"category": exp.category, "hint": exp.hint,
+            payload={"category": exp.category,
                      "sentence_fp": fingerprint(exp.sentence)},
         )

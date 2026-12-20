@@ -684,131 +684,6 @@ main{padding-top:82px;padding-bottom:82px}
   .data-secondary-grid .ledger{grid-template-columns:minmax(0,1fr)}
 }
 
-
-
-/* ===== 产品体验升级 v2：以原始长截图为基准的页面结构重整 ===== */
-/* 设计方向：暖纸色、深棕与赭金；清晰网格；保留原有 Claude 式克制感与海洋画布。 */
-:root{
-  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;
-  --space-5:24px;--space-6:32px;--space-7:48px;
-  --surface-raised:rgba(255,255,255,.48);
-  --surface-soft:rgba(169,116,31,.055);
-  --radius-card:14px;
-}
-[data-theme="night"]{
-  --surface-raised:rgba(236,232,223,.045);
-  --surface-soft:rgba(208,162,78,.09);
-}
-.skeleton-today .center{max-width:1180px;margin:0 auto;padding:24px 0 36px}
-.today-dashboard{width:100%;display:flex;flex-direction:column;gap:26px}
-.today-heading{text-align:left;padding:0 2px 2px}
-.today-heading .eyebrow{text-align:left;margin:0 0 12px;font-size:.68rem;letter-spacing:.2em;color:var(--acc2)}
-.today-heading h1{font-family:var(--font);font-size:clamp(26px,3.1vw,40px);font-weight:400;line-height:1.35;letter-spacing:.015em;max-width:28ch}
-.today-heading p{font-size:.88rem;line-height:1.75;color:var(--ink2);margin-top:9px;max-width:62ch}
-.today-hero{display:grid;grid-template-columns:minmax(150px,.72fr) minmax(0,2fr) minmax(190px,.9fr);align-items:stretch;
-  gap:clamp(20px,3vw,38px);padding:clamp(22px,3vw,38px);border:1px solid rgba(169,116,31,.15);
-  border-radius:18px;background:linear-gradient(112deg,var(--surface-soft),var(--surface-raised) 58%,rgba(169,116,31,.035));
-}
-.today-hero-count{display:flex;flex-direction:column;justify-content:center;border-right:1px solid var(--hair);padding-right:clamp(16px,2vw,28px)}
-.today-hero-label{font-size:.8rem;letter-spacing:.12em;color:var(--ink2)}
-.today-hero-count .today-num{font-size:clamp(64px,8vw,108px);margin:8px 0 0;color:var(--acc);line-height:.95}
-.today-hero-count .today-num small{font-size:.12em;line-height:1.4;letter-spacing:.13em;margin-top:12px;color:var(--ink2)}
-.today-hero-main{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0}
-.today-hero-kicker,.today-section-kicker{font:400 .66rem/1.5 var(--serif);letter-spacing:.17em;color:var(--acc2)}
-.today-hero-main h2{font-size:clamp(19px,2vw,25px);font-weight:400;line-height:1.5;margin-top:7px}
-.today-hero-main p{font-size:.84rem;color:var(--ink2);line-height:1.75;margin:5px 0 16px;max-width:48ch}
-.today-hero-main .today-main{min-width:210px;min-height:48px;padding:11px 24px;border-radius:999px;background:var(--acc);color:#fffaf1;border-color:var(--acc);font-size:.92rem}
-.today-hero-main .today-main:hover{background:var(--acc2);color:#fff}
-.today-hero-main .today-stat{margin-top:11px;font-size:.72rem;line-height:1.6;color:var(--ink2)}
-.today-hero-quick{display:flex;flex-direction:column;justify-content:center;border-left:1px solid var(--hair);padding-left:clamp(16px,2vw,28px);gap:4px}
-.today-hero-quick .today-hero-kicker{margin-bottom:8px}
-.today-quick-link{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:10px 0;
-  border:0;border-bottom:1px solid var(--hair);background:transparent;color:var(--ink);font:400 .82rem var(--font);text-align:left;cursor:pointer}
-.today-quick-link:last-child{border-bottom:0}
-.today-quick-link span{color:var(--acc);font-family:var(--serif);font-size:1rem;transition:transform .2s}
-.today-quick-link:hover{color:var(--acc2)}
-.today-quick-link:hover span{transform:translateX(3px)}
-.today-support{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:20px;align-items:stretch}
-.today-insight,.today-session{min-width:0;padding:22px 24px;border:1px solid var(--hair);border-radius:var(--radius-card);background:var(--surface-raised)}
-.today-insight h2,.today-session h2{font-size:1.08rem;font-weight:400;line-height:1.5;margin:7px 0 10px}
-.today-insight .sub{margin:0;text-align:left;line-height:1.85;font-size:.84rem;overflow-wrap:anywhere}
-.today-session .fc:empty{display:none}
-.today-session .fc{font-size:.84rem;line-height:1.75}
-.today-session .fc:empty:after{content:"完成今天的第一组练习后，这里会显示你的学习进度。";display:block;color:var(--ink2);font-size:.8rem;padding:8px 0}
-.today-rule,.today-actions,.today-subs{display:none}
-.skeleton-review .layout{max-width:1120px;gap:clamp(32px,5vw,68px)}
-.skeleton-review .stage{padding:clamp(18px,2.4vw,30px);border:1px solid var(--hair);border-radius:16px;background:var(--surface-raised)}
-.skeleton-review .eyebrow{font-size:.68rem;letter-spacing:.16em;color:var(--acc2)}
-.skeleton-review .line{font-size:clamp(21px,2.2vw,28px);line-height:1.55;max-width:34ch;margin:10px 0 22px}
-.skeleton-review .mode-sw{display:flex;gap:3px;flex-wrap:wrap;padding:4px;border:1px solid var(--hair);border-radius:12px;background:var(--surface-soft);width:max-content;max-width:100%}
-.skeleton-review .mode-sw span{border-radius:8px;padding:8px 14px;cursor:pointer;transition:background .2s,color .2s}
-.skeleton-review .mode-sw span.on{background:var(--paper);color:var(--acc2);box-shadow:0 1px 4px rgba(51,49,43,.08)}
-.skeleton-review .q.prompt{font-size:clamp(19px,2.2vw,25px);line-height:1.75;margin:30px auto;max-width:650px}
-.skeleton-review .bar{border-radius:12px;background:var(--paper);padding:14px 16px}
-.skeleton-review .answer-row{gap:9px;margin-top:16px}
-.skeleton-review .answer-row .mini{border-radius:999px;padding:9px 17px;min-height:40px}
-.skeleton-review .rail{border-left:1px solid var(--hair);padding-left:24px}
-.skeleton-review .rail .chip{border-radius:999px;padding:8px 13px;background:transparent}
-#libRoot{max-width:1120px}
-#libRoot .lib-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;padding:10px 0 22px;border-bottom:1px solid var(--hair);margin-bottom:22px}
-#libRoot .lib-head .t{font-size:clamp(24px,2.6vw,34px);font-weight:400;line-height:1.35;letter-spacing:.01em}
-#libRoot .lib-head .t em{color:var(--acc);font-style:normal}
-#libRoot .lib-head .s{font-size:.8rem;line-height:1.7;color:var(--ink2);max-width:64ch;margin-top:7px}
-#libRoot .lib-add{border-radius:999px;padding:10px 18px;min-height:42px;background:var(--acc);color:#fffaf1;border:1px solid var(--acc);white-space:nowrap}
-#libRoot .lib-add:hover{background:var(--acc2)}
-#libRoot .lib-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}
-#libRoot .lib-card{position:relative;min-height:168px;padding:22px 20px 18px;border-radius:12px;border:1px solid var(--hair);
-  background:var(--surface-raised);transition:transform .2s,border-color .2s,background .2s}
-#libRoot .lib-card:hover{transform:translateY(-2px);border-color:rgba(169,116,31,.45);background:var(--surface-soft)}
-#libRoot .lib-card .tt{font-size:1.02rem;line-height:1.55;font-weight:400}
-#libRoot .lib-card .meta{font-size:.74rem;line-height:1.7;color:var(--ink2);margin-top:12px}
-#libRoot .lib-card .meta b{font-family:var(--serif);font-size:1rem;color:var(--acc);font-weight:400}
-#libRoot .nd-title{font-size:clamp(24px,2.4vw,32px);line-height:1.4;font-weight:400}
-#libRoot .nd-tools{gap:6px;padding-bottom:14px;margin-bottom:20px}
-#libRoot .nd-tools button{border-radius:999px;padding:9px 16px;min-height:40px}
-.kpi,.ledger-row{background:var(--paper)}
-.kpi{padding:18px 17px}
-.data-grid .sec-t,.ledger-wrap .sec-t,.mastery-wrap .sec-t{font-size:.74rem;letter-spacing:.13em}
-@media(max-width:900px){
-  .today-hero{grid-template-columns:minmax(120px,.6fr) minmax(0,1.6fr);gap:22px}
-  .today-hero-quick{grid-column:1/-1;border-left:0;border-top:1px solid var(--hair);padding:14px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-  .today-hero-quick .today-hero-kicker{grid-column:1/-1;margin:0}
-  .today-quick-link{border-bottom:0;border-right:1px solid var(--hair);padding:8px 12px 8px 0}
-  .today-quick-link:last-child{border-right:0}
-}
-@media(max-width:680px){
-  .skeleton-today .center{padding:10px 0 22px}
-  .today-dashboard{gap:18px}
-  .today-heading h1{font-size:clamp(24px,6vw,32px)}
-  .today-heading p{font-size:.8rem}
-  .today-hero{grid-template-columns:1fr;gap:18px;padding:20px;border-radius:14px}
-  .today-hero-count{border-right:0;border-bottom:1px solid var(--hair);padding:0 0 14px;flex-direction:row;align-items:flex-end;justify-content:space-between}
-  .today-hero-count .today-num{font-size:64px;margin:0;text-align:right}
-  .today-hero-count .today-num small{display:block;font-size:9px;margin-top:6px}
-  .today-hero-main h2{font-size:19px}
-  .today-hero-main p{margin-bottom:13px}
-  .today-hero-main .today-main{width:100%}
-  .today-hero-quick{grid-template-columns:1fr;gap:0;padding-top:12px}
-  .today-hero-quick .today-hero-kicker{margin-bottom:4px}
-  .today-quick-link{border-right:0;border-bottom:1px solid var(--hair);padding:11px 0}
-  .today-support{grid-template-columns:1fr;gap:12px}
-  .today-insight,.today-session{padding:18px}
-  .skeleton-review .stage{padding:16px 14px}
-  .skeleton-review .mode-sw{width:100%;justify-content:space-between}
-  .skeleton-review .mode-sw span{padding:8px 9px;font-size:.68rem}
-  #libRoot .lib-head{align-items:flex-start;flex-direction:column}
-  #libRoot .lib-add{width:100%}
-  #libRoot .lib-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  #libRoot .lib-card{min-height:145px;padding:16px 14px}
-}
-@media(max-width:420px){
-  #libRoot .lib-grid{grid-template-columns:1fr}
-}
-@media(prefers-reduced-motion:reduce){
-  .today-quick-link span,#libRoot .lib-card{transition:none}
-  #libRoot .lib-card:hover{transform:none}
-}
-
 </style>
 </head>
 <body>
@@ -838,47 +713,24 @@ main{padding-top:82px;padding-bottom:82px}
 </div>
 
 <main>
-  <!-- 今日：以学习者下一步为中心的暖色仪表盘 -->
+  <!--pnid:RQWjJq2dFeTXuhMorkJpc9--><!-- 今日：中央单列 + 巨型数字 -->
   <div class="view on skeleton-today" id="v0">
     <div class="center">
-      <div class="today-dashboard">
-        <header class="today-heading">
-          <div class="eyebrow">DAILY REVIEW / IELTS VOCABULARY</div>
-          <h1>今天，先把最容易复发的错误练稳。</h1>
-          <p>根据你的练习记录，把有限的时间留给最值得巩固的内容。</p>
-        </header>
-        <section class="today-hero" aria-label="今日优先任务">
-          <div class="today-hero-count">
-            <span class="today-hero-label">今日优先</span>
-            <div class="today-num" id="todayNum">—<small>LINES TO SAVE TODAY</small></div>
-          </div>
-          <div class="today-hero-main">
-            <div class="today-hero-kicker">YOUR NEXT STEP</div>
-            <h2>从最需要巩固的内容开始</h2>
-            <p>先完成一小组高价值练习，再根据回忆表现调整节奏。</p>
-            <button class="today-main" onclick="goLearn()">开始学习 <span aria-hidden="true">→</span></button>
-            <div class="today-stat" role="status" aria-live="polite"><span id="todayStat">picking today's lines…</span></div>
-          </div>
-          <div class="today-hero-quick">
-            <div class="today-hero-kicker">QUICK ACCESS</div>
-            <button class="today-quick-link" onclick="go(1)">开始复习 <span>→</span></button>
-            <button class="today-quick-link" onclick="go(2)">查看学习数据 <span>→</span></button>
-            <button class="today-quick-link" onclick="openPhoto()">导入笔记 <span>→</span></button>
-          </div>
-        </section>
-        <section class="today-support">
-          <article class="today-insight">
-            <div class="today-section-kicker">LEARNING SIGNAL</div>
-            <h2>今天为什么练这些</h2>
-            <div class="sub" id="rxHint"></div>
-          </article>
-          <article class="today-session">
-            <div class="today-section-kicker">KEEP GOING</div>
-            <h2>继续你的学习</h2>
-            <div class="fc" id="fcBox"></div>
-          </article>
-        </section>
+      <div class="eyebrow"><!--pnid:y3TsComDOK9R9GZpzBCc8N-->TODAY</div>
+      <div class="line"><!--pnid:b7RDwAtLprbjAqYQI8OgA4-->今天，从<em><!--pnid:T991SYcYagOlLOtou7kWKb-->这几句</em><!--pnid:yyIU5EJDHNANpN6LuDlBZT-->开始。</div>
+      <div class="today-num" id="todayNum"><!--pnid:U7dKoPAUFfVycpq7AFpL4v-->—<small><!--pnid:eDAoFi7REYpDkQS3ddn5VU-->LINES TO SAVE TODAY</small></div>
+      <div class="today-rule"></div>
+      <div class="today-actions">
+        <button class="today-main" onclick="goLearn()"><!--pnid:rKTHzyHbOEhXQPHoSCZbiF-->开始学习 →</button>
+        <div class="today-stat" role="status" aria-live="polite"><span id="todayStat"><!--pnid:xakV5B6CymTNEcfHY7T6Om-->picking today's lines…</span></div>
+        <div class="today-subs">
+          <span class="chip" onclick="go(1)">开始复习</span>
+          <span class="chip" onclick="go(2)"><!--pnid:HQDPcdq7UeuaDYChIMXyk1-->看体检</span>
+          <span class="chip" onclick="openPhoto()"><!--pnid:LS1j4K2jLQz7sWUVJMsbfV-->拍照导入</span>
+        </div>
       </div>
+      <div class="sub" id="rxHint"></div>
+      <div class="fc" id="fcBox"></div>
     </div>
   </div>
 

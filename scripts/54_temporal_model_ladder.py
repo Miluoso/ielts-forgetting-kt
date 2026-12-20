@@ -342,6 +342,10 @@ def main() -> None:
         "--test-cutoff", required=True, type=parse_utc_timestamp,
         help="UTC Unix seconds or timezone-aware ISO-8601 timestamp",
     )
+    parser.add_argument(
+        "--test-end-cutoff", type=parse_utc_timestamp, default=None,
+        help="optional exclusive UTC end of this final-test window (for rolling evaluation)",
+    )
     parser.add_argument("--min-train-events", type=int, default=1000)
     parser.add_argument("--min-validation-events", type=int, default=1000)
     parser.add_argument("--min-test-events", type=int, default=1000)
@@ -350,6 +354,8 @@ def main() -> None:
 
     if args.validation_cutoff >= args.test_cutoff:
         parser.error("--validation-cutoff must be earlier than --test-cutoff")
+    if args.test_end_cutoff is not None and args.test_end_cutoff <= args.test_cutoff:
+        parser.error("--test-end-cutoff must be later than --test-cutoff")
     for name in (
         "min_train_events", "min_validation_events", "min_test_events",
         "min_learners_per_window",
@@ -377,6 +383,7 @@ def main() -> None:
         raw,
         args.validation_cutoff,
         args.test_cutoff,
+        test_end_cutoff_unix_seconds=args.test_end_cutoff,
         prior_strength=PRIOR_STRENGTH,
         require_prior_user_item_event=True,
     )
@@ -411,6 +418,7 @@ def main() -> None:
         "evaluation_design": (
             "calendar-time prequential; train before validation cutoff; "
             "validation in [validation cutoff, test cutoff); final test at/after test cutoff"
+            + (" and before the exclusive test-end cutoff" if args.test_end_cutoff is not None else "")
         ),
         "cutoffs_are_user_prespecified": True,
         "model_hyperparameters_prespecified": True,

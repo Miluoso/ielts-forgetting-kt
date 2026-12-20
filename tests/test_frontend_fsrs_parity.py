@@ -9,7 +9,7 @@ from pathlib import Path
 from server.fsrs import R, W, interval, step
 
 ROOT = Path(__file__).resolve().parents[1]
-APP_SOURCE = ROOT / "assets" / "app_v10_source.html"
+APP_SOURCE = ROOT / "assets" / "app.js"
 
 
 @unittest.skipUnless(shutil.which("node"), "Node.js is required for browser/Python parity checks")

@@ -138,6 +138,30 @@ class CalendarTimeEvaluationPreparationTests(unittest.TestCase):
         self.assertEqual(result["train"].loc[2, "item_events_before"], 1)
         self.assertEqual(result["validation"].loc[3, "item_events_before"], 2)
 
+    def test_test_end_cutoff_bounds_final_test_but_keeps_full_causal_history(self):
+        result = prepare_calendar_time_evaluation(
+            self.events, 200, 350, test_end_cutoff_unix_seconds=365,
+        )
+        self.assertEqual(result["test"]["event_id"].tolist(), [
+            "test-known-a", "test-known-new",
+        ])
+        self.assertEqual(result["manifest"]["partitions"]["history_input"]["event_rows"], 11)
+        self.assertEqual(result["manifest"]["partitions"]["test"]["event_rows"], 2)
+        self.assertEqual(result["manifest"]["test_end_cutoff_unix_seconds"], 365.0)
+        self.assertEqual(
+            result["manifest"]["evaluation_population_filter"],
+            "all_history_events+before_test_end_cutoff",
+        )
+
+    def test_test_end_cutoff_must_follow_test_cutoff(self):
+        for end in (350, 349, 0, float("nan"), float("inf"), True):
+            with self.subTest(end=end):
+                with self.assertRaises(ValueError):
+                    prepare_calendar_time_evaluation(
+                        self.events, 200, 350,
+                        test_end_cutoff_unix_seconds=end,
+                    )
+
     def test_evaluation_mask_requires_booleans_and_matching_index(self):
         events = self.events.copy()
         with self.assertRaisesRegex(ValueError, "boolean"):

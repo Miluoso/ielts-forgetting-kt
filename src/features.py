@@ -628,6 +628,7 @@ def prepare_calendar_time_evaluation(
     validation_cutoff_unix_seconds: float,
     test_cutoff_unix_seconds: float,
     *,
+    test_end_cutoff_unix_seconds: float | None = None,
     timestamp_col: str = "event_ts",
     user_col: str = "user_id",
     item_col: str = "item_id",
@@ -653,7 +654,8 @@ def prepare_calendar_time_evaluation(
     The manifest contains order-invariant hashes of the full history input,
     selected evaluation population, and every partition. The optional boolean
     evaluation_mask filters rows only after causal features are built, so
-    excluded earlier events can still provide legitimate history.
+    excluded earlier events can still provide legitimate history. An optional
+    test-end cutoff bounds the final test cohort for non-overlapping rolling windows.
     require_prior_user_item_event additionally restricts targets to events
     with a strictly earlier same-learner/same-item timestamp and non-negative
     elapsed_days. This avoids row-order leakage for tied timestamps. This
@@ -665,11 +667,15 @@ def prepare_calendar_time_evaluation(
         raise ValueError("df must contain at least one event")
     if isinstance(validation_cutoff_unix_seconds, (bool, np.bool_)) or isinstance(
         test_cutoff_unix_seconds, (bool, np.bool_)
-    ):
+    ) or isinstance(test_end_cutoff_unix_seconds, (bool, np.bool_)):
         raise ValueError("cutoffs must be finite positive UTC Unix timestamps")
     try:
         validation_cutoff = float(validation_cutoff_unix_seconds)
         test_cutoff = float(test_cutoff_unix_seconds)
+        test_end_cutoff = (
+            None if test_end_cutoff_unix_seconds is None
+            else float(test_end_cutoff_unix_seconds)
+        )
     except (TypeError, ValueError) as exc:
         raise ValueError("cutoffs must be finite positive UTC Unix timestamps") from exc
     if (
@@ -681,6 +687,10 @@ def prepare_calendar_time_evaluation(
         raise ValueError("cutoffs must be finite positive UTC Unix timestamps")
     if validation_cutoff >= test_cutoff:
         raise ValueError("validation cutoff must be earlier than test cutoff")
+    if test_end_cutoff is not None and (
+        not np.isfinite(test_end_cutoff) or test_end_cutoff <= test_cutoff
+    ):
+        raise ValueError("test end cutoff must be finite and later than test cutoff")
 
     featured = add_causal_temporal_features(
         df,
@@ -727,6 +737,14 @@ def prepare_calendar_time_evaluation(
             raise ValueError("evaluation_mask must contain boolean values only")
         population_mask = population_mask & raw_mask.astype(bool, copy=False)
         population_filter += "+caller_supplied_boolean_mask_after_history_features"
+    if test_end_cutoff is not None:
+        all_timestamps = pd.to_numeric(
+            featured[timestamp_col], errors="coerce"
+        ).to_numpy(dtype=np.float64)
+        population_mask = population_mask & np.isfinite(all_timestamps) & (
+            all_timestamps < test_end_cutoff
+        )
+        population_filter += "+before_test_end_cutoff"
     if not population_mask.any():
         raise ValueError("evaluation filters select no evaluation events")
     population = featured.loc[population_mask].copy()
@@ -853,6 +871,8 @@ def prepare_calendar_time_evaluation(
         "validation_cutoff_utc": utc_iso(validation_cutoff),
         "test_cutoff_unix_seconds": test_cutoff,
         "test_cutoff_utc": utc_iso(test_cutoff),
+        "test_end_cutoff_unix_seconds": test_end_cutoff,
+        "test_end_cutoff_utc": utc_iso(test_end_cutoff) if test_end_cutoff is not None else None,
         "event_hash_fields": hash_columns,
         "feature_builder": "add_causal_temporal_features",
         "feature_prior_strength": float(prior_strength),

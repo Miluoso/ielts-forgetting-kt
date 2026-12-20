@@ -23,6 +23,7 @@ def database_path_from_env() -> Path:
 
 
 DB_PATH = database_path_from_env()
+SCHEMA_VERSION = 1
 _lock = threading.Lock()
 _USER_ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
 
@@ -55,6 +56,11 @@ def init_db() -> None:
     with _lock:
         connection = _conn()
         try:
+            current_version = int(connection.execute("PRAGMA user_version").fetchone()[0])
+            if current_version > SCHEMA_VERSION:
+                raise RuntimeError(
+                    f"evidence database schema {current_version} is newer than supported {SCHEMA_VERSION}"
+                )
             connection.execute("PRAGMA journal_mode=WAL")
             with connection:
                 connection.execute("""
@@ -108,6 +114,7 @@ def init_db() -> None:
                         ts INTEGER NOT NULL
                     )
                 """)
+                connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         finally:
             connection.close()
 

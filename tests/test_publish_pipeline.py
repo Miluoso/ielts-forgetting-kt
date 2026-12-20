@@ -16,7 +16,7 @@ class PublishPipelineTests(unittest.TestCase):
         self.assertTrue(stylesheet.is_file())
         self.assertIn('<link rel="stylesheet" href="assets/app.css">', source)
         self.assertIn('<link rel="stylesheet" href="assets/app.css">', published)
-        self.assertNotRegex(source, r"<style\\b")
+        self.assertNotIn("<style>", source)
 
     def test_index_is_up_to_date(self):
         index_path = ROOT / "index.html"

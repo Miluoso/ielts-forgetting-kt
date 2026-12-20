@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from datetime import datetime, timezone
 from typing import Any, Literal
 
@@ -90,15 +91,65 @@ class Event(ContractModel):
 
     @model_validator(mode="after")
     def validate_event_payload(self) -> "Event":
+        # The ledger is an evidence index, not a transcript store. Keep each
+        # event type on a small scalar-only schema so callers cannot smuggle
+        # original answers/sentences through arbitrary JSON keys or nesting.
+        allowed_keys = {
+            "grade": {"g", "t", "cat_seed", "score", "answer_fp", "user_fp"},
+            "speak": {"category", "sentence_fp", "answer_fp", "user_fp", "score"},
+            "chinglish": {"category", "sentence_fp"},
+            "variant_fail": {"category", "answer_fp", "user_fp", "score"},
+            "review_pass": {"target_event_id", "reason_code"},
+            "cost": {"tokens", "usd"},
+        }[self.event_type]
+        unexpected = set(self.payload) - allowed_keys
+        if unexpected:
+            raise ValueError(
+                "unsupported event payload fields; raw text and arbitrary metadata are not stored"
+            )
+        if any(type(value) not in (str, int, float, bool) for value in self.payload.values()):
+            raise ValueError("event payload values must be scalar; nested data is not stored")
+
+        for key in ("answer_fp", "user_fp", "sentence_fp"):
+            value = self.payload.get(key)
+            if value is not None and (
+                not isinstance(value, str)
+                or (value != "" and not re.fullmatch(r"[0-9a-f]{16}", value))
+            ):
+                raise ValueError(f"{key} must be an empty value or a 16-character SHA-256 fingerprint")
+
+        if "category" in self.payload and self.payload["category"] not in {"G", "V", "P", "S"}:
+            raise ValueError("category must be one of G, V, P, or S")
+
+        if "score" in self.payload:
+            score = self.payload["score"]
+            if (isinstance(score, bool) or not isinstance(score, (int, float))
+                    or not math.isfinite(float(score)) or not 0 <= score <= 1):
+                raise ValueError("score must be finite and between 0 and 1")
+
         if self.event_type == "grade" and self.source_agent == "frontend":
             grade = self.payload.get("g")
             if type(grade) is not int or not 0 <= grade <= 3:
                 raise ValueError("frontend grade events require payload.g in 0..3")
+            timestamp = self.payload.get("t")
+            if type(timestamp) is not int or timestamp <= 0:
+                raise ValueError("frontend grade events require a positive integer payload.t")
             cat_seed = self.payload.get("cat_seed")
             if cat_seed is not None:
                 if (isinstance(cat_seed, bool) or not isinstance(cat_seed, (int, float))
                         or not math.isfinite(float(cat_seed)) or not -5 <= cat_seed <= 5):
                     raise ValueError("frontend cat_seed must be finite and between -5 and 5")
+
+        if self.event_type == "review_pass":
+            target = self.payload.get("target_event_id")
+            if target is not None and (type(target) is not int or target <= 0):
+                raise ValueError("target_event_id must be a positive integer")
+            reason = self.payload.get("reason_code")
+            if reason is not None and (
+                not isinstance(reason, str)
+                or not re.fullmatch(r"[a-z0-9_.:-]{1,48}", reason)
+            ):
+                raise ValueError("reason_code must be a short machine-readable code")
 
         if self.event_type == "cost":
             tokens = self.payload.get("tokens", 0)

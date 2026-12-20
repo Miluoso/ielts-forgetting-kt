@@ -1,5 +1,7 @@
 # results 索引
 
+> **状态（2026-12-20）**：本目录中的模型与统计文件主要是历史实验快照。修正后的 learner-disjoint / calendar-time 协议尚未在已核验的原始数据上重训；尤其 `model_ladder.json`、`akt_*.json`、`baseline_metrics.json` 等旧结果不能作为当前有效 held-out 性能或模型排名。脚本名表示历史生成来源，不表示产物已由当前协议重算。
+
 每个文件都能对应到一个脚本，删了可以重跑。命名规则：`<主题>.json`，
 同一个主题的多个配置用后缀区分（`_mono` / `_item` / `_cat`）。
 
@@ -15,7 +17,7 @@
 | `empirical_risk_by_type.json` | `33_forgetting_layers.py` | 页面风险表的数据源（类别 × 次数 × 正确率） |
 | `prescription_table.csv` | `06_prescribe.py` | 5 类处方（nature / interval / action / drill） |
 | | | |
-| `model_ladder.json` | `39_model_ladder.py` | 五层模型 L0–L4，时间窗增量 −0.0001 |
+| `model_ladder.json` | `39_model_ladder.py` | 旧版五层模型 L0–L4 历史快照，L3−L2 AUC = −0.0003；受已审计的泄漏问题影响，不作为当前有效性能证据 |
 | `hlr.json` | `38_hlr.py` | 半衰期回归 vs 常数预测，HLR 更差 0.0004 |
 | `akt_duolingo_*.json` | `20_akt_duolingo.py` | AKT 各种配置（item / cat / gap / decay） |
 | `akt_f1.json` | `37_f1.py` | F1 = 0.9567，与全判正例相同 |

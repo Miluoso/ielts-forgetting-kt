@@ -12,7 +12,7 @@
 
 重复性错误适合用复习干预，而非重新学习。但复习须先回答一个问题：何时复习哪一条。现有工具默认按固定间隔排期（1 天、3 天、7 天……），该做法源于遗忘曲线，而遗忘曲线本身需要在真实复习记录上检验。
 
-公开可得、带完整复习时间戳的学习记录主要来自语言学习应用。本项目采用 Duolingo 的 1,285 万条记录，回答三个与具体语种无关的问题：间隔是否影响遗忘、单条内容能否预测遗忘、排期能带来多少收益。这些结论适用于任何以「条目」为单位、需要重复练习的学习材料，雅思错句是其中一种。
+公开可得、带完整复习时间戳的学习记录主要来自语言学习应用。**历史研究快照**曾使用 Duolingo 约 1,285 万条原始记录，探索间隔、单条内容预测与排期价值；其中部分模型结论已因评估协议问题撤回，不能把历史探索结果直接外推为当前模型能力或雅思学习效果。
 
 **原始数据来源与复现入口**：当前规范来源为 Harvard Dataverse 的 Duolingo HLR 数据集 [DOI 10.7910/DVN/N8XJME](https://doi.org/10.7910/DVN/N8XJME)，不是早期使用的第三方镜像。先执行 `python scripts/00_download.py` 查看发布版本、文件校验信息和 API 可见条款；操作者必须自行打开 DOI 页面阅读当前数据集 Terms，之后才可显式使用 `python scripts/00_download.py --accept-dataset-terms`。该参数只记录操作者自我确认，不是自动法律审查或许可证明。原始归档、解压 CSV 与下载 manifest 都保留在本地 `data/raw/`，不会进入 Git；预处理和模型训练会验证来源及哈希链，未验证来源只能用于探索性预处理，不能用于可比较模型实验。许可和数据保留规则见 [DATA_POLICY.md](DATA_POLICY.md)。
 
@@ -464,7 +464,7 @@ python tools/ocr_server.py
 
 ## 发布与预览
 
-- **正式地址**：<https://miluoso.github.io/ielts-forgetting-kt/>。仓库默认分支为 `main`；在 PR #3 仍为 Draft、未合并的情况下，开发分支的修改不会自动出现在这个正式地址。不要用浏览器缓存解释分支内容不同。
+- **正式地址**：<https://miluoso.github.io/ielts-forgetting-kt/>。仓库默认分支为 `main`；如果 Pages 仍以 `main` 为发布源，PR #3 保持 Draft 时，开发分支的修改不会自动出现在正式地址。当前可确认开发分支和 `main` 的 `index.html` 不同；Pages 的实际 Source 设置无法通过当前 GitHub 连接器读取，因此 README 不把它写成已核实事实。
 - **唯一成品来源**：`assets/app_v10_source.html` → `python scripts/44_publish_app.py` → `index.html`。CI 会重新生成并检查 `index.html` 是否与 source 同步。
 - **受控发布**：新增 `.github/workflows/pages-preview.yml` 手动部署工作流，仅允许从 `codex/product-experience-upgrade` 分支触发。首次使用前，仓库管理员需在 GitHub **Settings → Pages → Build and deployment → Source** 将来源切换为 **GitHub Actions**；之后在 **Actions → Deploy Pages preview → Run workflow** 选择该开发分支运行。该工作流只打包 `index.html`，不会发布研究数据、模型文件或整个仓库。
 - **重要**：切换 Pages 来源并运行工作流会更新当前项目 Pages 正式地址，而不是创建第二个并行网址；因此这是一次明确的公开发布动作。PR 仍可保持 Draft，不需要合并，但发布内容会公开可访问。切换前请确认希望公开当前开发分支页面。

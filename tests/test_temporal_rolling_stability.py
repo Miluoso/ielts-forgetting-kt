@@ -41,6 +41,36 @@ class TemporalRollingStabilityTests(unittest.TestCase):
                 {"validation": 200.0, "test": 290.0, "end": 400.0},
             ])
 
+    def test_pooled_final_test_aggregation_uses_identical_events(self):
+        def run(offset):
+            import pandas as pd
+            test = pd.DataFrame({
+                "user_id": ["a", "a", "b", "b"],
+                "outcome": [0, 1, 0, 1],
+                "cohort_known": [True, True, False, False],
+            }, index=[offset, offset + 1, offset + 2, offset + 3])
+            predictions = {
+                "L0_train_plus_validation_prevalence": [0.4, 0.6, 0.35, 0.65],
+                "L1_logistic_interval_item_history": [0.3, 0.7, 0.4, 0.6],
+                "L2_item_and_learner_history": [0.25, 0.75, 0.35, 0.65],
+                "L3_temporal_windows": [0.2, 0.8, 0.3, 0.7],
+            }
+            return {"test": test, "predictions": predictions}
+
+        previous = rolling.temporal.BOOTSTRAP_RESAMPLES
+        rolling.temporal.BOOTSTRAP_RESAMPLES = 20
+        try:
+            pooled, comparisons = rolling.aggregate_final_tests([run(0), run(10)])
+        finally:
+            rolling.temporal.BOOTSTRAP_RESAMPLES = previous
+        self.assertEqual(pooled["n_events"], 8)
+        self.assertEqual(pooled["n_learners"], 2)
+        self.assertEqual(
+            pooled["metrics"]["L1_logistic_interval_item_history"]["all"]["n_events"],
+            8,
+        )
+        self.assertEqual(set(comparisons), {"L2_vs_L1", "L3_vs_L2", "L3_vs_L1"})
+
     def test_cross_window_auc_and_brier_stability_summary(self):
         results = [
             {"final_test": {"L1": {"all": {"auc": 0.70, "brier": 0.21}}}},

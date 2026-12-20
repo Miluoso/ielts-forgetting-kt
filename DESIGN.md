@@ -188,7 +188,7 @@
 
 - **单文件 HTML**：`assets/app_v10_source.html` → `scripts/44_publish_app.py` → `index.html`（成品，已清理平台注入标识）。
 - 改样式/功能一律改 source，再跑发布脚本重新生成 `index.html`，保持两者同步；不要直接改 `index.html`。
-- 保留 `data-pnid-children` / `data-page-node-id` / `<!--pnid:...-->` 平台标记，别清理掉。
+- 源文件可以保留编辑平台的 `data-pnid-children` / `data-page-node-id` / `<!--pnid:...-->` 标记，便于回到原编辑环境；发布脚本会在生成 `index.html` 时清理这些运行时无用标记与注入脚本。不要手工清理 source，也不要把“source 保留标记”误写成“线上成品必须保留标记”。
 - FSRS-5 记忆内核（`fsForgetS`、`fsR`、`risk()`）不要轻易动；数据存 `localStorage`。
 - 成品页面"不要写进说明"（用户原话）——说明放 README/docs，不放界面。
 

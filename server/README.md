@@ -76,7 +76,7 @@ docker compose down
 - 停止容器不会删除数据；`docker compose down -v` 会删除命名卷，执行前先备份。
 - 后端仍没有账号认证。请求中的 `user_id` 由客户端自行提供，只用于账本分区；任何能访问 API 的客户端都可以伪装成另一个 user_id。它不是多租户权限边界，也不是认证凭证。
 - CORS 只限制浏览器脚本跨源读取，不阻止 curl、其他本机进程或能直连端口的客户端。不要把端口改成公网/不可信局域网监听；真正公网部署前必须补齐认证、授权、速率限制和数据保留策略。
-- 也可通过 `EVIDENCE_DB_PATH` 指定本机后端 SQLite 文件路径。
+- 也可通过 `EVIDENCE_DB_PATH` 指定本机后端 SQLite 文件路径。当前 SQLite schema 使用 `PRAGMA user_version=1`；启动时拒绝由更新版本代码创建的数据库，避免旧版本静默打开未来 schema。
 
 ### SQLite 在线备份
 

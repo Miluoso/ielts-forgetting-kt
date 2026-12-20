@@ -7,6 +7,7 @@ import math
 import re
 import sqlite3
 import threading
+import tempfile
 from contextlib import contextmanager
 import os
 from pathlib import Path
@@ -109,6 +110,52 @@ def init_db() -> None:
                 """)
         finally:
             connection.close()
+
+
+def backup_database(destination: str | Path) -> dict:
+    """Create an atomic, integrity-checked SQLite snapshot, including committed WAL data."""
+    source_path = Path(DB_PATH).expanduser().resolve()
+    destination_path = Path(destination).expanduser().resolve()
+    if source_path == destination_path:
+        raise ValueError("backup destination must differ from the live database")
+    if not source_path.is_file():
+        raise FileNotFoundError(f"evidence database does not exist: {source_path}")
+    destination_path.parent.mkdir(parents=True, exist_ok=True)
+
+    fd, temporary_name = tempfile.mkstemp(
+        prefix=f".{destination_path.name}.", suffix=".tmp",
+        dir=str(destination_path.parent),
+    )
+    os.close(fd)
+    temporary_path = Path(temporary_name)
+    try:
+        with _lock:
+            source = sqlite3.connect(str(source_path), timeout=10.0)
+            target = sqlite3.connect(str(temporary_path), timeout=10.0)
+            try:
+                source.backup(target)
+                result = target.execute("PRAGMA integrity_check").fetchone()
+                if not result or result[0] != "ok":
+                    raise sqlite3.DatabaseError("SQLite backup integrity check failed")
+                table_count = target.execute(
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type='table'"
+                ).fetchone()[0]
+                event_count = target.execute("SELECT COUNT(*) FROM events").fetchone()[0]
+            finally:
+                target.close()
+                source.close()
+        os.replace(temporary_path, destination_path)
+        return {
+            "path": str(destination_path),
+            "integrity": "ok",
+            "tables": int(table_count),
+            "events": int(event_count),
+        }
+    finally:
+        try:
+            temporary_path.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 def emit(event: Event, user_id: str = "default") -> int:

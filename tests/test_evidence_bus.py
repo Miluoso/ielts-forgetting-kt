@@ -61,6 +61,69 @@ class EvidenceBusTests(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             eb.backup_database(Path(self.tmp.name) / "backup.sqlite3")
 
+    def test_restore_requires_explicit_backend_stop_confirmation(self):
+        source = Path(self.tmp.name) / "source.sqlite3"
+        eb.backup_database(source)
+        with self.assertRaisesRegex(ValueError, "stop the local backend"):
+            eb.restore_database(
+                source, Path(self.tmp.name) / "safety.sqlite3",
+                backend_stopped=False,
+            )
+
+    def test_restore_restores_snapshot_and_creates_safety_backup(self):
+        eb.emit(make_event(event_key="before-restore"), "u_one")
+        source = Path(self.tmp.name) / "restore-source.sqlite3"
+        eb.backup_database(source)
+        eb.emit(make_event(event_key="after-backup"), "u_one")
+        safety = Path(self.tmp.name) / "safety" / "before-restore.sqlite3"
+
+        result = eb.restore_database(source, safety, backend_stopped=True)
+        self.assertEqual(result["integrity"], "ok")
+        self.assertEqual(result["restored_events"], 1)
+        self.assertEqual(result["safety_backup_events"], 2)
+
+        connection = sqlite3.connect(eb.DB_PATH)
+        try:
+            restored = connection.execute(
+                "SELECT event_key FROM events ORDER BY id"
+            ).fetchall()
+        finally:
+            connection.close()
+        self.assertEqual(restored, [("before-restore",)])
+
+        safety_connection = sqlite3.connect(safety)
+        try:
+            safety_rows = safety_connection.execute(
+                "SELECT event_key FROM events ORDER BY id"
+            ).fetchall()
+        finally:
+            safety_connection.close()
+        self.assertEqual(safety_rows, [("before-restore",), ("after-backup",)])
+
+    def test_restore_rejects_future_schema_before_touching_live_database(self):
+        eb.emit(make_event(event_key="keep-live"), "u_one")
+        future = Path(self.tmp.name) / "future.sqlite3"
+        source = sqlite3.connect(eb.DB_PATH)
+        target = sqlite3.connect(future)
+        try:
+            source.backup(target)
+            target.execute("PRAGMA user_version = 99")
+            target.commit()
+        finally:
+            target.close()
+            source.close()
+        with self.assertRaisesRegex(ValueError, "does not match supported"):
+            eb.restore_database(
+                future, Path(self.tmp.name) / "safety.sqlite3",
+                backend_stopped=True,
+            )
+        connection = sqlite3.connect(eb.DB_PATH)
+        try:
+            rows = connection.execute("SELECT event_key FROM events").fetchall()
+        finally:
+            connection.close()
+        self.assertEqual(rows, [("keep-live",)])
+
     def test_user_id_isolation(self):
         eb.emit(make_event(), "u_one")
         self.assertEqual(eb.replay(0, "u_one")["reps"], 1)

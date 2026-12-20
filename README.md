@@ -20,7 +20,7 @@
 
 ## 产品
 
-四栏结构，单页 HTML 入口；样式位于本地 `assets/app.css`，交互脚本暂保留在源 HTML 中。通过本地静态服务器即可离线使用（OCR/云端能力按各自依赖降级）。
+四栏结构，单页 HTML 入口；样式与交互分别位于本地 `assets/app.css`、`assets/app.js`；HTML 保留页面结构与资源引用。通过本地静态服务器即可离线使用（OCR/云端能力按各自依赖降级）。
 
 | 栏位 | 功能 |
 |---|---|
@@ -35,7 +35,7 @@
 
 ### 当前工程验收状态（2026-12-20）
 
-当前工作分支 PR #3 的最新 CI 已通过：165 项自动化测试、仓库 Smoke、README 数值核验、source 到 `index.html` 发布一致性，以及 Docker 构建/本机健康检查均通过；SQLite 在线备份与 schema 版本保护通过；CSV 导入/导出浏览器回归通过；SQLite 停服恢复 CLI 与安全备份测试通过。**这不代表真实 Duolingo 数据已重训、AKT 已在本轮 CI 执行训练、calendar-time 真实时间外推已完成，或 IELTS 学习效果已得到验证。**
+最近一次已完成的 PR CI（提交 `cc67507`）通过 165 项自动化测试、仓库 Smoke、README 数值核验、source 到 `index.html` 发布一致性，以及 Docker 构建/本机健康检查。其后新增 CSS/JS 资源拆分、发布资产测试与文档校准，**这些最新改动正在等待新一轮 CI，不能提前标记通过**。SQLite 在线备份、schema 保护及停服恢复的函数/CLI 测试已纳入此前通过的测试集。**这不代表真实 Duolingo 数据已重训、AKT 已在本轮 CI 执行训练、calendar-time 真实时间外推已完成，或 IELTS 学习效果已得到验证。**
 
 后端仍是未认证的本地可选服务；请求中的 `user_id` 只用于事件分区，不是身份认证。不得公开暴露到互联网或不可信局域网。完整功能矩阵、科研限制、发布边界与后续验收条件见 [全面工程与产品验收记录](docs/13_全面工程与产品验收记录.md)。
 
@@ -541,7 +541,7 @@ python scripts/52_verify_readme.py
 
 脚本位于 `scripts/`，产出写入 `results/`。
 
-页面版本链：`assets/app_v7_source.html` 为早期版本；v8 扩展处方动作，v9 形成四栏结构，v10 加入五种复习题型、掌握度四档与云端授权开关。当前唯一发布链为 `assets/app_v10_source.html` → `scripts/44_publish_app.py` → `index.html`。只编辑 source，再运行发布脚本；不要直接编辑生成后的 `index.html`。
+页面版本链：`assets/app_v7_source.html` 为早期版本；v8 扩展处方动作，v9 形成四栏结构，v10 加入五种复习题型、掌握度四档与云端授权开关。当前唯一发布链为 `assets/app_v10_source.html` + `assets/app.css` + `assets/app.js` → `scripts/44_publish_app.py` → `index.html`。页面结构在 source 中维护，样式和交互分别维护在 CSS/JS 资产中；只编辑源文件，再运行发布脚本，不直接编辑生成后的 `index.html`。
 
 | 脚本 | 产出 | 对应结论 |
 |---|---|---|

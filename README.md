@@ -483,7 +483,7 @@ python tools/ocr_server.py
 
 设置面板另提供用户导入词句的 CSV 导入/导出：支持带引号、逗号和换行的 UTF-8 CSV；导入前校验字段、限制单次 5,000 条并按内容去重。CSV 只交换用户导入内容，不导出仓库内置语料；当前不支持原生 `.xlsx` 文件。
 
-可选本地 SQLite 证据账本与浏览器 JSON 备份是两套独立数据。证据账本可使用 `python scripts/60_backup_local_db.py --destination ./backups/evidence.sqlite3` 创建在线一致性快照并执行完整性检查；该命令不执行恢复，恢复演练仍待完成。
+可选本地 SQLite 证据账本与浏览器 JSON 备份是两套独立数据。证据账本可使用 `python scripts/60_backup_local_db.py --destination ./backups/evidence.sqlite3` 创建在线一致性快照；恢复使用 `scripts/61_restore_local_db.py`，必须先停止本地后端、显式确认并指定当前数据库的安全备份位置。
 
 ## 适用边界与对应设计
 

@@ -12,7 +12,7 @@
 |---|---|---|
 | learner-disjoint L0–L4 | 修正后的训练/评估代码已合并；原始数据未在当前环境重新核验；L4 依赖通过严格产物校验的新 AKT artifact | **待重训；无当前有效 AUC / Brier / ECE** |
 | calendar-time / prequential | `scripts/54_temporal_model_ladder.py` 已实现 L0–L3 的因果特征、时间切分、校准与 learner-cluster bootstrap | **真实数据未运行；无当前有效时间外推数字** |
-| IELTS 自有日志 | 尚未收到可分析的真实复习日志；Duolingo 不等价于 IELTS 错句复习 | **未测；不声称跨域验证** |
+| IELTS 自有日志 | 尚未收到可分析的真实复习日志；模板见 [匿名日志 CSV](docs/ielts_review_log_template.csv)；Duolingo 不等价于 IELTS 错句复习 | **未测；不声称跨域验证** |
 | 冷启动策略（前 100 次） | 现有低历史量结果只提示个性化排序可能不可靠；“100 次后切换”尚未做策略对照 | **未验证；不是已证实阈值** |
 | 学习效果 | 尚无预注册、真实参与者的延迟迁移对照研究 | **未验证因果学习效果** |
 
@@ -57,12 +57,13 @@ L0–L3 是统计基线与梯度提升模型；L4 是 AKT-inspired 变体，不�
 
 ### 3. calendar-time 外推（L0–L3）
 
-先仅查看时间覆盖、分区样本量与类别覆盖，预先冻结 UTC cutoff；**不能看模型分数后再改 cutoff**。随后执行：
+时间切分 v1 已预先冻结：validation cutoff 为 `2013-03-08T00:00:00Z`，final-test 起点为 `2013-03-10T00:00:00Z`，结束边界为 `2013-03-13T00:00:00Z`。日期依据公开研究报告的数据覆盖期预先设定；下载后先核验实际覆盖和样本门槛，失败则将 v1 标为不可评估，不得事后移动 cutoff。完整冻结记录见 [研究重算与自有 IELTS 数据验证手册](docs/16_研究重算与自有IELTS数据验证执行手册.md)。
 
 ```bash
 python scripts/54_temporal_model_ladder.py \
-  --validation-cutoff <预先冻结的UTC验证截止时间> \
-  --test-cutoff <预先冻结的UTC测试开始时间>
+  --validation-cutoff 2013-03-08T00:00:00Z \
+  --test-cutoff 2013-03-10T00:00:00Z \
+  --test-end-cutoff 2013-03-13T00:00:00Z
 ```
 
 报告位置：`results/temporal_model_ladder.json`。该脚本当前不包含 L4/AKT；在 AKT 的逐事件时间因果状态更新与样本对齐通过审计前，不把 learner-disjoint L4 结果混进时间外推结果。
@@ -91,7 +92,7 @@ CI 覆盖单元/跨层测试、仓库 Smoke、README 历史数字核验、发布
 - 真实 IELTS 学习效果：尚未验证。
 - 后端无账号认证；请求中的 `user_id` 只是数据分区键，不是身份认证。仅本地使用，不公开暴露。
 - 所有历史研究结果、撤回结论、设计过程和完整功能记录已归档：[README 历史研究与产品说明归档](docs/README_历史研究与产品说明归档.md)。
-- 研究协议与 IELTS 验证方案：[docs/12](docs/12_学习效果实验与算法验证方案.md)；阶段审计：[docs/11](docs/11_阶段审计与工程实施记录.md)；数据政策：[DATA_POLICY.md](DATA_POLICY.md)；隐私说明：[PRIVACY.md](PRIVACY.md)。
+- 研究协议与 IELTS 验证方案：[docs/12](docs/12_学习效果实验与算法验证方案.md)；研究重算/自有 IELTS 日志：[docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)；阶段审计：[docs/11](docs/11_阶段审计与工程实施记录.md)；数据政策：[DATA_POLICY.md](DATA_POLICY.md)；隐私说明：[PRIVACY.md](PRIVACY.md)。
 
 ## 本地运行
 

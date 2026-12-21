@@ -785,7 +785,7 @@ function loadSheetJs(){
 }
 function safeXlsxText(value){
   var text=value==null?'':String(value);
-  return /^[\\s]*[=+\\-@]/.test(text)?"'"+text:text;
+  return /^[\s]*[=+\-@]/.test(text)?"'"+text:text;
 }
 function exportXlsx(){
   var rows=[['category','original','corrected','explanation','translation','source','timestamp']];

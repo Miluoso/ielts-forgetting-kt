@@ -182,12 +182,26 @@ def validate_assignment(raw: pd.DataFrame) -> pd.DataFrame:
             raise ValueError(f"{column} must be non-empty")
     if events.duplicated(["learner_id", "item_id"]).any():
         raise ValueError("each learner-item must appear only once")
+    first_index_check = pd.to_numeric(events["first_exposure_index"], errors="coerce")
+    if (
+        first_index_check.isna().any()
+        or not np.equal(first_index_check, np.floor(first_index_check)).all()
+        or ((first_index_check < 1) | (first_index_check > 100)).any()
+    ):
+        raise ValueError("first_exposure_index must be an integer in the first 100 interactions")
+    if events.assign(_first_index=first_index_check).duplicated(
+        ["learner_id", "_first_index"]
+    ).any():
+        raise ValueError("first_exposure_index must be unique within each learner")
     if set(events["policy_arm"].astype(str)) - set(POLICY_ARMS):
         raise ValueError(f"policy_arm must be one of {POLICY_ARMS}")
     if events["assignment_seed"].nunique() != 1:
         raise ValueError("assignment_seed must be constant across this trial")
     if events["roster_sha256"].nunique() != 1:
         raise ValueError("roster_sha256 must be constant across this trial")
+    roster_hash = str(events["roster_sha256"].iloc[0])
+    if len(roster_hash) != 64 or any(ch not in "0123456789abcdef" for ch in roster_hash.lower()):
+        raise ValueError("roster_sha256 must be a 64-character hexadecimal SHA-256")
     if events["fixed_policy_version"].nunique() != 1 or events["model_policy_version"].nunique() != 1:
         raise ValueError("policy versions must be constant across this trial")
 

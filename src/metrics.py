@@ -105,6 +105,52 @@ def within_user_auc_metrics(y, p, users) -> dict:
 
 
 
+def _prepare_weighted_auc_groups(y: np.ndarray, p: np.ndarray, codes: np.ndarray):
+    """Pre-sort once so cluster-bootstrap global AUC is O(n) per resample.
+
+    Exact prediction ties are grouped together and receive half credit.
+    """
+    order = np.argsort(p, kind="mergesort")
+    sorted_p = p[order]
+    if len(sorted_p) == 0:
+        raise ValueError("cannot prepare AUC groups from empty predictions")
+    starts = np.empty(len(sorted_p), dtype=bool)
+    starts[0] = True
+    starts[1:] = sorted_p[1:] != sorted_p[:-1]
+    score_groups = np.cumsum(starts, dtype=np.int64) - 1
+    return y[order], codes[order], score_groups, int(score_groups[-1]) + 1
+
+
+def _weighted_global_auc_from_cluster_counts(
+    y_sorted: np.ndarray,
+    codes_sorted: np.ndarray,
+    score_groups: np.ndarray,
+    n_score_groups: int,
+    cluster_counts: np.ndarray,
+) -> float | None:
+    """Exact global ROC-AUC for a whole-cluster bootstrap draw."""
+    row_weights = cluster_counts[codes_sorted].astype(np.float64, copy=False)
+    positive_by_score = np.bincount(
+        score_groups,
+        weights=row_weights * y_sorted,
+        minlength=n_score_groups,
+    )
+    negative_by_score = np.bincount(
+        score_groups,
+        weights=row_weights * (1 - y_sorted),
+        minlength=n_score_groups,
+    )
+    n_positive = float(positive_by_score.sum())
+    n_negative = float(negative_by_score.sum())
+    if n_positive <= 0 or n_negative <= 0:
+        return None
+    negative_before = np.cumsum(negative_by_score) - negative_by_score
+    concordant = np.sum(
+        positive_by_score * (negative_before + 0.5 * negative_by_score)
+    )
+    return float(concordant / (n_positive * n_negative))
+
+
 def learner_cluster_bootstrap_metrics(
     y,
     p,
@@ -121,9 +167,9 @@ def learner_cluster_bootstrap_metrics(
     statistics make each resample O(n_learners * ece_bins), rather than
     rescanning every response for every draw.
 
-    Global AUC is reported as a point estimate only: its cross-learner pair
-    structure is not reducible to learner-level scalar sufficient statistics.
-    No global-AUC confidence interval is fabricated by this bootstrap.
+    Global AUC is also bootstrapped exactly: score ties are grouped once, then
+    each whole-learner resample reweights events and recomputes the weighted
+    pairwise concordance without sorting the full event table again.
     """
     import pandas as pd
     from sklearn.metrics import roc_auc_score
@@ -220,6 +266,7 @@ def learner_cluster_bootstrap_metrics(
     ).reshape(n_users, ece_bins)
 
     metric_names = (
+        "global_auc",
         "within_user_auc_pair_weighted",
         "within_user_auc_learner_macro",
         "brier",
@@ -280,9 +327,13 @@ def learner_cluster_bootstrap_metrics(
             "ece_equal_width": ece,
         }
 
+    sorted_y, sorted_codes, score_groups, n_score_groups = _prepare_weighted_auc_groups(
+        y, p, codes
+    )
     point = summarize(np.ones(n_users, dtype=np.int64))
-    point["global_auc"] = (
-        float(roc_auc_score(y, p)) if len(np.unique(y)) == 2 else None
+    point["global_auc"] = _weighted_global_auc_from_cluster_counts(
+        sorted_y, sorted_codes, score_groups, n_score_groups,
+        np.ones(n_users, dtype=np.int64),
     )
 
     calibration_bins = []
@@ -307,7 +358,12 @@ def learner_cluster_bootstrap_metrics(
         sampled_users = rng.integers(0, n_users, size=n_users)
         multiplicities = np.bincount(sampled_users, minlength=n_users)
         sample_metrics = summarize(multiplicities)
-        for name in metric_names:
+        global_auc = _weighted_global_auc_from_cluster_counts(
+            sorted_y, sorted_codes, score_groups, n_score_groups, multiplicities
+        )
+        if global_auc is not None and np.isfinite(global_auc):
+            distributions["global_auc"].append(float(global_auc))
+        for name in metric_names[1:]:
             value = sample_metrics[name]
             if value is not None and np.isfinite(value):
                 distributions[name].append(float(value))
@@ -341,7 +397,7 @@ def learner_cluster_bootstrap_metrics(
             "confidence_level": float(confidence_level),
             "ece_bins": int(ece_bins),
             "ece_bin_strategy": "equal_width",
-            "global_auc_ci": "not_estimated_by_learner_scalar_bootstrap",
+            "global_auc_ci": "exact_tie_aware_weighted_auc_percentile_cluster_bootstrap",
         },
         "n_users": int(n_users),
         "n_users_with_both_classes": int(eligible.sum()),
@@ -373,9 +429,9 @@ def paired_learner_cluster_bootstrap_differences(
     must match exactly in the same order before any bootstrap draw. Each draw
     resamples whole learners once and applies the same draw to both vectors.
 
-    Confidence intervals are returned for within-user AUC and calibration
-    metrics. Global AUC delta is a point estimate only; this scalar-sufficient-
-    statistic implementation does not claim a global-AUC confidence interval.
+    Confidence intervals are returned for global AUC, within-user AUC,
+    and calibration metrics. Global AUC uses pre-sorted score groups and
+    exact tie-aware event reweighting in each whole-learner bootstrap draw.
     """
     import pandas as pd
     from sklearn.metrics import roc_auc_score
@@ -507,6 +563,14 @@ def paired_learner_cluster_bootstrap_differences(
 
     reference = model_sufficient_statistics(p0)
     candidate = model_sufficient_statistics(p1)
+    (
+        reference_y_sorted, reference_codes_sorted,
+        reference_score_groups, reference_n_score_groups,
+    ) = _prepare_weighted_auc_groups(y, p0, codes)
+    (
+        candidate_y_sorted, candidate_codes_sorted,
+        candidate_score_groups, candidate_n_score_groups,
+    ) = _prepare_weighted_auc_groups(y, p1, codes)
 
     def ece_for(counts: np.ndarray, stats: dict, row_weight: float) -> float:
         bin_weights = np.asarray(counts @ stats["bin_count"], dtype=np.float64)
@@ -568,11 +632,23 @@ def paired_learner_cluster_bootstrap_differences(
 
     point = summarize(np.ones(n_users, dtype=np.int64))
     if len(np.unique(y)) == 2:
-        point["global_auc"] = float(roc_auc_score(y, p1) - roc_auc_score(y, p0))
+        point["global_auc"] = float(
+            _weighted_global_auc_from_cluster_counts(
+                candidate_y_sorted, candidate_codes_sorted,
+                candidate_score_groups, candidate_n_score_groups,
+                np.ones(n_users, dtype=np.int64),
+            )
+            - _weighted_global_auc_from_cluster_counts(
+                reference_y_sorted, reference_codes_sorted,
+                reference_score_groups, reference_n_score_groups,
+                np.ones(n_users, dtype=np.int64),
+            )
+        )
     else:
         point["global_auc"] = None
 
     metric_names = (
+        "global_auc",
         "within_user_auc_pair_weighted",
         "within_user_auc_learner_macro",
         "brier",
@@ -585,7 +661,17 @@ def paired_learner_cluster_bootstrap_differences(
         sampled_users = rng.integers(0, n_users, size=n_users)
         counts = np.bincount(sampled_users, minlength=n_users)
         values = summarize(counts)
-        for name in metric_names:
+        auc_reference = _weighted_global_auc_from_cluster_counts(
+            reference_y_sorted, reference_codes_sorted,
+            reference_score_groups, reference_n_score_groups, counts,
+        )
+        auc_candidate = _weighted_global_auc_from_cluster_counts(
+            candidate_y_sorted, candidate_codes_sorted,
+            candidate_score_groups, candidate_n_score_groups, counts,
+        )
+        if auc_reference is not None and auc_candidate is not None:
+            distributions["global_auc"].append(float(auc_candidate - auc_reference))
+        for name in metric_names[1:]:
             value = values.get(name)
             if value is not None and np.isfinite(value):
                 distributions[name].append(float(value))
@@ -620,7 +706,7 @@ def paired_learner_cluster_bootstrap_differences(
             "confidence_level": float(confidence_level),
             "ece_bins": int(ece_bins),
             "ece_bin_strategy": "equal_width",
-            "global_auc_ci": "not_estimated_by_paired_learner_scalar_bootstrap",
+            "global_auc_ci": "exact_tie_aware_weighted_auc_difference_percentile_cluster_bootstrap",
         },
         "n_users": int(n_users),
         "n_users_with_both_classes": int(eligible.sum()),

@@ -573,7 +573,7 @@ function validateBackupValue(key,value){
     if(parsed.favorites!=null&&(typeof parsed.favorites!=='object'||Array.isArray(parsed.favorites)))throw new Error('invalid library favorites');
     if(parsed.tags!=null&&(typeof parsed.tags!=='object'||Array.isArray(parsed.tags)))throw new Error('invalid library tags');
     if(parsed.decks!=null&&(!Array.isArray(parsed.decks)||parsed.decks.length>50))throw new Error('invalid library decks');
-    var itemKeyOk=function(k){return typeof k==='string'&&/^item:\\d{1,8}$/.test(k)};
+    var itemKeyOk=function(k){return typeof k==='string'&&/^item:\d{1,8}$/.test(k)};
     var favoriteKeys=Object.keys(parsed.favorites||{}),tagKeys=Object.keys(parsed.tags||{});
     if(favoriteKeys.length>6000||tagKeys.length>6000)throw new Error('too many library metadata entries');
     favoriteKeys.forEach(function(k){if(!itemKeyOk(k)||parsed.favorites[k]!==true)throw new Error('invalid favorite entry')});

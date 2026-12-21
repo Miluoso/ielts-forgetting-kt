@@ -125,6 +125,18 @@ class DataDownloadTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "Dataverse API request not started"):
                 download.download_duolingo(confirm_dataverse_api_terms=False)
 
+    def test_dataset_terms_confirmation_requires_pinned_numeric_version(self):
+        with patch.object(
+            download,
+            "fetch_published_metadata",
+            side_effect=AssertionError("metadata must not be fetched for an unpinned download"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "pin the numeric published Dataverse version"):
+                download.download_duolingo(
+                    confirm_dataverse_api_terms=True,
+                    accept_dataset_terms=True,
+                )
+
     def test_download_requires_explicit_dataset_terms_confirmation(self):
         version = {
             "versionNumber": "1.0",
@@ -173,6 +185,7 @@ class DataDownloadTests(unittest.TestCase):
                 ),
             ):
                 manifest = download.download_duolingo(
+                    version="1.0",
                     confirm_dataverse_api_terms=True,
                     accept_dataset_terms=True,
                     raw_dir=Path(temporary),

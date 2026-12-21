@@ -153,12 +153,12 @@ class IELTSLogValidationTests(unittest.TestCase):
         self.assertIn("paired_final_test_L1_minus_L0", artifact)
 
     def test_single_learner_pilot_does_not_fake_cluster_confidence_intervals(self):
-        events = make_events(n_learners=1, events_per_learner=30)
+        events = make_events(n_learners=1, events_per_learner=60)
         start = float(events["event_ts"].min())
         artifact, _ = pilot.run_ielts_pilot(
             events,
-            validation_cutoff=start + 18 * 3600.0,
-            test_cutoff=start + 24 * 3600.0,
+            validation_cutoff=start + 36 * 3600.0,
+            test_cutoff=start + 48 * 3600.0,
             bootstrap_resamples=80,
         )
         metrics = artifact["final_test"]["L1_logistic_past_only"]

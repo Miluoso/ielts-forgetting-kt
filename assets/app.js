@@ -572,10 +572,14 @@ function validateBackupValue(key,value){
   if((key==='kt_ai_cache'||key==='kt_library_meta_v1'||key==='kt_focus_state')&&(!parsed||typeof parsed!=='object'||Array.isArray(parsed)))throw new Error('invalid data shape');
   if(key==='kt_focus_sessions'){
     if(parsed.length>500)throw new Error('too many focus sessions');
+    var seenFocusIds={};
     parsed.forEach(function(item){
-      if(!item||!focusIdValid(item.id)||!Number.isFinite(item.started_ts)||
-         !Number.isFinite(item.completed_ts)||item.duration_sec!==FOCUS_DURATION_SEC)
+      if(!item||!focusIdValid(item.id)||seenFocusIds[item.id]||
+         !Number.isFinite(item.started_ts)||item.started_ts<=0||
+         !Number.isFinite(item.completed_ts)||item.completed_ts<item.started_ts||
+         item.duration_sec!==FOCUS_DURATION_SEC)
         throw new Error('invalid focus session');
+      seenFocusIds[item.id]=1;
     });
   }
   if(key==='kt_focus_state'&&Object.keys(parsed).length&&!focusStateValid(parsed))
@@ -1102,7 +1106,8 @@ function focusStateValid(state){
      state.started_ts<=0||state.duration_sec!==FOCUS_DURATION_SEC||
      !Number.isInteger(state.remaining_sec)||state.remaining_sec<1||
      state.remaining_sec>FOCUS_DURATION_SEC)return false;
-  if(state.status==='running')return Number.isFinite(state.end_ts)&&state.end_ts>0;
+  if(state.status==='running'||state.status==='complete_pending')
+    return Number.isFinite(state.end_ts)&&state.end_ts>0;
   return state.end_ts===null;
 }
 function focusStopTicker(){

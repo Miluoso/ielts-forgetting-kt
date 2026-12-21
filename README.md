@@ -27,6 +27,8 @@
 
 规范数据源是 Harvard Dataverse 的 Duolingo Half-Life Regression 数据集（[DOI 10.7910/DVN/N8XJME](https://doi.org/10.7910/DVN/N8XJME)，Settles & Meeder 2016）。`scripts/00_download.py` 校验发布版本、文件 ID、源校验和与解压 CSV 的 SHA-256，并写出本地 provenance manifest。数据覆盖 2013 年前后的公开学习记录：12,854,226 行原始 trace，清洗后 8,553,715 行，可建模 8,446,006 行。
 
+下载器先要求 API 条款确认，确认前不会发出 Dataverse API 请求；随后读取元数据，但仍需另行审阅具体发布版本的 dataset Terms 才会下载。两个开关是操作者自我确认，不代表助手代为接受，详见 [DATA_POLICY.md](DATA_POLICY.md) 与 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)。
+
 标签 `p_recall` 是「该会话内该词答对的比例」，不是单次延迟回忆；按 0.5 二值化会把部分正确的会话记为记住，稀释遗忘率（[docs/02](docs/02_数据与特征.md) §2）。
 
 ### 3.2 分析口径
@@ -35,6 +37,7 @@
 - **预测建模**：第一版为 13 特征 LR / GBDT（`scripts/03_baseline.py`）；第二版为按学习者分组的序列模型（`src/akt_model.py` 是 AKT-inspired 单头因果注意力变体，不是 canonical AKT）。
 - **时间外推**：calendar-time v1 切分预先冻结——validation cutoff `2013-03-08T00:00:00Z`，final-test `2013-03-10T00:00:00Z` 至 `2013-03-13T00:00:00Z`，不得事后移动（[docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)）。
 - **冷启动诊断**：`scripts/54_temporal_model_ladder.py` 在时间外推 final-test 中按历史事件数报告 1–10、11–25、26–50、51–100、101+ 五档预测质量，并与 L0 总体发生率基线做同事件配对比较；这是预测可靠性诊断，不是固定节奏 vs 模型排序的因果 A/B。真实数据未跑，尚无冷启动性能数字。
+- **冷启动策略试点**：`scripts/57_cold_start_policy_trial.py` 已提供前 100 次条目级区组随机分配、7 天延迟回忆结果评估与区组随机化检验；这是探索性 learner-item 试点，不等于整套产品的 learner-level A/B。模型策略必须先冻结并通过独立离线验证；真实试验尚未执行。方案见 [docs/17](docs/17_前100次固定节奏与模型排序随机化试点.md)。
 - **IELTS 小样本复测**：`scripts/56_ielts_pilot_eval.py` 读取匿名日志模板，要求事先冻结 UTC cutoff，使用严格 past-only 特征，对 L0 发生率基线和 L1 逻辑回归报告 AUC / Brier / ECE 与学习者聚类区间。真实日志尚未提供，因此当前没有 N 或实测成绩（细节见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)）。
 - **产品**：单页 HTML/CSS/JS 四栏应用，排期内核 FSRS-5；可选 FastAPI / SQLite 证据账本仅本地 loopback 使用，无账号认证，`user_id` 只是分区键。账本查询见 `analyses/sql_capability.sql`（窗口函数序列分析、JSON 提取、条件聚合、EXPLAIN 索引验证），与 Python 路径的等价对照见 `results/sql_vs_python.md`；FSRS 状态转移仍在 Python。
 
@@ -54,7 +57,7 @@
 ### 4.1 指标与区间
 
 - **区分度**：ROC-AUC（全局）与**学习者内 AUC**（同一学习者内部比较正负预测排序，须区分 pair-weighted 与 learner-macro 两种聚合）。全局 AUC 会把「不同学习者之间的水平差」与「同一学习者内部的排序」混在一起，第一版的失败正来自这里。
-- **概率质量**：Brier、log-loss、ECE 与可靠性分箱，分箱须连同样本量和实测命中率解释。
+- **概率质量**：Brier、log-loss、ECE 与可靠性分箱，分箱须连同样本量和实测命中率解释。全局 AUC 也已加入 exact tie-aware learner-cluster percentile bootstrap 95% CI；bootstrap 对整位学习者重采样，不把事件行视为独立样本。
 - **区间**：以学习者为 cluster 重采样；模型间比较只在完全相同的测试事件行上做 paired bootstrap。事件行不能当独立样本。
 
 ### 4.2 证伪与撤回记录
@@ -86,8 +89,11 @@ python -m http.server 8899
 ### 5.2 复现研究结果
 
 ```bash
-python scripts/00_download.py                              # 查看发布版本与条款元数据
-python scripts/00_download.py --accept-dataset-terms       # 亲自阅读 DOI Terms 后确认
+# 先亲自阅读并接受 Dataverse API/General Terms，并阅读 Privacy Policy 与 Community Norms
+python scripts/00_download.py --confirm-dataverse-api-terms
+# 再亲自查看并接受准确发布版本的数据集 Terms，固定数字版本后下载
+python scripts/00_download.py --version <numeric-version> \
+  --confirm-dataverse-api-terms --accept-dataset-terms
 python scripts/01_preprocess.py
 python scripts/31_forgetting_fit.py                        # → results/forgetting_fit.json
 python scripts/32_gap_within_item.py                       # → results/gap_within_item.json
@@ -100,24 +106,24 @@ python scripts/56_ielts_pilot_eval.py data/local/ielts_review_log.csv \\
   --test-cutoff <预先冻结的UTC测试截止时间>
 ```
 
-预测模型重训（修正协议）、calendar-time 实验与 IELTS 小样本复测见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)；原始数据、逐事件文件与权重留在本地，不入库。
+预测模型重训（修正协议）、calendar-time 实验与 IELTS 小样本复测见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)；前 100 次策略试点见 [docs/17](docs/17_前100次固定节奏与模型排序随机化试点.md)。原始数据、逐事件文件与权重留在本地，不入库。
 
 ### 5.3 目录结构
 
 ```
 assets/     单页应用源文件（app_v10_source.html、app.css、app.js）→ scripts/44_publish_app.py → index.html
 src/        特征与 AKT-inspired 模型
-scripts/    00–61 编号脚本：下载、清洗、EDA、基线、序列模型、审计、发布
+scripts/    00–70 编号脚本：下载、清洗、EDA、基线、序列模型、审计、发布
 results/    聚合指标 JSON/CSV（历史产物，状态见 docs/INDEX.md）
 figures/    聚合统计图
 docs/       文档导航 docs/INDEX.md；历史 docs/HISTORY.md；研究协议 docs/12、docs/16
-tests/      195 项 unittest（CI 在 .github/workflows/ci.yml 运行）
+tests/      209 项 unittest（CI 在 .github/workflows/ci.yml 运行）
 archive/ models/ server/ tools/   本地模型产物、可选本地 API 与辅助工具
 ```
 
 ### 5.4 自动化检查
 
-CI（`.github/workflows/ci.yml`）运行 195 项单元/跨层测试、`scripts/53_smoke.py`、`scripts/52_verify_readme.py` 与发布 HTML 一致性检查；2026-12-21 的提交在 Actions 上通过，实时状态见仓库 Actions 页。真实 iOS/Android、Safari/Firefox、读屏与人工视觉走查尚未完成。
+CI（`.github/workflows/ci.yml`）运行 209 项单元/跨层测试、`scripts/53_smoke.py`、`scripts/52_verify_readme.py` 与发布 HTML 一致性检查；2026-12-21 的提交在 Actions 上通过，实时状态见仓库 Actions 页。真实 iOS/Android、Safari/Firefox、读屏与人工视觉走查尚未完成。
 
 ## 6. 详细历史
 

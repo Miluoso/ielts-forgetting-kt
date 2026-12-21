@@ -8,18 +8,23 @@
 
 唯一规范数据源：Harvard Dataverse DOI [10.7910/DVN/N8XJME](https://doi.org/10.7910/DVN/N8XJME)。仓库的 `scripts/00_download.py` 已实现版本元数据获取、源文件 checksum/size 验证、解压 CSV SHA-256 和 manifest。
 
-**下载必须由已经阅读并确认当前数据集 Terms 的使用者发起。** 先运行不带确认参数的命令查看 Dataverse 元数据、版本号、文件名、校验和及 API 可见的条款字段：
+**Dataverse 的 API 通用条款和该 DOI 数据集自己的 Terms 是两层不同的确认。** 使用者必须亲自阅读，不能由脚本或助手代替接受。
+
+1. 在发起任何 Dataverse API 请求前，阅读并接受当前 [API Terms of Use](https://support.dataverse.harvard.edu/harvard-dataverse-api-terms-use) 与 [General Terms of Use](https://support.dataverse.harvard.edu/harvard-dataverse-general-terms-use)，并阅读 [Privacy Policy](https://support.dataverse.harvard.edu/harvard-dataverse-privacy-policy) 和 [Community Norms](https://dataverse.org/best-practices/dataverse-community-norms)。
+2. 完成上述阅读后，运行下方第一条命令；它才会请求发布版本元数据，打印版本号、文件名、文件 ID、校验和及 API 可见的条款字段。由于尚未确认该数据集自己的 Terms，它会在下载前停止。
+3. 打开 DOI 页面，阅读**准确数字发布版本**对应的 Terms / License / Terms of Access / Guestbook 要求，确认拟议用途被允许。之后用上一步显示的数字版本号固定版本，再运行第二条命令。
 
 ```bash
-python scripts/00_download.py
-```
+# 仅在亲自阅读并接受上面的 Dataverse API/通用条款，且阅读了隐私政策和社区规范后：
+python scripts/00_download.py --confirm-dataverse-api-terms
 
-这一步会打印信息并停止下载。打开 DOI 页面，阅读当前版本 Terms；确认拟议用途被允许后，使用上一步显示的**数字版本号**固定版本再下载：
-
-```bash
-python scripts/00_download.py --version <Dataverse发布版本号> --accept-dataset-terms
+# 仅在又亲自阅读并确认该数字发布版本的数据集 Terms 允许你的用途后：
+python scripts/00_download.py --version <Dataverse发布版本号> \
+  --confirm-dataverse-api-terms --accept-dataset-terms
 python scripts/01_preprocess.py
 ```
+
+两个 CLI flag 都是**操作者自我确认**，并非自动法律审查、许可证明或可转让授权。Manifest 会分别记录两层确认的 flag 与时间；不要替别人代勾选。
 
 不要把原始数据、manifest、逐事件 parquet 或模型权重提交到 Git。正式训练前核对 manifest 中 DOI、数字发布版本、文件 ID、源 checksum、下载 SHA-256、解压 CSV SHA-256，以及 preprocessing summary 对相同来源的引用。来源链任一项失败，立即停止训练。
 
@@ -98,7 +103,7 @@ python scripts/56_ielts_pilot_eval.py data/local/ielts_review_log.csv \
 
 产物默认为 `results/ielts_pilot_metrics.json`，仅含聚合样本量、cutoff、数据 SHA-256、代码 SHA-256、模型指标和区间，不含 learner ID 或单条复习记录。报告的 N 是 final-test 中符合 repeat-item 目标定义的事件数，另行列出原始日志总行数。输出包括 global AUC 点估计、within-user AUC、Brier、log-loss、10-bin ECE、可靠性分箱，以及学习者聚类 bootstrap 95% 区间与 L1−L0 同事件配对差值。
 
-**推断边界**：global AUC 不由当前 learner-scalar bootstrap 计算置信区间；区间报告 within-user AUC 和校准指标。只有一个 learner 时，仍报告该个体的点估计，但不伪造 learner-cluster 区间，也不把单人结果表述为跨学习者泛化。N=200–500 仍属探索性 pilot，不是确认性学习效果实验。真实 IELTS CSV 尚未提供，因此当前没有 N、AUC、Brier 或 ECE 的真实结果。
+**推断边界**：global AUC、within-user AUC 和校准指标均使用整学习者 percentile cluster bootstrap；global AUC 通过排序一次、按每次 cluster multiplicity 对正负事件做 tie-aware 加权 concordance 计算，不再用 learner-scalar 近似代替。全局 AUC 区间与 within-user AUC 区间含义不同，须并列报告。只有一个 learner 时，不估计任何跨学习者 cluster CI，只报告该人的点估计；不得用事件行 bootstrap 冒充学习者区间。N=200–500 仍属探索性 pilot，不是确认性学习效果实验。真实 IELTS CSV 尚未提供，因此当前没有 N、AUC、Brier 或 ECE 的真实结果。
 
 ## 5. 前 100 次交互：把阈值变成可检验假设
 
@@ -111,6 +116,17 @@ python scripts/56_ielts_pilot_eval.py data/local/ielts_review_log.csv \
 **固定节奏 vs 模型排序的策略效果仍未验证。** 观察性日志没有记录随机分配后的反事实结果，离线回放不能估计两种策略的因果差异。策略层要比较相同时间预算下的延迟保持、错句复发率与复习负担，必须另行设计学习者级随机对照；参与者研究须先完成适用伦理审查与知情同意。没有这些数据时，不能把“100 次”写成硬切换阈值。
 
 在预测区间、校准和最小样本门槛通过前，产品采用固定节奏作为冷启动兜底，模型排序仅作为经验证的辅助信号。
+
+## 5.1 前 100 次固定节奏 vs 模型排序策略试点
+
+新增 [docs/17](17_前100次固定节奏与模型排序随机化试点.md)、[机器可读协议](cold_start_policy_protocol_v1.json)、roster / completed-log CSV 模板和 `scripts/57_cold_start_policy_trial.py`。
+
+- `assign`：在每个 learner × 预定义 randomization block 内，将 learner-item 以固定 seed 平衡分配到 fixed schedule（1/3/7/14 天）或 frozen model ranking。
+- `evaluate`：只接纳首次暴露位于前 100 次、每条目仅一次、延迟测验发生在最后一次复习后 6.5–7.5 天的 objective recall 记录；拒绝姓名、邮箱、句子正文等额外列；重算 seed 分配以发现人工改组。
+- 主要分析：model-ranked − fixed-schedule 的 7 天延迟回忆率差及区组内双侧随机化检验。多学习者样本另报等权学习者差值与 learner-cluster bootstrap 95% CI；单学习者只作 within-person item-level 结果，不提供跨学习者 CI。
+- 这是随机化的 learner-item 探索性比较，不等于整套产品部署到随机学习者的 A/B。相同材料、反馈和预先规定的总学习时间预算是启动试验的必要条件；模型策略必须先通过独立离线验证并冻结版本。
+
+**状态：** 代码与方案已提交到分支；当前没有真实 roster、分组分配或延迟测验数据，不声称试验已执行。
 
 ## 6. 当前未完成项
 

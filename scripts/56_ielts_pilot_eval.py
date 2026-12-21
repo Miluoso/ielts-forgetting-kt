@@ -486,7 +486,7 @@ def run_ielts_pilot(
             "resamples": int(bootstrap_resamples),
             "confidence_level": 0.95,
             "ece_bins": ECE_BINS,
-            "global_auc_ci": "not_estimated_by_learner_scalar_bootstrap",
+            "global_auc_ci": "exact_tie_aware_weighted_auc_percentile_cluster_bootstrap",
             "single_learner_rule": (
                 "If fewer than two learners are present, learner-cluster intervals "
                 "are not estimated; do not substitute row bootstrap."

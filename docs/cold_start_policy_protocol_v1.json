@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "protocol_id": "cold-start-fixed-vs-model-ranking-v1",
+  "status": "design_template_only_not_preregistered_no_trial_data",
+  "scope": "Exploratory randomized learner-item pilot during each learner's first 100 item exposures; not a full production-level learner-randomized A/B test.",
+  "frozen_design": {
+    "allocation_unit": "learner_id + item_id",
+    "blocking_unit": "learner_id + randomization_block",
+    "randomization": "balanced 1:1 assignment within each block; odd blocks differ by at most one; seeded assignment generated before outcomes are observed",
+    "fixed_policy": {
+      "version": "must be frozen before assignment",
+      "schedule_intervals_days": [
+        1,
+        3,
+        7,
+        14
+      ]
+    },
+    "model_policy": {
+      "version": "64-character SHA-256 of the frozen, independently validated model/code/weights artifact"
+    },
+    "eligible_interactions": {
+      "min": 1,
+      "max": 100,
+      "field": "first_exposure_index"
+    },
+    "primary_outcome": {
+      "name": "objective delayed recall",
+      "label_field": "delayed_recall",
+      "allowed_values": [
+        0,
+        1
+      ],
+      "delay_from_last_review_hours": [
+        156,
+        180
+      ],
+      "measurement": "predefined objective recall probe, not FSRS self-rating"
+    },
+    "secondary_outcomes": [
+      "review_count",
+      "study_seconds"
+    ],
+    "fairness_controls": [
+      "Use the same material, instructions, feedback and evaluation probe in both arms.",
+      "Predeclare and hold the available study-time budget constant across arms.",
+      "Balance randomization blocks using pre-exposure strata only; never stratify using outcomes.",
+      "Keep each learner-item in its originally assigned arm for the full observation window."
+    ]
+  },
+  "inference": {
+    "primary": "model_ranked minus fixed_schedule difference in 7-day delayed recall rate",
+    "randomization_test": "two-sided blocked randomization test preserving arm counts in each learner × block",
+    "resamples": 20000,
+    "single_learner": "Within-person item-level randomized evidence only; do not generalize across learners. No learner-cluster CI is reported.",
+    "multi_learner": "Also report equal-learner mean risk difference with a learner-cluster percentile bootstrap 95% CI.",
+    "limitations": [
+      "This is item-level randomization. Interference between items and changes in the overall queue can remain; interpret as an exploratory item-level policy comparison.",
+      "It does not estimate the effect of deploying the whole scheduler to a randomly assigned learner population.",
+      "The trial cannot start until the model policy version is frozen and independently validated.",
+      "A null or noisy pilot does not establish equivalence; report the interval and sample size."
+    ]
+  },
+  "required_local_files": {
+    "roster_template": "cold_start_policy_roster_template.csv",
+    "completed_log_template": "cold_start_policy_trial_template.csv",
+    "assignment_script": "scripts/57_cold_start_policy_trial.py (standalone assignment/evaluation utility; not wired to in-app treatment delivery)",
+    "output": "results/cold_start_policy_trial.json"
+  },
+  "scope_limit": "No live product randomization or treatment delivery is implemented by this utility. Integrate only after a validated model policy exists and appropriate adult/ethics oversight is in place."
+}

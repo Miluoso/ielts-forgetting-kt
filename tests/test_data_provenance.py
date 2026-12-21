@@ -27,7 +27,7 @@ class DownloadProvenanceTests(unittest.TestCase):
         archive_checksum = hashlib.md5(self.archive_bytes).hexdigest()
         raw_sha = hashlib.sha256(self.raw_bytes).hexdigest()
         self.payload = {
-            "schema_version": 1,
+            "schema_version": 2,
             "source": {
                 "persistent_id": "doi:10.7910/DVN/N8XJME",
                 "version_number": 3,
@@ -39,9 +39,16 @@ class DownloadProvenanceTests(unittest.TestCase):
                 },
             },
             "terms_review": {
-                "user_confirmed_review_before_download": True,
-                "confirmation_flag": "--accept-dataset-terms",
-                "confirmed_at_utc": "2026-12-17T00:00:00+00:00",
+                "dataverse_api": {
+                    "user_confirmed_review_before_metadata_request": True,
+                    "confirmation_flag": "--confirm-dataverse-api-terms",
+                    "confirmed_at_utc": "2026-12-17T00:00:00+00:00",
+                },
+                "dataset_specific": {
+                    "user_confirmed_review_before_download": True,
+                    "confirmation_flag": "--accept-dataset-terms",
+                    "confirmed_at_utc": "2026-12-17T00:00:00+00:00",
+                },
             },
             "download": {
                 "downloaded_bytes": len(self.archive_bytes),
@@ -90,10 +97,26 @@ class DownloadProvenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "canonical Duolingo DOI"):
             verify_download_manifest(self.raw_path, self.manifest_path, self.root)
 
-    def test_terms_confirmation_must_be_explicit(self):
-        self.payload["terms_review"]["user_confirmed_review_before_download"] = False
+    def test_api_terms_confirmation_must_be_explicit(self):
+        self.payload["terms_review"]["dataverse_api"][
+            "user_confirmed_review_before_metadata_request"
+        ] = False
         self._write_manifest()
-        with self.assertRaisesRegex(ValueError, "Terms review confirmation"):
+        with self.assertRaisesRegex(ValueError, "API/General Terms review confirmation"):
+            verify_download_manifest(self.raw_path, self.manifest_path, self.root)
+
+    def test_dataset_terms_confirmation_must_be_explicit(self):
+        self.payload["terms_review"]["dataset_specific"][
+            "user_confirmed_review_before_download"
+        ] = False
+        self._write_manifest()
+        with self.assertRaisesRegex(ValueError, "dataset-specific Terms review confirmation"):
+            verify_download_manifest(self.raw_path, self.manifest_path, self.root)
+
+    def test_legacy_single_confirmation_manifest_must_be_replaced(self):
+        self.payload["schema_version"] = 1
+        self._write_manifest()
+        with self.assertRaisesRegex(ValueError, "re-download"):
             verify_download_manifest(self.raw_path, self.manifest_path, self.root)
 
     def test_download_checksum_must_match_dataverse_checksum(self):

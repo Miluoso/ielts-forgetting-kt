@@ -75,15 +75,30 @@ def verify_download_manifest(
         payload = json.loads(provenance_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"download manifest is unreadable: {exc}") from exc
-    if not isinstance(payload, dict) or payload.get("schema_version") != 1:
-        raise ValueError("unsupported Duolingo download manifest schema")
+    if not isinstance(payload, dict) or payload.get("schema_version") != 2:
+        raise ValueError(
+            "unsupported Duolingo download manifest schema; re-download from "
+            "Harvard Dataverse after confirming both API and dataset-specific terms"
+        )
     source = payload.get("source")
     terms = payload.get("terms_review")
     download = payload.get("download")
     preprocessing_input = payload.get("preprocessing_input")
     if not isinstance(source, dict) or source.get("persistent_id") != expected_persistent_id:
         raise ValueError("raw data provenance does not point to the canonical Duolingo DOI")
-    if not isinstance(terms, dict) or terms.get("user_confirmed_review_before_download") is not True:
+    if not isinstance(terms, dict):
+        raise ValueError("Dataverse Terms review provenance is missing")
+    api_terms = terms.get("dataverse_api")
+    dataset_terms = terms.get("dataset_specific")
+    if (
+        not isinstance(api_terms, dict)
+        or api_terms.get("user_confirmed_review_before_metadata_request") is not True
+    ):
+        raise ValueError("Dataverse API/General Terms review confirmation is missing")
+    if (
+        not isinstance(dataset_terms, dict)
+        or dataset_terms.get("user_confirmed_review_before_download") is not True
+    ):
         raise ValueError("dataset-specific Terms review confirmation is missing")
     if not isinstance(download, dict) or not isinstance(preprocessing_input, dict):
         raise ValueError("download or preprocessing provenance details are missing")
@@ -296,7 +311,8 @@ def validate_akt_artifact(payload: Any) -> tuple[bool, str]:
     if (
         bootstrap.get("unit") != "user_id"
         or bootstrap.get("method") != "percentile_cluster_bootstrap"
-        or bootstrap.get("global_auc_ci") != "not_estimated_by_learner_scalar_bootstrap"
+        or bootstrap.get("global_auc_ci")
+        != "exact_tie_aware_weighted_auc_percentile_cluster_bootstrap"
     ):
         return False, "test bootstrap method or unit is incompatible"
     resamples = bootstrap.get("resamples")
@@ -364,6 +380,7 @@ def validate_akt_artifact(payload: Any) -> tuple[bool, str]:
 
     intervals = inference.get("confidence_intervals")
     required_intervals = (
+        "global_auc",
         "within_user_auc_pair_weighted",
         "within_user_auc_learner_macro",
         "brier",

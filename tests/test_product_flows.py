@@ -713,6 +713,70 @@ class ProductFlowTests(unittest.TestCase):
             )
         self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
 
+    def test_focus_timer_completes_when_returning_from_background(self):
+        page = self.page
+        result = page.evaluate("""
+          (() => {
+            let now = Date.now();
+            Date.now = () => now;
+            window.setInterval = () => 9876;
+            window.clearInterval = () => {};
+            goLearn();
+            focusToggle();
+            now += 1501 * 1000;
+            document.dispatchEvent(new Event('visibilitychange'));
+            return {
+              sessions: focusSessions(),
+              state: localStorage.getItem('kt_focus_state')
+            };
+          })()
+        """)
+        self.assertEqual(len(result["sessions"]), 1, result)
+        self.assertIsNone(result["state"], result)
+        self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
+
+    def test_focus_completion_pending_is_retried_after_storage_recovers(self):
+        page = self.page
+        result = page.evaluate("""
+          (() => {
+            const now = Date.now();
+            Date.now = () => now;
+            const originalSetItem = Storage.prototype.setItem;
+            window.setInterval = () => 9876;
+            window.clearInterval = () => {};
+            const state = {
+              status: 'running',
+              session_id: 'focus_abc12345_pending',
+              started_ts: now - 1501000,
+              duration_sec: 1500,
+              remaining_sec: 1,
+              end_ts: now - 1000
+            };
+            localStorage.setItem('kt_focus_state', JSON.stringify(state));
+            Storage.prototype.setItem = function(key, value) {
+              if (key === 'kt_focus_sessions') throw new Error('simulated quota');
+              return originalSetItem.call(this, key, value);
+            };
+            focusRestore();
+            const pending = JSON.parse(localStorage.getItem('kt_focus_state'));
+            const firstCount = focusSessions().length;
+            Storage.prototype.setItem = originalSetItem;
+            focusRestore();
+            return {
+              pending,
+              firstCount,
+              sessions: focusSessions(),
+              activeState: localStorage.getItem('kt_focus_state')
+            };
+          })()
+        """)
+        self.assertEqual(result["pending"]["status"], "complete_pending", result)
+        self.assertEqual(result["firstCount"], 0, result)
+        self.assertEqual(len(result["sessions"]), 1, result)
+        self.assertEqual(result["sessions"][0]["id"], "focus_abc12345_pending", result)
+        self.assertIsNone(result["activeState"], result)
+        self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
+
     def test_focus_timer_backup_validation_rejects_invalid_history(self):
         result = self.page.evaluate("""
           (() => {

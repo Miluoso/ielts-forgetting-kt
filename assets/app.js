@@ -1086,14 +1086,18 @@ function focusFormat(sec){
 }
 function focusIdValid(id){return typeof id==='string'&&/^focus_[a-z0-9_]{8,80}$/.test(id)}
 function focusSessions(){
+  var seen={};
   return jGetArr(FOCUS_SESSIONS_KEY).filter(function(item){
-    return item&&focusIdValid(item.id)&&Number.isFinite(item.started_ts)&&
-      Number.isFinite(item.completed_ts)&&item.duration_sec===FOCUS_DURATION_SEC;
+    if(!item||!focusIdValid(item.id)||seen[item.id]||
+       !Number.isFinite(item.started_ts)||item.started_ts<=0||
+       !Number.isFinite(item.completed_ts)||item.completed_ts<item.started_ts||
+       item.duration_sec!==FOCUS_DURATION_SEC)return false;
+    seen[item.id]=1;return true;
   }).sort(function(a,b){return a.completed_ts-b.completed_ts});
 }
 function focusStateValid(state){
   if(!state||typeof state!=='object'||Array.isArray(state)||
-     (state.status!=='running'&&state.status!=='paused')||
+     (state.status!=='running'&&state.status!=='paused'&&state.status!=='complete_pending')||
      !focusIdValid(state.session_id)||!Number.isFinite(state.started_ts)||
      state.started_ts<=0||state.duration_sec!==FOCUS_DURATION_SEC||
      !Number.isInteger(state.remaining_sec)||state.remaining_sec<1||
@@ -1108,7 +1112,12 @@ function focusUpdateUI(message){
   var box=document.getElementById('focusBox'),btn=document.getElementById('focusBtn');
   var st=document.getElementById('focusState'),clock=document.getElementById('clock');
   if(!box)return;
-  if(focusState&&focusState.status==='running'){
+  if(focusState&&focusState.status==='complete_pending'){
+    box.style.display='flex';
+    if(btn)btn.textContent='保存记录';
+    if(st)st.textContent='计时已完成 · 点击保存记录重试';
+    if(clock)clock.textContent='00:00';
+  }else if(focusState&&focusState.status==='running'){
     box.style.display='flex';
     if(btn)btn.textContent='暂停';
     if(st)st.textContent='计时中 · 可暂停';
@@ -1146,6 +1155,7 @@ function focusFinish(state){
     if(history.length>500)history=history.slice(-500);
     if(!storageSet(FOCUS_SESSIONS_KEY,JSON.stringify(history))){
       focusState=Object.assign({},state,{status:'complete_pending'});
+      focusPersistState(focusState);
       focusUpdateUI('计时已完成，但浏览器未能保存记录。');
       return false;
     }
@@ -1210,6 +1220,7 @@ function focusResume(){
   focusStartTicker();
 }
 function focusToggle(){
+  if(focusState&&focusState.status==='complete_pending'){focusFinish(focusState);return}
   if(focusState&&focusState.status==='running'){focusPause();return}
   if(focusState&&focusState.status==='paused'){focusResume();return}
   fsec=FOCUS_DURATION_SEC;focusStart();
@@ -1223,6 +1234,7 @@ function focusRestore(){
     return;
   }
   focusState=saved;
+  if(saved.status==='complete_pending'){focusFinish(saved);return}
   if(saved.status==='paused'){
     fsec=saved.remaining_sec;focusUpdateUI();return;
   }

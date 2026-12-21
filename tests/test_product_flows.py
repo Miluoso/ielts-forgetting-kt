@@ -799,6 +799,10 @@ class ProductFlowTests(unittest.TestCase):
         card = root.locator(".lib-card").first
         self.assertIsNone(card.get_attribute("onclick"))
         self.assertEqual(card.get_attribute("data-lib-action"), "open-note")
+        self.assertEqual(
+            page.evaluate("escAttr('id\" data-x=\"injected&')"),
+            "id&quot; data-x=&quot;injected&amp;",
+        )
         card.focus()
         card.press("Enter")
         page.locator("#libRoot .nd-title").wait_for(state="visible")

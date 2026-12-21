@@ -464,6 +464,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(rec));return true}ca
 var V=[document.getElementById('v0'),document.getElementById('v1'),document.getElementById('v2'),document.getElementById('v3'),document.getElementById('v4')];
 var cur=0, learnOn=false;
 function go(n){
+  stopLibrarySpeech();
   learnOn=false;document.querySelector('.nav').style.display='';
   V[cur].classList.remove('on');
   var old=document.querySelector('.nav button.on');
@@ -485,6 +486,7 @@ function goLearn(){
   learnHome();
 }
 function backFromLearn(){
+  stopLibrarySpeech();
   V[4].classList.remove('on');cur=0;learnOn=false;
   V[0].classList.add('on');document.querySelector('.nav').style.display='';
   var btn=document.querySelector('.nav button[onclick="go(0)"]');
@@ -586,7 +588,11 @@ function importData(ev){
          typeof j.data!=='object'||Array.isArray(j.data))throw new Error('bad file');
       var incoming={};
       DATA_KEYS.forEach(function(k){
-        var value=Object.prototype.hasOwnProperty.call(j.data,k)?j.data[k]:null;
+        var hasKey=Object.prototype.hasOwnProperty.call(j.data,k);
+        var value=hasKey?j.data[k]:null;
+        /* Older backups predate library metadata; preserve current local metadata
+           unless the backup explicitly includes the key (including explicit null). */
+        if(!hasKey&&k==='kt_library_meta_v1')value=storageGet(k);
         incoming[k]=validateBackupValue(k,value);
       });
       /* 先验证全部字段，再提交；文件里为 null/缺失的键代表清空，而不是沿用旧数据。 */
@@ -1748,14 +1754,14 @@ function renderLib(){
        (d>0?'<span class="due"></span>':'')+
        '<div class="ic"></div><div class="tt">'+esc(n.title)+'</div>'+
        '<div class="meta">知识点 <b>'+n.idx.length+'</b> 组'+(d>0?' · <b>'+d+'</b> 待复习':'')+'</div>'+
-       (n.kind==='deck'?'<button type="button" class="lib-delete-deck" onclick="event.stopPropagation();deleteLibraryDeck(\''+n.metaId+'\')">删除</button>':'')+'</div>';
+       '</div>';
   });
   h+='</div>';
   root.innerHTML=h;
 }
 function openNote(id){curNote=findNote(id);curTool='map';clozePage=0;quizPage=0;noteMsg='';renderNote()}
 function libHome(){renderLib()}
-function setTool(t){curTool=t;noteMsg='';renderNote()}
+function setTool(t){stopLibrarySpeech();curTool=t;noteMsg='';renderNote()}
 function renderNote(){
   if(!curNote)return;
   var n=curNote,root=document.getElementById('libRoot');

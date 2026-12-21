@@ -46,6 +46,7 @@
 | `scripts/60_backup_local_db.py` | 本地 SQLite 证据账本在线备份与完整性校验 | 创建一致性快照 |
 | `scripts/61_restore_local_db.py` | 停服后恢复 SQLite 证据账本 | 自动安全备份、同 schema 校验、完整性验证后替换 |
 | `scripts/55_temporal_rolling_stability.py` | 多窗口日历时间滚动评估 | 逐窗口与 pooled 指标、配对比较和跨窗口稳定性汇总 |
+| `scripts/56_ielts_pilot_eval.py` | 自有 IELTS 匿名复习日志小样本评估 | 显式 UTC cutoff、past-only 特征、L0/L1、AUC/Brier/ECE 与学习者聚类区间 |
 
 ---
 

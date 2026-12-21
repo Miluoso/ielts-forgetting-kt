@@ -78,9 +78,27 @@ python scripts/54_temporal_model_ladder.py \
 
 不要上传含句子正文、姓名、学校、邮箱或其他身份信息的日志。评估脚本应从 `event_ts_utc` 和 `item_id` 重建严格 past-only 历史特征；不要信任 CSV 中预先计算的未来间隔、累计答对率或 mastery 字段。
 
-**N=200–500 是小样本 pilot，不是强泛化证据。** 若数据只有一位学习者，只能做这个人的前瞻/时间外推评估；不能计算 learner-cluster bootstrap，也不能宣称模型泛化到其他学习者。使用按 item 与连续时间块的 bootstrap，并明确区间只是该单一学习者的探索性不确定性。若有多位学习者，按学习者分组做时间切分与 learner-cluster bootstrap；无论哪种情况，都不能随机打散事件行。
+**N=200–500 是小样本 pilot，不是强泛化证据。** 若数据只有一位学习者，只能做这个人的前瞻/时间外推评估；不能计算 learner-cluster bootstrap，也不能宣称模型泛化到其他学习者。此时只报告点估计，不用事件行 bootstrap 伪造置信区间。若有多位学习者，按学习者分组做时间切分与 learner-cluster bootstrap；无论哪种情况，都不能随机打散事件行。
 
 只使用有客观正确/错误标签的记录评估 AUC、Brier、ECE 和 log-loss。如果日志只有“难 / 中 / 易”自评而没有实际作答结果，就不能把这些自评直接当作真实 recall 标签；需要先明确标签定义并补充可观察的作答结果。
+
+### 4.1 可运行的 IELTS 小样本评估脚本
+
+新增 `scripts/56_ielts_pilot_eval.py`，直接读取上面的匿名 CSV 模板。它只允许模板中的字段，拒绝未知列（例如姓名、邮箱、学校或句子正文）；只使用 `learner_id / item_id / event_ts_utc / outcome`，不会把复习自评分当成正确率标签。
+
+脚本要求显式提供 validation 和 final-test 两个 UTC cutoff；不能在查看成绩后改变 cutoff。它调用项目共享的 `add_causal_temporal_features()` 构造同一时刻严格排除、只读过去事件的历史特征；只评估有同一学习者、同一条目先前记录的 repeat-item 事件。模型为训练期正例率 L0 与带标准化的逻辑回归 L1；L1 超参数固定，先在 validation 报告，再用 train+validation 重拟合，在 final-test 只评估一次。
+
+示例命令的 cutoff 必须替换为**数据收集计划中事先冻结**的 UTC 日期：
+
+```bash
+python scripts/56_ielts_pilot_eval.py data/local/ielts_review_log.csv \
+  --validation-cutoff <预先冻结的UTC验证截止时间> \
+  --test-cutoff <预先冻结的UTC测试截止时间>
+```
+
+产物默认为 `results/ielts_pilot_metrics.json`，仅含聚合样本量、cutoff、数据 SHA-256、代码 SHA-256、模型指标和区间，不含 learner ID 或单条复习记录。报告的 N 是 final-test 中符合 repeat-item 目标定义的事件数，另行列出原始日志总行数。输出包括 global AUC 点估计、within-user AUC、Brier、log-loss、10-bin ECE、可靠性分箱，以及学习者聚类 bootstrap 95% 区间与 L1−L0 同事件配对差值。
+
+**推断边界**：global AUC 不由当前 learner-scalar bootstrap 计算置信区间；区间报告 within-user AUC 和校准指标。只有一个 learner 时，仍报告该个体的点估计，但不伪造 learner-cluster 区间，也不把单人结果表述为跨学习者泛化。N=200–500 仍属探索性 pilot，不是确认性学习效果实验。真实 IELTS CSV 尚未提供，因此当前没有 N、AUC、Brier 或 ECE 的真实结果。
 
 ## 5. 前 100 次交互：把阈值变成可检验假设
 

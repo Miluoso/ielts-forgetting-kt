@@ -311,7 +311,8 @@ def validate_akt_artifact(payload: Any) -> tuple[bool, str]:
     if (
         bootstrap.get("unit") != "user_id"
         or bootstrap.get("method") != "percentile_cluster_bootstrap"
-        or bootstrap.get("global_auc_ci") != "not_estimated_by_learner_scalar_bootstrap"
+        or bootstrap.get("global_auc_ci")
+        != "exact_tie_aware_weighted_auc_percentile_cluster_bootstrap"
     ):
         return False, "test bootstrap method or unit is incompatible"
     resamples = bootstrap.get("resamples")
@@ -379,6 +380,7 @@ def validate_akt_artifact(payload: Any) -> tuple[bool, str]:
 
     intervals = inference.get("confidence_intervals")
     required_intervals = (
+        "global_auc",
         "within_user_auc_pair_weighted",
         "within_user_auc_learner_macro",
         "brier",

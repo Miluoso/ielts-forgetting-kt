@@ -109,6 +109,22 @@ class DataDownloadTests(unittest.TestCase):
             self.assertEqual(result["size_bytes"], len(csv_bytes))
             self.assertEqual(result["sha256"], hashlib.sha256(csv_bytes).hexdigest())
 
+    def test_api_terms_confirmation_is_required_before_metadata_request(self):
+        with patch.object(
+            download,
+            "fetch_published_metadata",
+            side_effect=AssertionError("metadata API must not be called before confirmation"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "Dataverse API request not started"):
+                download.download_duolingo()
+        with patch.object(
+            download,
+            "fetch_published_metadata",
+            side_effect=AssertionError("metadata API must not be called before confirmation"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "Dataverse API request not started"):
+                download.download_duolingo(confirm_dataverse_api_terms=False)
+
     def test_download_requires_explicit_dataset_terms_confirmation(self):
         version = {
             "versionNumber": "1.0",
@@ -125,7 +141,10 @@ class DataDownloadTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             with patch.object(download, "fetch_published_metadata", return_value=(version, version["files"])):
                 with self.assertRaisesRegex(RuntimeError, "Read the dataset-specific Terms"):
-                    download.download_duolingo(raw_dir=Path(temporary))
+                    download.download_duolingo(
+                        confirm_dataverse_api_terms=True,
+                        raw_dir=Path(temporary),
+                    )
             self.assertEqual(list(Path(temporary).iterdir()), [])
 
     def test_end_to_end_download_writes_a_provenance_manifest(self):
@@ -154,6 +173,7 @@ class DataDownloadTests(unittest.TestCase):
                 ),
             ):
                 manifest = download.download_duolingo(
+                    confirm_dataverse_api_terms=True,
                     accept_dataset_terms=True,
                     raw_dir=Path(temporary),
                 )
@@ -164,7 +184,12 @@ class DataDownloadTests(unittest.TestCase):
             stored = json.loads(manifest_path.read_text(encoding="utf-8"))
             self.assertEqual(stored["source"]["persistent_id"], download.PERSISTENT_ID)
             self.assertEqual(stored["source"]["version_number"], "1.0")
-            self.assertTrue(stored["terms_review"]["user_confirmed_review_before_download"])
+            self.assertTrue(
+                stored["terms_review"]["dataverse_api"]["user_confirmed_review_before_metadata_request"]
+            )
+            self.assertTrue(
+                stored["terms_review"]["dataset_specific"]["user_confirmed_review_before_download"]
+            )
             self.assertEqual(
                 stored["preprocessing_input"]["sha256"],
                 hashlib.sha256(csv_bytes).hexdigest(),

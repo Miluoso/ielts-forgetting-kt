@@ -78,7 +78,7 @@ python scripts/54_temporal_model_ladder.py \
 
 不要上传含句子正文、姓名、学校、邮箱或其他身份信息的日志。评估脚本应从 `event_ts_utc` 和 `item_id` 重建严格 past-only 历史特征；不要信任 CSV 中预先计算的未来间隔、累计答对率或 mastery 字段。
 
-**N=200–500 是小样本 pilot，不是强泛化证据。** 若数据只有一位学习者，只能做这个人的前瞻/时间外推评估；不能计算 learner-cluster bootstrap，也不能宣称模型泛化到其他学习者。使用按 item 与连续时间块的 bootstrap，并明确区间只是该单一学习者的探索性不确定性。若有多位学习者，按学习者分组做时间切分与 learner-cluster bootstrap；无论哪种情况，都不能随机打散事件行。
+**N=200–500 是小样本 pilot，不是强泛化证据。** 若数据只有一位学习者，只能做这个人的前瞻/时间外推评估；不能计算 learner-cluster bootstrap，也不能宣称模型泛化到其他学习者。此时只报告点估计，不用事件行 bootstrap 伪造置信区间。若有多位学习者，按学习者分组做时间切分与 learner-cluster bootstrap；无论哪种情况，都不能随机打散事件行。
 
 只使用有客观正确/错误标签的记录评估 AUC、Brier、ECE 和 log-loss。如果日志只有“难 / 中 / 易”自评而没有实际作答结果，就不能把这些自评直接当作真实 recall 标签；需要先明确标签定义并补充可观察的作答结果。
 

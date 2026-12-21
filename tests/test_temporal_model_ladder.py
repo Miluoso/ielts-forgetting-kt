@@ -113,6 +113,16 @@ class TemporalModelLadderTests(unittest.TestCase):
             cold_start["bins"]["1-10"]["model_minus_train_prevalence"],
         )
         self.assertIn("causal", cold_start["causal_limit"])
+        cold_start_metrics = cold_start["bins"]["1-10"]["models"][
+            "L1_logistic_interval_item_history"
+        ]["learner_cluster_inference"]
+        self.assertIn(
+            "within_user_auc_pair_weighted",
+            cold_start_metrics["confidence_intervals"],
+        )
+        self.assertIn("brier", cold_start_metrics["confidence_intervals"])
+        self.assertIn("ece_equal_width", cold_start_metrics["confidence_intervals"])
+        self.assertEqual(cold_start_metrics["bootstrap"]["resamples"], 40)
 
     def test_final_test_labels_do_not_change_fitted_predictions(self):
         original = self.partitions()

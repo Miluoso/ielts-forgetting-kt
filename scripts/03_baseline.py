@@ -84,8 +84,8 @@ def main(argv: list[str] | None = None) -> None:
         ap.error(f"missing processed split files: {train_path} / {test_path}")
     tr = pd.read_parquet(train_path)
     te = pd.read_parquet(test_path)
-    validate_splits(tr, te)
     tr, te = add_item_difficulty(tr, te)
+    validate_splits(tr, te)
     print(f"[data] train={len(tr):,} test={len(te):,} "
           f"users={tr['user_id'].nunique():,}/{te['user_id'].nunique():,}")
 

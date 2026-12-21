@@ -739,3 +739,28 @@ main{padding-top:82px;padding-bottom:82px}
   color:var(--ink2);font-size:.68rem;line-height:1.55;
   background:var(--glass);border-radius:2px;
 }
+/* 专注计时历史：细线与原有暖纸/墨色系统保持一致 */
+.focus-history-panel{
+  margin-top:10px;padding:12px 14px;
+  border-top:1px solid var(--hair);
+  background:var(--glass);color:var(--ink2);
+  font-size:.72rem;line-height:1.6;
+}
+.focus-history-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.focus-history-head strong{font-weight:500;color:var(--ink)}
+.focus-history-head span{font-size:.66rem;color:var(--ink2)}
+.focus-history-empty{margin:8px 0;color:var(--ink2)}
+.focus-history-list{list-style:none;margin:8px 0;padding:0}
+.focus-history-list li{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:6px 0;border-top:1px solid var(--hair);
+  font-variant-numeric:tabular-nums;
+}
+.focus-history-list time{font-size:.68rem;color:var(--ink2)}
+.focus-history-list span{color:var(--ink);font-size:.72rem}
+.focus-history-note{margin:8px 0 0;font-size:.64rem;color:var(--ink2)}
+@media(max-width:480px){
+  .answer-row{flex-wrap:wrap;gap:6px}
+  .answer-row .mini{padding:6px 11px}
+  .focus-history-head{align-items:flex-start;flex-direction:column;gap:2px}
+}

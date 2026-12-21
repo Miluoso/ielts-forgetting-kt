@@ -118,7 +118,9 @@ class TemporalModelLadderTests(unittest.TestCase):
         original = self.partitions()
         changed = self.partitions()
         changed["test"]["outcome"] = 1 - changed["test"]["outcome"].to_numpy()
-        with patch.object(temporal, "BOOTSTRAP_RESAMPLES", 20):
+        with patch.object(temporal, "BOOTSTRAP_RESAMPLES", 20), patch.object(
+            temporal, "COLD_START_BOOTSTRAP_RESAMPLES", 20
+        ):
             _, first = temporal.run_ladder(original)
             _, second = temporal.run_ladder(changed)
         for name, probabilities in first["final_test_predictions"].items():

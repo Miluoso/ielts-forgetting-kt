@@ -1,0 +1,1 @@
+learner_id,item_id,randomization_block,first_exposure_index,assigned_at_utc,policy_arm,assignment_seed,roster_sha256,fixed_policy_version,model_policy_version,last_review_at_utc,delayed_test_at_utc,delayed_recall,review_count,study_seconds

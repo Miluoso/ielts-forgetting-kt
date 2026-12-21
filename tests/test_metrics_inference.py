@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 import numpy as np
-from sklearn.metrics import brier_score_loss, log_loss
+from sklearn.metrics import brier_score_loss, log_loss, roc_auc_score
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -14,6 +14,8 @@ from metrics import (
     learner_cluster_bootstrap_metrics,
     paired_learner_cluster_bootstrap_differences,
     within_user_auc_metrics,
+    _prepare_weighted_auc_groups,
+    _weighted_global_auc_from_cluster_counts,
 )
 
 
@@ -55,16 +57,21 @@ class LearnerClusterBootstrapTests(unittest.TestCase):
             "log_loss",
             "ece_equal_width",
         }
-        expected_intervals = expected_point - {"global_auc"}
+        expected_intervals = expected_point
         self.assertEqual(set(result["point_estimate"]), expected_point)
         self.assertEqual(set(result["confidence_intervals"]), expected_intervals)
+        self.assertAlmostEqual(
+            result["point_estimate"]["global_auc"],
+            roc_auc_score(self.y, self.p),
+            places=12,
+        )
         self.assertEqual(len(result["calibration_bins"]), 10)
         self.assertEqual(
             sum(row["n"] for row in result["calibration_bins"]), len(self.y)
         )
         self.assertEqual(
             result["bootstrap"]["global_auc_ci"],
-            "not_estimated_by_learner_scalar_bootstrap",
+            "exact_tie_aware_weighted_auc_percentile_cluster_bootstrap",
         )
         self.assertAlmostEqual(
             result["point_estimate"]["within_user_auc_learner_macro"], 2 / 3
@@ -73,8 +80,23 @@ class LearnerClusterBootstrapTests(unittest.TestCase):
             self.assertGreater(interval["valid_resamples"], 0, metric)
             self.assertLessEqual(interval["lower"], interval["upper"], metric)
             self.assertGreaterEqual(interval["lower"], 0.0, metric)
-            if metric != "log_loss":
+            if metric not in {"log_loss"}:
                 self.assertLessEqual(interval["upper"], 1.0, metric)
+
+    def test_weighted_global_auc_cluster_draw_matches_sklearn_sample_weights(self):
+        y = np.asarray([0, 1, 0, 1, 1, 0], dtype=np.int8)
+        p = np.asarray([0.2, 0.8, 0.2, 0.6, 0.6, 0.1], dtype=np.float64)
+        users = np.asarray(["a", "a", "b", "b", "c", "c"])
+        codes = np.asarray([0, 0, 1, 1, 2, 2], dtype=np.int64)
+        counts = np.asarray([2, 0, 1], dtype=np.int64)
+        sorted_y, sorted_codes, groups, n_groups = _prepare_weighted_auc_groups(
+            y, p, codes
+        )
+        actual = _weighted_global_auc_from_cluster_counts(
+            sorted_y, sorted_codes, groups, n_groups, counts
+        )
+        expected = roc_auc_score(y, p, sample_weight=counts[codes])
+        self.assertAlmostEqual(actual, expected, places=12)
 
     def test_seeded_intervals_are_invariant_to_row_order(self):
         first = learner_cluster_bootstrap_metrics(
@@ -208,9 +230,12 @@ class LearnerClusterBootstrapTests(unittest.TestCase):
             self.assertLessEqual(interval["lower"], interval["upper"])
         self.assertEqual(
             result["bootstrap"]["global_auc_ci"],
-            "not_estimated_by_paired_learner_scalar_bootstrap",
+            "exact_tie_aware_weighted_auc_difference_percentile_cluster_bootstrap",
         )
-        self.assertNotIn("global_auc", result["confidence_intervals"])
+        self.assertIn("global_auc", result["confidence_intervals"])
+        self.assertGreaterEqual(
+            result["confidence_intervals"]["global_auc"]["valid_resamples"], 128
+        )
 
     def test_paired_bootstrap_is_row_order_invariant(self):
         y = np.tile(np.asarray([0, 0, 1, 1], dtype=np.int8), 4)

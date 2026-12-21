@@ -148,6 +148,11 @@ class IELTSLogValidationTests(unittest.TestCase):
         self.assertEqual(inference["bootstrap"]["resamples"], 80)
         self.assertIn("brier", inference["confidence_intervals"])
         self.assertIn("ece_equal_width", inference["confidence_intervals"])
+        self.assertIn("global_auc", inference["confidence_intervals"])
+        self.assertEqual(
+            inference["bootstrap"]["global_auc_ci"],
+            "exact_tie_aware_weighted_auc_percentile_cluster_bootstrap",
+        )
         self.assertEqual(len(auxiliary["final_test_predictions"]["L1_logistic_past_only"]),
                          artifact["sample"]["final_test"]["events"])
         self.assertIn("paired_final_test_L1_minus_L0", artifact)

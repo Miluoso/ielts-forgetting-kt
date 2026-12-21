@@ -1,103 +1,117 @@
 # IELTS 错句复习调度
 
-把学习者自己的英语错句变成可追踪、可复习、可评估的学习单元。产品包含「今日 / 复习 / 资料 / 数据」四栏；研究部分检验遗忘预测、复习排期和模型是否真的能泛化。
+## 1. 定位
 
-**在线 Demo：** https://miluoso.github.io/ielts-forgetting-kt/
+把学习者自己的英语错句变成可复习、可评估的学习单元：单页应用提供「今日 / 复习 / 资料 / 数据」四栏，研究部分用公开复习日志检验遗忘假设、单条预测能力与排期价值。
 
-## 当前有效结果（2026-12-21）
+最强结果：在 Duolingo 13M 复习日志（8,446,006 条可建模记录）上，四种衰减函数拟合的最优解是一条水平线（加权 RMSE 0.0104，保留率 0.9169）；聚合层面「间隔越久越容易忘」主要来自卡片难度混杂——同一张卡片内间隔拉长 50 倍只下降 1.28pp，熟练度层间差 10.2pp 是层内间隔效应（最大 4.7pp）的 2.2 倍。
 
-> **当前有效模型性能数字：暂无。** 当前没有一组在已核验的最新数据、修正评估协议和独立 held-out 测试集上完成的真实重训结果。这里不以旧快照填空，也不把 CI 通过写成模型性能。
+## 2. 当前有效结果
 
-| 研究问题 | 当前可核验状态 | 当前结果 |
+> **预测模型性能：暂无当前有效数字。** 旧快照中的 AUC 已撤回（原因见 §4.2），不作为当前成绩。下表只列有产物出处、当前仍成立的数值。
+
+| 指标 | 数值 | 条件 / 数据集 | 95% CI | 来源 |
+|---|---|---|---|---|
+| 数据规模 | 原始 12,854,226 行 → 清洗 8,553,715 → 可建模 8,446,006；学习者 82,182 / 20,533（训练 / 测试） | Duolingo HLR 13M，清洗规则见 [docs/02](docs/02_数据与特征.md) §2–3 | —（总体计数） | 自跑：`scripts/01_preprocess.py` → `results/summary_duolingo.json` |
+| 衰减函数拟合 | 常数线加权 RMSE **0.0104**（保留率 0.9169）；对数 0.0310、幂律 0.0328、指数 0.0740、艾宾浩斯 0.7673 | 25 个间隔分桶（6 小时–3 年），每桶 ≥500 条，样本加权 | 不适用（拟合优度） | 自跑：`scripts/31_forgetting_fit.py` → `results/forgetting_fit.json`；2026-12-21 复跑一致 |
+| 卡片内配对 | 1,698,883 对；短间隔 0.9211（中位 0.07 天）vs 长间隔 0.9084（中位 5.07 天），差 **−1.28pp** | 同一 (学习者, 知识点) 组内取最短与最长间隔 | 未计算 | 自跑：`scripts/32_gap_within_item.py` → `results/gap_within_item.json`；2026-12-21 复跑一致 |
+| 熟练度分层 | 层间差 **10.2pp**（≤6h 档）；层内间隔效应最大 4.7pp（95–100% 层），比值 2.2× | 3,499 个知识点（≥200 事件），熟练度用留一法定义 | 未计算 | 自跑：`scripts/33_forgetting_layers.py` → `results/forgetting_layers.json`、`results/heterogeneity.json` |
+| 单条预测（learner-disjoint / calendar-time） | 无当前有效 AUC / Brier / ECE | 需在修正协议与独立测试集上重训，见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md) | — | 待重训 |
+| 真实 IELTS 错句复习效果 | 未验证 | 尚无真实复习日志与预注册对照 | — | 未测 |
+
+**引用对照（非自跑）**：艾宾浩斯教科书曲线 `exp(-t/1.25)`（1 天后保留约 45%，Ebbinghaus 1885）；AKT 原论文在 ASSISTments 报告 AUC 0.7702（Ghosh et al., KDD 2020）。本仓库的 AKT-inspired 变体在 ASSISTments 的历史最佳验证 AUC 为 0.7342，属旧快照，不列入有效结果。
+
+## 3. 方法与数据
+
+### 3.1 数据来源与规模
+
+规范数据源是 Harvard Dataverse 的 Duolingo Half-Life Regression 数据集（[DOI 10.7910/DVN/N8XJME](https://doi.org/10.7910/DVN/N8XJME)，Settles & Meeder 2016）。`scripts/00_download.py` 校验发布版本、文件 ID、源校验和与解压 CSV 的 SHA-256，并写出本地 provenance manifest。数据覆盖 2013 年前后的公开学习记录：12,854,226 行原始 trace，清洗后 8,553,715 行，可建模 8,446,006 行。
+
+标签 `p_recall` 是「该会话内该词答对的比例」，不是单次延迟回忆；按 0.5 二值化会把部分正确的会话记为记住，稀释遗忘率（[docs/02](docs/02_数据与特征.md) §2）。
+
+### 3.2 分析口径
+
+- **描述性分析**：间隔 → 保留率分桶后，用常数线、对数、幂律、指数四种形式加权拟合（`scripts/31`）；再做组内配对（`scripts/32`）与熟练度分层（`scripts/33`），控制卡片难度混杂。
+- **预测建模**：第一版为 13 特征 LR / GBDT（`scripts/03_baseline.py`）；第二版为按学习者分组的序列模型（`src/akt_model.py` 是 AKT-inspired 单头因果注意力变体，不是 canonical AKT）。
+- **时间外推**：calendar-time v1 切分预先冻结——validation cutoff `2013-03-08T00:00:00Z`，final-test `2013-03-10T00:00:00Z` 至 `2013-03-13T00:00:00Z`，不得事后移动（[docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)）。
+- **产品**：单页 HTML/CSS/JS 四栏应用，排期内核 FSRS-5；可选 FastAPI / SQLite 证据账本仅本地 loopback 使用，无账号认证，`user_id` 只是分区键。
+
+### 3.3 合规与版权
+
+分级与依据写在 [DATA_POLICY.md](DATA_POLICY.md)，隐私边界见 [PRIVACY.md](PRIVACY.md)。
+
+| 内容 | 版权 / 条款 | 是否入库 |
 |---|---|---|
-| learner-disjoint L0–L4 | 修正后的训练/评估代码已合并；原始数据未在当前环境重新核验；L4 依赖通过严格产物校验的新 AKT artifact | **待重训；无当前有效 AUC / Brier / ECE** |
-| calendar-time / prequential | `scripts/54_temporal_model_ladder.py` 已实现 L0–L3 的因果特征、时间切分、校准与 learner-cluster bootstrap | **真实数据未运行；无当前有效时间外推数字** |
-| IELTS 自有日志 | 尚未收到可分析的真实复习日志；模板见 [匿名日志 CSV](docs/ielts_review_log_template.csv)；Duolingo 不等价于 IELTS 错句复习 | **未测；不声称跨域验证** |
-| 冷启动策略（前 100 次） | 现有低历史量结果只提示个性化排序可能不可靠；“100 次后切换”尚未做策略对照 | **未验证；不是已证实阈值** |
-| 学习效果 | 尚无预注册、真实参与者的延迟迁移对照研究 | **未验证因果学习效果** |
+| Duolingo HLR 原始数据、逐事件文件、manifest、模型权重 | 以 DOI 记录当前版本的 Terms 为准；本项目不判定具体许可 | 不入库（`.gitignore`） |
+| `results/` 聚合指标、`figures/` 统计图、`results/error_typology.csv`（仅 lexeme 哈希与语法类别，无学习者字段） | 公开数据衍生的聚合产物 | 入库 |
+| 雅思真题（剑 10–21）、Band 9 范文、中式表达对照库原文 | 受版权保护或作者自有 | 绝不入库 |
+| 本地学习记录 | 文本只留 SHA-256 前 16 位指纹，`user_id` 为假名化键 | 本地 SQLite，不入库 |
 
-当前研究门槛是：来源可验证、时间与用户切分冻结、目标标签定义固定、测试集只评估一次、按学习者聚类 bootstrap 报告 95% CI。正式结果至少列出样本量、学习者数、正例率、AUC、Brier、ECE、log-loss、校准分箱，以及模型间配对差值。learner-disjoint 与 calendar-time 必须分表呈现。
+## 4. 评估与证伪
 
-## 产品功能
+### 4.1 指标与区间
 
-| 页面 | 核心能力 |
-|---|---|
-| 今日 | 每日学习队列、优先复习建议、学习计时与本地记录 |
-| 复习 | 整句默写、挖空、单选、判断、闪卡；统一写入复习事件 |
-| 资料 | 内置词库、导入词条、收藏、标签、自定义词库与备份 |
-| 数据 | 复发风险、可提取性、掌握度分布和证据账本 |
+- **区分度**：ROC-AUC（全局）与**学习者内 AUC**（同一学习者内部比较正负预测排序，须区分 pair-weighted 与 learner-macro 两种聚合）。全局 AUC 会把「不同学习者之间的水平差」与「同一学习者内部的排序」混在一起，第一版的失败正来自这里。
+- **概率质量**：Brier、log-loss、ECE 与可靠性分箱，分箱须连同样本量和实测命中率解释。
+- **区间**：以学习者为 cluster 重采样；模型间比较只在完全相同的测试事件行上做 paired bootstrap。事件行不能当独立样本。
 
-前端采用单页 HTML + CSS + JavaScript，保留已确认的暖纸白/深墨/暗金视觉体系、四栏导航和极简线稿小鱼。FSRS-5 是产品排期内核；可选 FastAPI / SQLite 服务仅用于本地证据账本，默认不应暴露到公网。
+### 4.2 证伪与撤回记录
 
-## 研究复现
+| 结论 | 结果 | 教训 |
+|---|---|---|
+| 13 特征 GBDT 全局 AUC 0.7212（第一版） | 单特征 `user_succ_rate_before` 已达 0.6833（94.7%）；学习者内 AUC 0.4976–0.5148 ≈ 抛硬币 | 全局 AUC 主要度量「谁在学」，不是「哪条会忘」 |
+| 序列单元取 (学习者, 知识点) | 平均序列长度 1.66，90% 位置无同技能历史，模型失效；改按学习者分组（平均 82.6）后才可用 | 序列定义比模型结构更决定成败 |
+| **已撤回**：旧快照全局 AUC 0.7027、学习者内 AUC 0.6062（AKT-inspired 变体） | 撤回原因：checkpoint 由测试集选定；模型阶梯用全训练标签拟合 item prior 后回填训练行（撤回日期 2026-12-20） | 非独立测试证据；新协议见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md) |
+| **已撤回**：间隔注入是否有效的旧对照（0.7027 vs 关闭间隔 0.7025） | 同属旧快照，按新协议尚未重测（待核实） | 旧快照不足以判定 H2 成立与否 |
+| 静态特征加时间窗是主要增量（ΔAUC +0.1322） | 逐组剔除后归零：时间窗成功率与学习者级特征高度冗余 | 加法消融看不出的冗余，逐组减法会暴露 |
+| 聚合曲线显示明显遗忘 | 组内配对后仅 −1.28pp；层间差 10.2pp 是层内效应上限 4.7pp 的 2.2 倍 | 调度型日志里间隔与难度绑定，聚合效应主要是混杂 |
+| 排期收益（命中率口径） | 换用「30 天后平均可提取性 R」重测：规模 50 条 / 每天 5 条时 +13.2pp；规模 1000 条 / 每天 5 条时仅 +0.3pp；「按到期才复习」在 500 条时低于随机 0.156 | 指标选错会让结论差一个数量级 |
+| `p_recall > 0.5` 视为记住 | 该标签是会话内聚合正确率，`p_recall = 0.9` 仍可能答错 1 次 | 标签定义先于建模 |
 
-### 1. 数据来源与条款
+## 5. 复现与 Demo
 
-规范来源是 Harvard Dataverse 的 Duolingo HLR 数据集：[DOI 10.7910/DVN/N8XJME](https://doi.org/10.7910/DVN/N8XJME)。仓库中的下载器会检查发布版本、文件 ID、原始校验和、解压 CSV SHA-256，并写本地 provenance manifest。
+**在线 Demo**：https://miluoso.github.io/ielts-forgetting-kt/
 
-**下载前，数据使用者必须亲自阅读 DOI 记录当前版本的 Terms。** 只有确认拟议研究用途符合该数据集条款后，才运行自我确认参数。该参数不是法律审查，也不代表商业许可或再分发授权。
-
-```bash
-python scripts/00_download.py
-# 阅读数据集 Terms 并确认用途后，再执行：
-python scripts/00_download.py --accept-dataset-terms
-python scripts/01_preprocess.py
-```
-
-原始数据、逐事件文件、manifest 和模型权重留在本地，不提交 Git。
-
-### 2. learner-disjoint L0–L4
-
-```bash
-python scripts/20_akt_duolingo.py --epochs 10 --use-hist --skill-mode item --decay 1.0 --tag item_hist
-python scripts/39_model_ladder.py
-```
-
-L0–L3 是统计基线与梯度提升模型；L4 是 AKT-inspired 变体，不是 canonical AKT。L4 只有在模型 artifact 满足当前评估协议和来源校验时才会进入模型阶梯。报告位置：`results/model_ladder.json`。
-
-### 3. calendar-time 外推（L0–L3）
-
-时间切分 v1 已预先冻结：validation cutoff 为 `2013-03-08T00:00:00Z`，final-test 起点为 `2013-03-10T00:00:00Z`，结束边界为 `2013-03-13T00:00:00Z`。日期依据公开研究报告的数据覆盖期预先设定；下载后先核验实际覆盖和样本门槛，失败则将 v1 标为不可评估，不得事后移动 cutoff。完整冻结记录见 [研究重算与自有 IELTS 数据验证手册](docs/16_研究重算与自有IELTS数据验证执行手册.md)。
-
-```bash
-python scripts/54_temporal_model_ladder.py \
-  --validation-cutoff 2013-03-08T00:00:00Z \
-  --test-cutoff 2013-03-10T00:00:00Z \
-  --test-end-cutoff 2013-03-13T00:00:00Z
-```
-
-报告位置：`results/temporal_model_ladder.json`。该脚本当前不包含 L4/AKT；在 AKT 的逐事件时间因果状态更新与样本对齐通过审计前，不把 learner-disjoint L4 结果混进时间外推结果。
-
-### 4. 评估指标
-
-主要区分能力：ROC-AUC（全局）与 learner-within AUC。概率质量：Brier、log-loss、ECE 与可靠性分箱。区间以 learner 为 cluster 重采样，不能把事件行当成独立样本。L1–L3 增量只在完全相同的测试事件行上做 paired bootstrap。校准指标依赖分箱设置，须连同分箱样本量和实测命中率一起解释。
-
-**注意：** Duolingo 的 session-perfect 回答标签并不等于 IELTS 延迟回忆；预测性能也不证明某个排期策略有因果收益。真实 IELTS 数据验证与策略对照应单独报告。
-
-## 发布状态
-
-PR #3（研究/泄漏审计，合并提交 `62e9ecc`）与 PR #7（资料页事件委托，合并提交 `cb10b79`）均已合并到 `main`。PR #3 的合并不等于 Pages 设置已自动切换。
-
-**推荐 Pages 配置：** GitHub 仓库 **Settings → Pages → Build and deployment → Source** 选择 **Deploy from a branch**，Branch 选择 `main`，Folder 选择 `/ (root)`。当前 GitHub 操作连接未提供 Pages Settings 的读取/写入接口，因此尚不能声称该设置已核验或已修改；以 Settings 页面显示的实际值和最新 deployment commit 为准。GitHub Pages 发布源的可选分支与目录规则见 [官方说明](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
-
-主发布链：`assets/app_v10_source.html` + `assets/app.css` + `assets/app.js` → `python scripts/44_publish_app.py` → `index.html`。只修改源文件，生成成品由脚本同步。
-
-## 工程验证
-
-CI 覆盖单元/跨层测试、仓库 Smoke、README 历史数字核验、发布 HTML 一致性、UI 截图与横向溢出检查，以及 Docker 健康检查。最近一次 PR #7 的 PR/Push CI 曾通过 184 项测试；它只证明对应提交的自动化测试通过，不证明当前模型已经重训。真实 iOS/Android、Safari/Firefox、读屏和人工视觉走查仍需单独完成。
-
-## 重要边界
-
-- 当前模型性能：**未测得 / 待重算**；不引用历史快照作为当前成绩。
-- 真实 IELTS 学习效果：尚未验证。
-- 后端无账号认证；请求中的 `user_id` 只是数据分区键，不是身份认证。仅本地使用，不公开暴露。
-- 所有历史研究结果、撤回结论、设计过程和完整功能记录已归档：[README 历史研究与产品说明归档](docs/README_历史研究与产品说明归档.md)。
-- 研究协议与 IELTS 验证方案：[docs/12](docs/12_学习效果实验与算法验证方案.md)；研究重算/自有 IELTS 日志：[docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)；阶段审计：[docs/11](docs/11_阶段审计与工程实施记录.md)；数据政策：[DATA_POLICY.md](DATA_POLICY.md)；隐私说明：[PRIVACY.md](PRIVACY.md)。
-
-## 本地运行
+### 5.1 本地运行产品
 
 ```bash
 python -m http.server 8899
+# 浏览器打开 http://localhost:8899
 ```
 
-浏览器打开 http://localhost:8899。核心复习功能可在无后端状态下使用；OCR、XLSX 和外部 AI 能力按各自依赖启用。
+核心复习功能无后端即可使用；OCR、XLSX 与云端 AI 按各自依赖启用。
+
+### 5.2 复现研究结果
+
+```bash
+python scripts/00_download.py                              # 查看发布版本与条款元数据
+python scripts/00_download.py --accept-dataset-terms       # 亲自阅读 DOI Terms 后确认
+python scripts/01_preprocess.py
+python scripts/31_forgetting_fit.py                        # → results/forgetting_fit.json
+python scripts/32_gap_within_item.py                       # → results/gap_within_item.json
+python scripts/33_forgetting_layers.py                     # → figures/forgetting_by_mastery.png
+python scripts/52_verify_readme.py                         # 复核历史归档中每个数字的出处
+```
+
+预测模型重训（修正协议）见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)；原始数据、逐事件文件与权重留在本地，不入库。
+
+### 5.3 目录结构
+
+```
+assets/     单页应用源文件（app_v10_source.html、app.css、app.js）→ scripts/44_publish_app.py → index.html
+src/        特征与 AKT-inspired 模型
+scripts/    00–61 编号脚本：下载、清洗、EDA、基线、序列模型、审计、发布
+results/    聚合指标 JSON/CSV（历史产物，状态见 docs/INDEX.md）
+figures/    聚合统计图
+docs/       文档导航 docs/INDEX.md；历史 docs/HISTORY.md；研究协议 docs/12、docs/16
+tests/      184 项 unittest（CI 在 .github/workflows/ci.yml 运行）
+archive/ models/ server/ tools/   本地模型产物、可选本地 API 与辅助工具
+```
+
+### 5.4 自动化检查
+
+CI（`.github/workflows/ci.yml`）运行 184 项单元/跨层测试、`scripts/53_smoke.py`、`scripts/52_verify_readme.py` 与发布 HTML 一致性检查；最近一次通过的提交为 `3bfb82c`。真实 iOS/Android、Safari/Firefox、读屏与人工视觉走查尚未完成。
+
+## 6. 详细历史
+
+全部历史研究数字、撤回记录、设计过程与完整产品说明归档在 [docs/HISTORY.md](docs/HISTORY.md)；文档状态总表与阅读顺序见 [docs/INDEX.md](docs/INDEX.md)。

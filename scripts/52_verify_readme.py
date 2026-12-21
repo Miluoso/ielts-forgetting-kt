@@ -22,7 +22,7 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT = Path(__file__).resolve().parent.parent
-README_PATH = ROOT / "docs" / "README_历史研究与产品说明归档.md"
+README_PATH = ROOT / "docs" / "HISTORY.md"
 RESULTS = ROOT / "results"
 
 

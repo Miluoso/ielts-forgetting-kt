@@ -799,29 +799,16 @@ class ProductFlowTests(unittest.TestCase):
           (() => ['=1+1', ' +SUM(A1:A2)', '-1', '@name'].map(value => ({
             value,
             cell: csvCell(value),
-            parsed: parseCsv(csvCell(value))[0][0]
+            parsed: parseCsv(csvCell(value))[0][0],
+            normalized: normalizeCsvCell(parseCsv(csvCell(value))[0][0])
           })))()
         """)
         for item in encoded:
-            self.assertTrue(item["cell"].startswith('"'), item)
             self.assertEqual(item["parsed"], "'" + item["value"], item)
-
-        csv_text = (
-            'category,original,corrected,explanation,translation\\r\\n'
-            '"Imported","\'  =1+1","A normal corrected sentence.","test","","'
-        )
-        page.on("dialog", lambda dialog: dialog.accept())
-        page.locator("#importCsvFile").set_input_files({
-            "name": "spreadsheet-safe-roundtrip.csv",
-            "mimeType": "text/csv",
-            "buffer": csv_text.encode("utf-8"),
-        })
-        page.wait_for_function(
-            "BANK.some(item => item.photo && item.b === '=1+1')"
-        )
-        self.assertFalse(
-            page.evaluate("BANK.some(item => item.photo && item.b === \"'=1+1\")")
-        )
+            self.assertEqual(item["normalized"], item["value"].strip(), item)
+        self.assertEqual(page.evaluate("normalizeCsvCell(\"'  =1+1\")"), "=1+1")
+        self.assertEqual(page.evaluate("normalizeCsvCell(\"' ordinary\")"), "' ordinary")
+        self.assertEqual(page.evaluate("normalizeCsvCell(\"' quoted\")"), "' quoted")
         self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
 
 

@@ -676,3 +676,59 @@ main{padding-top:82px;padding-bottom:82px}
   .data-secondary-grid .ledger{grid-template-columns:minmax(0,1fr)}
 }
 
+/* ===== 资料管理补充：收藏、标签、自建词库与语音 ===== */
+.lib-create-deck{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  margin:12px 0 18px;padding:12px 0;border-top:1px solid var(--hair);
+  border-bottom:1px solid var(--hair);
+}
+.lib-create-deck label{font-size:.72rem;color:var(--ink2);white-space:nowrap}
+.lib-create-deck input{
+  flex:1 1 220px;min-width:0;max-width:420px;
+  color:var(--ink);background:var(--glass);
+  border:1px solid var(--hair);border-radius:4px;
+  padding:9px 11px;font:inherit;font-size:.78rem;
+}
+.lib-create-deck input:focus-visible,
+.lib-tags input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.lib-item-tools{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  margin:7px 0 10px;padding:7px 0 9px;
+  border-bottom:1px solid var(--hair);
+}
+.lib-fav,.lib-speak,.lib-delete-deck{
+  min-height:32px;padding:5px 10px;
+  border:1px solid var(--hair);border-radius:3px;
+  background:transparent;color:var(--ink2);
+  font:inherit;font-size:.7rem;cursor:pointer;
+}
+.lib-fav:hover,.lib-speak:hover,.lib-delete-deck:hover,
+.lib-fav.on{border-color:var(--acc);color:var(--acc)}
+.lib-tags{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.lib-tags span{font-size:.68rem;color:var(--ink2)}
+.lib-tags input{
+  width:min(240px,48vw);min-width:110px;max-width:100%;
+  padding:6px 8px;border:1px solid var(--hair);border-radius:3px;
+  background:var(--glass);color:var(--ink);font:inherit;font-size:.7rem;
+}
+.lib-deck-picker{position:relative;font-size:.68rem;color:var(--ink2)}
+.lib-deck-picker summary{cursor:pointer;padding:6px 8px;border:1px solid var(--hair);border-radius:3px}
+.lib-deck-picker summary:hover{color:var(--acc);border-color:var(--acc)}
+.lib-deck-picker>div{
+  display:grid;gap:7px;min-width:180px;max-width:min(280px,80vw);
+  padding:10px;margin-top:5px;border:1px solid var(--hair);
+  border-radius:4px;background:var(--paper);
+}
+.lib-deck-picker label{display:flex;align-items:center;gap:7px;min-height:28px}
+.lib-deck-picker input{accent-color:var(--acc)}
+.lib-speak{min-height:26px;padding:3px 8px;font-size:.64rem;line-height:1.3}
+.lib-delete-deck{margin:0;font-size:.66rem}
+@media(max-width:560px){
+  .lib-create-deck{align-items:stretch;gap:8px}
+  .lib-create-deck label{width:100%}
+  .lib-create-deck input{flex-basis:100%;max-width:none}
+  .lib-create-deck .lib-add{min-height:40px}
+  .lib-item-tools{align-items:flex-start}
+  .lib-tags{flex:1 1 100%}
+  .lib-tags input{flex:1;width:100%;min-width:0}
+}

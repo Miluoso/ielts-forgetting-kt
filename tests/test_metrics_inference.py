@@ -14,6 +14,8 @@ from metrics import (
     learner_cluster_bootstrap_metrics,
     paired_learner_cluster_bootstrap_differences,
     within_user_auc_metrics,
+    _prepare_weighted_auc_groups,
+    _weighted_global_auc_from_cluster_counts,
 )
 
 
@@ -80,6 +82,21 @@ class LearnerClusterBootstrapTests(unittest.TestCase):
             self.assertGreaterEqual(interval["lower"], 0.0, metric)
             if metric not in {"log_loss"}:
                 self.assertLessEqual(interval["upper"], 1.0, metric)
+
+    def test_weighted_global_auc_cluster_draw_matches_sklearn_sample_weights(self):
+        y = np.asarray([0, 1, 0, 1, 1, 0], dtype=np.int8)
+        p = np.asarray([0.2, 0.8, 0.2, 0.6, 0.6, 0.1], dtype=np.float64)
+        users = np.asarray(["a", "a", "b", "b", "c", "c"])
+        codes = np.asarray([0, 0, 1, 1, 2, 2], dtype=np.int64)
+        counts = np.asarray([2, 0, 1], dtype=np.int64)
+        sorted_y, sorted_codes, groups, n_groups = _prepare_weighted_auc_groups(
+            y, p, codes
+        )
+        actual = _weighted_global_auc_from_cluster_counts(
+            sorted_y, sorted_codes, groups, n_groups, counts
+        )
+        expected = roc_auc_score(y, p, sample_weight=counts[codes])
+        self.assertAlmostEqual(actual, expected, places=12)
 
     def test_seeded_intervals_are_invariant_to_row_order(self):
         first = learner_cluster_bootstrap_metrics(

@@ -55,6 +55,7 @@ OUT = ROOT / "results" / "temporal_model_ladder.json"
 
 SEED = 42
 BOOTSTRAP_RESAMPLES = 1000
+COLD_START_BOOTSTRAP_RESAMPLES = 500
 PRIOR_STRENGTH = 20.0
 
 
@@ -157,7 +158,13 @@ def new_model(name: str):
     )
 
 
-def evaluate_predictions(frame: pd.DataFrame, probabilities: np.ndarray) -> dict:
+def evaluate_predictions(
+    frame: pd.DataFrame,
+    probabilities: np.ndarray,
+    *,
+    n_resamples: int = BOOTSTRAP_RESAMPLES,
+    seed: int = SEED,
+) -> dict:
     if len(frame) != len(probabilities):
         raise ValueError("prediction length does not match evaluation rows")
     if len(frame) == 0:
@@ -197,8 +204,8 @@ def evaluate_predictions(frame: pd.DataFrame, probabilities: np.ndarray) -> dict
             y,
             probabilities,
             users,
-            n_resamples=BOOTSTRAP_RESAMPLES,
-            seed=SEED,
+            n_resamples=n_resamples,
+            seed=seed,
             confidence_level=0.95,
             ece_bins=10,
         )
@@ -225,6 +232,146 @@ def evaluate_cohorts(frame: pd.DataFrame, probabilities: np.ndarray) -> dict:
             frame.loc[~frame["cohort_known"].to_numpy()],
             probabilities[~frame["cohort_known"].to_numpy()],
         ),
+    }
+
+
+
+
+
+COLD_START_BIN_ORDER = ("1-10", "11-25", "26-50", "51-100", "101+")
+
+
+def cold_start_bin_labels(user_events_before) -> np.ndarray:
+    """Map strictly prior learner-event counts to 1-based interaction bins.
+
+    user_events_before excludes the current row, so current interaction number
+    is count + 1. Bins are inclusive: 1-10, 11-25, 26-50, 51-100, 101+.
+    """
+    values = np.asarray(user_events_before, dtype=np.float64)
+    if values.ndim != 1 or not np.isfinite(values).all():
+        raise ValueError("user_events_before must be a finite one-dimensional array")
+    if (values < 0).any() or not np.equal(values, np.floor(values)).all():
+        raise ValueError("user_events_before must contain non-negative integers")
+    interaction_number = values.astype(np.int64) + 1
+    conditions = (
+        interaction_number <= 10,
+        (interaction_number >= 11) & (interaction_number <= 25),
+        (interaction_number >= 26) & (interaction_number <= 50),
+        (interaction_number >= 51) & (interaction_number <= 100),
+    )
+    return np.select(
+        conditions,
+        COLD_START_BIN_ORDER[:4],
+        default=COLD_START_BIN_ORDER[4],
+    )
+
+
+def evaluate_cold_start_history_bins(
+    frame: pd.DataFrame,
+    predictions: dict[str, np.ndarray],
+) -> dict:
+    """Evaluate prequential prediction quality by prior interaction count.
+
+    Each event is assigned using only the learner's strictly prior observed
+    events. The model-vs-L0 contrast is paired on identical rows; it is not a
+    fixed-schedule-vs-model-ranking causal experiment.
+    """
+    required = {"user_id", "user_events_before", "outcome", "cohort_known"}
+    missing = sorted(required.difference(frame.columns))
+    if missing:
+        return {
+            "status": "not_available",
+            "reason": f"evaluation frame is missing columns: {missing}",
+        }
+    for name, values in predictions.items():
+        if len(values) != len(frame):
+            raise ValueError(f"{name} prediction length does not match cold-start frame")
+    baseline_name = "L0_train_plus_validation_prevalence"
+    if baseline_name not in predictions:
+        raise ValueError(f"missing cold-start reference prediction: {baseline_name}")
+
+    labels = cold_start_bin_labels(frame["user_events_before"].to_numpy())
+    per_bin = {}
+    for bin_index, bin_name in enumerate(COLD_START_BIN_ORDER):
+        mask = labels == bin_name
+        subset = frame.loc[mask]
+        entry = {
+            "status": "evaluated" if len(subset) else "not_evaluated",
+            "interaction_range_inclusive": bin_name,
+            "n_events": int(len(subset)),
+            "n_learners": int(subset["user_id"].nunique()),
+            "n_known_learners": int(
+                subset.loc[subset["cohort_known"], "user_id"].nunique()
+            ),
+            "n_unseen_learners": int(
+                subset.loc[~subset["cohort_known"], "user_id"].nunique()
+            ),
+            "positive_rate": float(subset["outcome"].mean()) if len(subset) else None,
+            "models": {},
+            "model_minus_train_prevalence": {},
+        }
+        if not len(subset):
+            entry["reason"] = "no eligible final-test events in this interaction bin"
+            per_bin[bin_name] = entry
+            continue
+
+        for model_index, (model_name, probabilities) in enumerate(predictions.items()):
+            entry["models"][model_name] = evaluate_predictions(
+                subset,
+                np.asarray(probabilities)[mask],
+                n_resamples=COLD_START_BOOTSTRAP_RESAMPLES,
+                seed=SEED + 1000 * (bin_index + 1) + model_index,
+            )
+
+        y = subset["outcome"].to_numpy(dtype=np.int8)
+        users = subset["user_id"].to_numpy()
+        row_ids = subset.index.to_numpy(copy=True)
+        reference = np.asarray(predictions[baseline_name])[mask]
+        for model_name, probabilities in predictions.items():
+            if model_name == baseline_name:
+                continue
+            try:
+                entry["model_minus_train_prevalence"][model_name] = (
+                    paired_learner_cluster_bootstrap_differences(
+                        y,
+                        reference,
+                        np.asarray(probabilities)[mask],
+                        users,
+                        reference_row_ids=row_ids,
+                        candidate_row_ids=row_ids.copy(),
+                        n_resamples=COLD_START_BOOTSTRAP_RESAMPLES,
+                        seed=SEED + 5000 + 100 * bin_index,
+                        confidence_level=0.95,
+                        ece_bins=10,
+                    )
+                )
+            except ValueError as exc:
+                entry["model_minus_train_prevalence"][model_name] = {
+                    "status": "not_estimated",
+                    "reason": str(exc),
+                }
+        per_bin[bin_name] = entry
+
+    return {
+        "status": "evaluated",
+        "definition": (
+            "current event number = user_events_before + 1; prior count uses "
+            "strictly earlier observed events only"
+        ),
+        "reference": baseline_name,
+        "bootstrap": {
+            "unit": "user_id",
+            "method": "paired_percentile_cluster_bootstrap",
+            "resamples": COLD_START_BOOTSTRAP_RESAMPLES,
+            "confidence_level": 0.95,
+            "ece_bins": 10,
+        },
+        "causal_limit": (
+            "This is an observational prequential prediction diagnostic. It does "
+            "not estimate the causal effect of fixed-interval scheduling versus "
+            "model-ranked scheduling."
+        ),
+        "bins": per_bin,
     }
 
 
@@ -317,15 +464,19 @@ def run_ladder(partitions: dict) -> tuple[dict, dict]:
             ece_bins=10,
         )
 
+    cold_start_history = evaluate_cold_start_history_bins(test, test_predictions)
+
     return (
         {
             "validation": validation_results,
             "final_test": test_results,
+            "cold_start_history": cold_start_history,
         },
         {
             "validation_predictions": validation_predictions,
             "final_test_predictions": test_predictions,
             "paired_model_comparisons": comparisons,
+            "cold_start_history": cold_start_history,
             "train_positive_rate": train_rate,
             "train_plus_validation_positive_rate": refit_rate,
         },
@@ -409,7 +560,7 @@ def main() -> None:
 
     print("[1/3] Fitting L0-L3 temporal model ladder...")
     results, diagnostics = run_ladder(partitions)
-    print("[2/3] Validation and final-test evaluation complete.")
+    print("[2/3] Validation, final-test, and cold-start diagnostics complete.")
     print("[3/3] Writing temporal protocol artifact...")
 
     artifact = {
@@ -456,12 +607,15 @@ def main() -> None:
         },
         "validation": results["validation"],
         "final_test": results["final_test"],
+        "cold_start_history": results["cold_start_history"],
         "paired_model_comparisons": diagnostics["paired_model_comparisons"],
         "reproducibility": {
             "git_revision": git_revision(ROOT),
             "run_command": [sys.executable, *sys.argv],
             "seed": SEED,
             "bootstrap_resamples": BOOTSTRAP_RESAMPLES,
+            "cold_start_bootstrap_resamples": COLD_START_BOOTSTRAP_RESAMPLES,
+            "cold_start_bins": list(COLD_START_BIN_ORDER),
             "prior_strength": PRIOR_STRENGTH,
             "feature_sets": FEATURE_SETS,
             "models": {
@@ -505,6 +659,12 @@ def main() -> None:
             f"{model_name}: n={overall.get('n_events', 0):,} "
             f"AUC={overall.get('auc')} "
             f"within-user macro={overall.get('within_user_auc_learner_macro')}"
+        )
+    for bin_name, detail in results["cold_start_history"]["bins"].items():
+        print(
+            f"cold-start {bin_name}: n={detail['n_events']:,} "
+            f"learners={detail['n_learners']:,} "
+            f"positive_rate={detail['positive_rate']}"
         )
 
 

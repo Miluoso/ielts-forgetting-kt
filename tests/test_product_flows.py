@@ -352,6 +352,11 @@ class ProductFlowTests(unittest.TestCase):
         page.evaluate("openNote('favorites')")
         self.assertEqual(page.locator("#libRoot .lib-fav").get_attribute("aria-pressed"), "true")
         self.assertIn("朗读", page.locator("#libRoot .lib-speak").first.inner_text())
+        page.evaluate("(id) => openNote('deck_' + id)", result["id"])
+        self.assertEqual(page.locator("#libRoot .lib-delete-deck").count(), 1)
+        page.on("dialog", lambda dialog: dialog.accept())
+        page.locator("#libRoot .lib-delete-deck").click()
+        page.wait_for_function("(id) => !allNotes().some(note => note.id === 'deck_' + id)", result["id"])
         self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
 
     def test_device_speech_synthesis_is_user_triggered_and_stops_on_navigation(self):

@@ -791,5 +791,54 @@ class ProductFlowTests(unittest.TestCase):
         self.assertTrue(result)
         self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
 
+
+
+    def test_csv_formula_escape_roundtrip_handles_leading_whitespace(self):
+        page = self.page
+        encoded = page.evaluate("""
+          (() => ['=1+1', ' +SUM(A1:A2)', '-1', '@name'].map(value => ({
+            value,
+            cell: csvCell(value),
+            parsed: parseCsv(csvCell(value))[0][0],
+            normalized: normalizeCsvCell(parseCsv(csvCell(value))[0][0])
+          })))()
+        """)
+        for item in encoded:
+            self.assertEqual(item["parsed"], "'" + item["value"], item)
+            self.assertEqual(item["normalized"], item["value"].strip(), item)
+        self.assertEqual(page.evaluate("normalizeCsvCell(\"'  =1+1\")"), "=1+1")
+        self.assertEqual(page.evaluate("normalizeCsvCell(\"' ordinary\")"), "' ordinary")
+        self.assertEqual(page.evaluate("normalizeCsvCell(\"' quoted\")"), "' quoted")
+        self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
+
+
+    def test_library_navigation_uses_delegated_click_and_keyboard_events(self):
+        page = self.page
+        page.locator('.nav button[onclick="go(3)"]').click()
+        root = page.locator("#libRoot")
+        card = root.locator(".lib-card").first
+        self.assertIsNone(card.get_attribute("onclick"))
+        self.assertEqual(card.get_attribute("data-lib-action"), "open-note")
+        self.assertEqual(
+            page.evaluate("escAttr('id\" data-x=\"injected&')"),
+            "id&quot; data-x=&quot;injected&amp;",
+        )
+        card.focus()
+        card.press("Enter")
+        page.locator("#libRoot .nd-title").wait_for(state="visible")
+        back = page.locator("#libRoot .nd-back")
+        self.assertIsNone(back.get_attribute("onclick"))
+        back.focus()
+        back.press("Space")
+        page.locator("#libRoot .lib-grid").wait_for(state="visible")
+        page.evaluate("renderLib(); renderLib()")
+        self.assertEqual(
+            page.evaluate("document.getElementById('libRoot').dataset.libraryEventsBound"),
+            "1",
+        )
+        page.locator("#libRoot .lib-card").first.click()
+        page.locator("#libRoot .nd-title").wait_for(state="visible")
+        self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
+
 if __name__ == "__main__":
     unittest.main()

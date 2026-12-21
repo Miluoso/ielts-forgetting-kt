@@ -34,7 +34,7 @@
 - **描述性分析**：间隔 → 保留率分桶后，用常数线、对数、幂律、指数四种形式加权拟合（`scripts/31`）；再做组内配对（`scripts/32`）与熟练度分层（`scripts/33`），控制卡片难度混杂。
 - **预测建模**：第一版为 13 特征 LR / GBDT（`scripts/03_baseline.py`）；第二版为按学习者分组的序列模型（`src/akt_model.py` 是 AKT-inspired 单头因果注意力变体，不是 canonical AKT）。
 - **时间外推**：calendar-time v1 切分预先冻结——validation cutoff `2013-03-08T00:00:00Z`，final-test `2013-03-10T00:00:00Z` 至 `2013-03-13T00:00:00Z`，不得事后移动（[docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)）。
-- **产品**：单页 HTML/CSS/JS 四栏应用，排期内核 FSRS-5；可选 FastAPI / SQLite 证据账本仅本地 loopback 使用，无账号认证，`user_id` 只是分区键。
+- **产品**：单页 HTML/CSS/JS 四栏应用，排期内核 FSRS-5；可选 FastAPI / SQLite 证据账本仅本地 loopback 使用，无账号认证，`user_id` 只是分区键。账本查询见 `analyses/sql_capability.sql`（窗口函数序列分析、JSON 提取、条件聚合、EXPLAIN 索引验证），与 Python 路径的等价对照见 `results/sql_vs_python.md`；FSRS 状态转移仍在 Python。
 
 ### 3.3 合规与版权
 
@@ -91,6 +91,7 @@ python scripts/31_forgetting_fit.py                        # → results/forgett
 python scripts/32_gap_within_item.py                       # → results/gap_within_item.json
 python scripts/33_forgetting_layers.py                     # → figures/forgetting_by_mastery.png
 python scripts/52_verify_readme.py                         # 复核历史归档中每个数字的出处
+python scripts/70_sql_demos.py                             # SQL 能力演示与 Python 等价对照
 ```
 
 预测模型重训（修正协议）见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)；原始数据、逐事件文件与权重留在本地，不入库。
@@ -104,13 +105,13 @@ scripts/    00–61 编号脚本：下载、清洗、EDA、基线、序列模型
 results/    聚合指标 JSON/CSV（历史产物，状态见 docs/INDEX.md）
 figures/    聚合统计图
 docs/       文档导航 docs/INDEX.md；历史 docs/HISTORY.md；研究协议 docs/12、docs/16
-tests/      184 项 unittest（CI 在 .github/workflows/ci.yml 运行）
+tests/      186 项 unittest（CI 在 .github/workflows/ci.yml 运行）
 archive/ models/ server/ tools/   本地模型产物、可选本地 API 与辅助工具
 ```
 
 ### 5.4 自动化检查
 
-CI（`.github/workflows/ci.yml`）运行 184 项单元/跨层测试、`scripts/53_smoke.py`、`scripts/52_verify_readme.py` 与发布 HTML 一致性检查；2026-12-21 的提交在 Actions 上通过，实时状态见仓库 Actions 页。真实 iOS/Android、Safari/Firefox、读屏与人工视觉走查尚未完成。
+CI（`.github/workflows/ci.yml`）运行 186 项单元/跨层测试、`scripts/53_smoke.py`、`scripts/52_verify_readme.py` 与发布 HTML 一致性检查；2026-12-21 的提交在 Actions 上通过，实时状态见仓库 Actions 页。真实 iOS/Android、Safari/Firefox、读屏与人工视觉走查尚未完成。
 
 ## 6. 详细历史
 

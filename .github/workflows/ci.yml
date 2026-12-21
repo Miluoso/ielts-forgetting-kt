@@ -53,6 +53,9 @@ jobs:
       - name: Verify published research figures
         run: python scripts/52_verify_readme.py
 
+      - name: Verify SQL capability demos
+        run: python scripts/70_sql_demos.py --quiet
+
       - name: Verify generated web app is current
         run: |
           python scripts/44_publish_app.py

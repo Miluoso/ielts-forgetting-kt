@@ -1478,6 +1478,7 @@ function renderHeatmap(){
 
 /* 全局搜索：搜错句 / 地道写法 / 类别 */
 function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function escAttr(s){return String(s).replace(/[&<>\"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]})}
 function doSearch(){
   var q=document.getElementById('search').value.trim().toLowerCase(),box=document.getElementById('results');
   if(!q){box.innerHTML='';return}
@@ -2009,7 +2010,7 @@ function renderLib(){
     '<div class="lib-grid">';
   notes.forEach(function(n){
     var d=dueCount(n);
-    h+='<div class="lib-card" role="button" tabindex="0" data-lib-action="open-note" data-note-id="'+esc(n.id)+'">'+
+    h+='<div class="lib-card" role="button" tabindex="0" data-lib-action="open-note" data-note-id="'+escAttr(n.id)+'">'+
        (d>0?'<span class="due"></span>':'')+
        '<div class="ic"></div><div class="tt">'+esc(n.title)+'</div>'+
        '<div class="meta">知识点 <b>'+n.idx.length+'</b> 组'+(d>0?' · <b>'+d+'</b> 待复习':'')+'</div>'+

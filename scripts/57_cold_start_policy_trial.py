@@ -137,6 +137,9 @@ def assign_roster(
         raise ValueError("seed must be an integer")
     if not fixed_policy_version.strip() or not model_policy_version.strip():
         raise ValueError("both policy versions must be non-empty and frozen before assignment")
+    model_digest = model_policy_version.strip().lower()
+    if len(model_digest) != 64 or any(ch not in "0123456789abcdef" for ch in model_digest):
+        raise ValueError("model_policy_version must be the 64-character SHA-256 of the frozen model/code artifact")
 
     rng = np.random.default_rng(seed)
     assigned = roster.sort_values(
@@ -163,7 +166,7 @@ def assign_roster(
     assigned["assignment_seed"] = int(seed)
     assigned["roster_sha256"] = roster_sha256
     assigned["fixed_policy_version"] = fixed_policy_version.strip()
-    assigned["model_policy_version"] = model_policy_version.strip()
+    assigned["model_policy_version"] = model_digest
     return assigned
 
 

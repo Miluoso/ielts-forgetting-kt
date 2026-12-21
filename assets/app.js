@@ -549,7 +549,7 @@ function clearData(){
   }
 }
 /* 一键备份 / 恢复（E-57）：导出全部本地学习数据为 JSON，可原样导回。 */
-var DATA_KEYS=['kt_v2','kt_checkin','kt_phrase_rec','kt_photo','kt_ai_cache'];
+var DATA_KEYS=['kt_v2','kt_checkin','kt_phrase_rec','kt_photo','kt_ai_cache','kt_library_meta_v1'];
 function exportData(){
   var out={app:'ielts-forgetting-kt',version:1,exported:new Date().toISOString(),data:{}};
   DATA_KEYS.forEach(function(k){out.data[k]=storageGet(k)});
@@ -566,7 +566,12 @@ function validateBackupValue(key,value){
   var parsed=JSON.parse(value);
   var arrayKeys=['kt_v2','kt_checkin','kt_phrase_rec','kt_photo'];
   if(arrayKeys.indexOf(key)>=0&&!Array.isArray(parsed))throw new Error('invalid data shape');
-  if(key==='kt_ai_cache'&&(!parsed||typeof parsed!=='object'||Array.isArray(parsed)))throw new Error('invalid data shape');
+  if((key==='kt_ai_cache'||key==='kt_library_meta_v1')&&(!parsed||typeof parsed!=='object'||Array.isArray(parsed)))throw new Error('invalid data shape');
+  if(key==='kt_library_meta_v1'){
+    if(parsed.favorites!=null&&(typeof parsed.favorites!=='object'||Array.isArray(parsed.favorites)))throw new Error('invalid library favorites');
+    if(parsed.tags!=null&&(typeof parsed.tags!=='object'||Array.isArray(parsed.tags)))throw new Error('invalid library tags');
+    if(parsed.decks!=null&&(!Array.isArray(parsed.decks)||parsed.decks.length>50))throw new Error('invalid library decks');
+  }
   return value;
 }
 function importData(ev){
@@ -731,6 +736,67 @@ function importCsv(ev){
   };
   reader.onerror=function(){alert('CSV 文件读取失败');ev.target.value=''};
   reader.readAsText(file,'UTF-8');
+}
+
+/* XLSX 交换：只处理用户导入词句；官方 SheetJS 脚本仅在用户主动操作时懒加载。 */
+var SHEETJS_URL='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',_sheetJsPromise=null;
+function loadSheetJs(){
+  if(window.XLSX&&window.XLSX.utils)return Promise.resolve(window.XLSX);
+  if(_sheetJsPromise)return _sheetJsPromise;
+  _sheetJsPromise=new Promise(function(resolve,reject){
+    var script=document.createElement('script'),finished=false;
+    var timer=setTimeout(function(){done(false)},12000);
+    function done(ok){
+      if(finished)return;finished=true;clearTimeout(timer);
+      if(ok&&window.XLSX&&window.XLSX.utils)resolve(window.XLSX);
+      else{_sheetJsPromise=null;reject(new Error('Excel 组件无法加载；可改用 CSV，离线功能不受影响。'))}
+    }
+    script.src=SHEETJS_URL;script.crossOrigin='anonymous';
+    script.onload=function(){done(!!(window.XLSX&&window.XLSX.utils))};
+    script.onerror=function(){done(false)};
+    document.head.appendChild(script);
+  });
+  return _sheetJsPromise;
+}
+function exportXlsx(){
+  var rows=[['category','original','corrected','explanation','translation','source','timestamp']];
+  BANK.forEach(function(item){if(item.photo)rows.push([item.t||'导入',item.b||'',item.g||'',item.w||'',item.cn||'',item.src||'import',item.ts||''])});
+  loadSheetJs().then(function(XLSX){
+    var workbook=XLSX.utils.book_new(),sheet=XLSX.utils.aoa_to_sheet(rows);
+    XLSX.utils.book_append_sheet(workbook,sheet,'Vocabulary');
+    XLSX.writeFile(workbook,'ielts-vocabulary-'+todayStr()+'.xlsx',{compression:true});
+    closeMenu();
+  }).catch(function(error){alert(error.message)});
+}
+function importXlsx(ev){
+  var file=ev.target.files&&ev.target.files[0];if(!file)return;
+  if(file.size>20*1024*1024){alert('Excel 文件超过 20 MB');ev.target.value='';return}
+  loadSheetJs().then(function(XLSX){
+    var reader=new FileReader();
+    reader.onload=function(){
+      try{
+        var workbook=XLSX.read(reader.result,{type:'array',cellFormula:true});
+        if(!workbook.SheetNames||!workbook.SheetNames.length)throw new Error('工作簿没有工作表');
+        var sheet=workbook.Sheets[workbook.SheetNames[0]],range=sheet['!ref'];
+        if(!range)throw new Error('第一个工作表为空');
+        var bounds=XLSX.utils.decode_range(range);
+        if(bounds.e.r>5000||bounds.e.c>20)throw new Error('工作表超过 5,000 行或 21 列');
+        for(var r=bounds.s.r;r<=bounds.e.r;r++){
+          for(var col=bounds.s.c;col<=bounds.e.c;col++){
+            var cell=sheet[XLSX.utils.encode_cell({r:r,c:col})];
+            if(cell&&cell.f)throw new Error('不导入含公式的工作簿，请先将公式结果复制为值。');
+          }
+        }
+        var csv=XLSX.utils.sheet_to_csv(sheet);
+        var csvFile=new File([csv],file.name.replace(/\.xlsx?$/i,'')+'.csv',{type:'text/csv'});
+        var transfer=new DataTransfer();transfer.items.add(csvFile);
+        var target=document.getElementById('importCsvFile');target.files=transfer.files;
+        importCsv({target:target});
+      }catch(error){alert('Excel 导入失败：'+(error&&error.message?error.message:'文件格式无效'));ev.target.value=''}
+    };
+    reader.onerror=function(){alert('Excel 文件读取失败');ev.target.value=''};
+    reader.readAsArrayBuffer(file);
+  }).catch(function(error){alert(error.message);ev.target.value=''});
 }
 
 /* 字符之海：真正的线型鱼（流线鱼身 + 摆尾），身缀字符；稀疏微粒 */
@@ -1546,13 +1612,92 @@ function renderLedger(){
 }
 
 /* ============ 资料 · 笔记本（只做英语；默认仅「中式表达」一本，导入才按归因多出来） ============ */
-var LIB_PEEK='kt_lib_peek',curNote=null,curTool='map',clozePage=0,quizPage=0,noteMsg='';
+var LIB_PEEK='kt_lib_peek',LIB_META_KEY='kt_library_meta_v1',curNote=null,curTool='map',clozePage=0,quizPage=0,noteMsg='';
 function loadPeek(){return jGetObj(LIB_PEEK)}
 function savePeek(o){try{localStorage.setItem(LIB_PEEK,JSON.stringify(o))}catch(e){}}
 
-/* 全部笔记本：内置中式表达 + 用户导入（按用户导入时的归因分类，不预设任何学科） */
+/* 本机资料元数据只引用现有词条索引；不复制内置语料，也不影响复习记录。 */
+function loadLibraryMeta(){
+  var raw=jGetObj(LIB_META_KEY);
+  return {
+    favorites:raw.favorites&&typeof raw.favorites==='object'&&!Array.isArray(raw.favorites)?raw.favorites:{},
+    tags:raw.tags&&typeof raw.tags==='object'&&!Array.isArray(raw.tags)?raw.tags:{},
+    decks:Array.isArray(raw.decks)?raw.decks.filter(function(d){return d&&typeof d.id==='string'&&typeof d.name==='string'&&Array.isArray(d.items)}).slice(0,50):[]
+  };
+}
+function saveLibraryMeta(meta){return storageSet(LIB_META_KEY,JSON.stringify(meta))}
+function libraryItemKey(i){return 'item:'+String(i)}
+function allLibraryIndices(){
+  var out=[],seen={};
+  function add(i){if(!seen[i]){seen[i]=1;out.push(i)}}
+  BANK.forEach(function(_,i){add(i)});
+  PHRASES.forEach(function(_,i){add(PHRASE_BASE+i)});
+  CET6.forEach(function(_,i){add(CET_BASE+i)});
+  IELTSX.forEach(function(_,i){add(IELTS_BASE+i)});
+  return out;
+}
+function itemIsFavorite(i){return !!loadLibraryMeta().favorites[libraryItemKey(i)]}
+function itemTags(i){var v=loadLibraryMeta().tags[libraryItemKey(i)];return Array.isArray(v)?v:[]}
+function allTagNames(meta){
+  var found={};
+  Object.keys(meta.tags).forEach(function(k){
+    (Array.isArray(meta.tags[k])?meta.tags[k]:[]).forEach(function(t){if(typeof t==='string'&&t.trim())found[t.trim()]=1});
+  });
+  return Object.keys(found).sort(function(a,b){return a.localeCompare(b)});
+}
+function refreshLibraryView(){
+  if(curNote)curNote=findNote(curNote.id)||null;
+  if(cur===3){if(curNote)renderNote();else renderLib()}
+}
+function toggleFavorite(i){
+  var meta=loadLibraryMeta(),key=libraryItemKey(i);
+  if(meta.favorites[key])delete meta.favorites[key];else meta.favorites[key]=true;
+  if(!saveLibraryMeta(meta)){alert('本机存储空间不足，收藏状态未保存。');return}
+  refreshLibraryView();
+}
+function setItemTags(i,value){
+  var labels=String(value||'').split(/[,，;；]/).map(function(t){return t.trim()}).filter(Boolean),unique=[];
+  labels.forEach(function(t){if(t.length>24)throw new Error('每个标签最多 24 个字符');if(unique.indexOf(t)<0&&unique.length<8)unique.push(t)});
+  var meta=loadLibraryMeta(),key=libraryItemKey(i);
+  if(unique.length)meta.tags[key]=unique;else delete meta.tags[key];
+  if(!saveLibraryMeta(meta)){alert('本机存储空间不足，标签未保存。');return false}
+  refreshLibraryView();return true;
+}
+function createLibraryDeck(name){
+  var input=document.getElementById('libDeckName');
+  name=String(name!=null?name:(input?input.value:'')).trim();
+  if(!name){if(input)input.focus();return null}
+  if(name.length>32){alert('词库名称最多 32 个字符');return null}
+  var meta=loadLibraryMeta();
+  if(meta.decks.length>=50){alert('最多创建 50 个自定义词库');return null}
+  if(meta.decks.some(function(d){return d.name.toLowerCase()===name.toLowerCase()})){alert('已经存在同名词库');return null}
+  var id='deck_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);
+  meta.decks.push({id:id,name:name,items:[]});
+  if(!saveLibraryMeta(meta)){alert('本机存储空间不足，词库没有创建。');return null}
+  if(input)input.value='';
+  renderLib();return id;
+}
+function deleteLibraryDeck(id){
+  var meta=loadLibraryMeta(),deck=meta.decks.filter(function(d){return d.id===id})[0];
+  if(!deck)return;
+  if(!confirm('删除自定义词库「'+deck.name+'」？词条和复习记录不会删除。'))return;
+  meta.decks=meta.decks.filter(function(d){return d.id!==id});
+  if(!saveLibraryMeta(meta)){alert('本机存储空间不足，未删除词库。');return}
+  curNote=null;renderLib();
+}
+function setDeckMembership(i,id,checked){
+  var meta=loadLibraryMeta(),deck=meta.decks.filter(function(d){return d.id===id})[0];
+  if(!deck)return;
+  var key=libraryItemKey(i),at=deck.items.indexOf(key);
+  if(checked&&at<0)deck.items.push(key);
+  if(!checked&&at>=0)deck.items.splice(at,1);
+  if(!saveLibraryMeta(meta)){alert('本机存储空间不足，词库变更未保存。');return}
+  refreshLibraryView();
+}
+
+/* 全部笔记本：内置词库、导入分类、收藏、自建词库与标签视图。 */
 function allNotes(){
-  var notes=[],imp={};
+  var notes=[],imp={},meta=loadLibraryMeta(),all=allLibraryIndices();
   var builtin=BANK.map(function(_,i){return i}).filter(function(i){return !BANK[i].photo});
   notes.push({id:'builtin',title:'中式表达',idx:builtin});
   notes.push({id:'phrase',title:'英语重点短语',idx:PHRASES.map(function(_,k){return PHRASE_BASE+k})});
@@ -1560,27 +1705,52 @@ function allNotes(){
   notes.push({id:'ieltsx',title:'雅思真题拓展词组',idx:IELTSX.map(function(_,k){return IELTS_BASE+k})});
   BANK.forEach(function(b,i){if(b.photo){var k=b.t||'导入';(imp[k]=imp[k]||[]).push(i)}});
   Object.keys(imp).forEach(function(k){notes.push({id:'imp_'+k,title:k,idx:imp[k]})});
+  notes.push({id:'favorites',title:'我的收藏',kind:'smart',idx:all.filter(function(i){return !!meta.favorites[libraryItemKey(i)]})});
+  meta.decks.forEach(function(d){
+    var selected={};d.items.forEach(function(k){selected[k]=1});
+    notes.push({id:'deck_'+d.id,title:d.name,kind:'deck',metaId:d.id,idx:all.filter(function(i){return !!selected[libraryItemKey(i)]})});
+  });
+  allTagNames(meta).forEach(function(tag){
+    notes.push({id:'tag_'+encodeURIComponent(tag),title:'# '+tag,kind:'tag',tag:tag,
+      idx:all.filter(function(i){return itemTagsFromMeta(meta,i).indexOf(tag)>=0})});
+  });
   return notes;
 }
+function itemTagsFromMeta(meta,i){var v=meta.tags[libraryItemKey(i)];return Array.isArray(v)?v:[]}
 function findNote(id){return allNotes().filter(function(n){return n.id===id})[0]}
 function noteRisk(i){var st=memoryState(i);return Math.max(0,Math.min(1,1-fsR((Date.now()-st.last)/DAY,st.s)))}
 function dueCount(n){var c=0;n.idx.forEach(function(i){if(noteRisk(i)>0.3)c++});return c}
-
+function libraryItemTools(i){
+  var fav=itemIsFavorite(i),tags=itemTags(i),decks=loadLibraryMeta().decks;
+  var h='<div class="lib-item-tools"><button type="button" class="lib-fav'+(fav?' on':'')+'" aria-pressed="'+(fav?'true':'false')+'" onclick="toggleFavorite('+i+')">'+(fav?'★ 已收藏':'☆ 收藏')+'</button>'+
+    '<label class="lib-tags"><span>标签</span><input type="text" maxlength="120" aria-label="词条标签，多个标签用逗号分隔" placeholder="语法，搭配…" value="'+esc(tags.join(', '))+'" onchange="try{setItemTags('+i+',this.value)}catch(e){alert(e.message)}"></label>';
+  if(decks.length){
+    h+='<details class="lib-deck-picker"><summary>加入自定义词库</summary><div>';
+    decks.forEach(function(d){
+      var checked=d.items.indexOf(libraryItemKey(i))>=0;
+      h+='<label><input type="checkbox" '+(checked?'checked':'')+' onchange="setDeckMembership('+i+',\''+d.id+'\',this.checked)">'+esc(d.name)+'</label>';
+    });
+    h+='</div></details>';
+  }
+  return h+'</div>';
+}
 function renderLib(){
   var root=document.getElementById('libRoot');if(!root)return;
   var notes=allNotes();
   var h='<div class="lib-head"><div><div class="t">资料 · <em>笔记本</em></div>'+
-    '<div class="s">四本内置笔记本，导入后按归因另开新格 · 点开看正文，右上角生成导图 / 挖空 / 出题</div></div>'+
-    '<button class="lib-add" onclick="openPhoto()">+ 导入笔记</button></div><div class="lib-grid">';
+    '<div class="s">内置词库与导入内容分开管理；可收藏词条、添加标签，并建立自己的复习词库。</div></div>'+
+    '<button class="lib-add" onclick="openPhoto()">+ 导入笔记</button></div>'+
+    '<div class="lib-create-deck"><label for="libDeckName">新词库</label><input id="libDeckName" maxlength="32" placeholder="例如：本周重点搭配"><button class="lib-add" onclick="createLibraryDeck()">创建词库</button></div>'+
+    '<div class="lib-grid">';
   notes.forEach(function(n){
     var d=dueCount(n);
-    h+='<div class="lib-card" onclick="openNote(\''+n.id+'\')">'+
+    h+='<div class="lib-card" role="button" tabindex="0" onclick="openNote(\''+n.id+'\')">'+
        (d>0?'<span class="due"></span>':'')+
        '<div class="ic"></div><div class="tt">'+esc(n.title)+'</div>'+
-       '<div class="meta">知识点 <b>'+n.idx.length+'</b> 组'+(d>0?' · <b>'+d+'</b> 待复习':'')+'</div></div>';
+       '<div class="meta">知识点 <b>'+n.idx.length+'</b> 组'+(d>0?' · <b>'+d+'</b> 待复习':'')+'</div>'+
+       (n.kind==='deck'?'<button type="button" class="lib-delete-deck" onclick="event.stopPropagation();deleteLibraryDeck(\''+n.metaId+'\')">删除</button>':'')+'</div>';
   });
   h+='</div>';
-  if(notes.length===2)h+='<div class="lib-empty">现有 <b>中式表达</b> 与 <b>英语重点短语</b> 两本。<br>拍照导入笔记后，会按归因另开新格。</div>';
   root.innerHTML=h;
 }
 function openNote(id){curNote=findNote(id);curTool='map';clozePage=0;quizPage=0;noteMsg='';renderNote()}
@@ -1593,6 +1763,8 @@ function renderNote(){
   var aiBtnLabel=curTool==='map'?'AI 整理导图':(curTool==='cloze'?'AI 挑关键词':'AI 出判断题');
   var h='<div class="nd-back" onclick="libHome()">← 资料</div>'+
     '<div class="nd-title">'+esc(n.title)+'</div>'+
+    (n.kind==='deck'?'<div class="nd-sub"><button class="lib-delete-deck" onclick="deleteLibraryDeck(\\''+n.metaId+'\\')">删除此自定义词库</button></div>':'')+
+    '<div class="duo-note">句子旁的「朗读」使用设备语音合成；收藏、标签和自定义词库只保存在本机。JSON 备份会包含这些管理信息。</div>'+
     '<div class="nd-sub">'+n.idx.length+' 组知识点 · '+dueCount(n)+' 条待复习'+(noteMsg?' · '+esc(noteMsg):'')+'</div>'+
     '<div class="nd-tools">'+
       '<button class="'+(curTool==='map'?'on':'')+'" onclick="setTool(\'map\')">思维导图</button>'+
@@ -1608,11 +1780,31 @@ function renderNote(){
   root.innerHTML=h+'</div>';
 }
 
+/* 设备/浏览器语音合成：用户主动触发，本应用不会将句子发送到语音 API。 */
+function speakItem(i){
+  var item=itemAt(i),text=String((item&&(item.g||item.b))||'').trim();
+  if(!text)return;
+  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){
+    alert('当前设备不支持语音合成；可继续使用文字练习。');return;
+  }
+  try{
+    window.speechSynthesis.cancel();
+    var utterance=new window.SpeechSynthesisUtterance(text);
+    utterance.lang='en-GB';utterance.rate=0.92;utterance.pitch=1;
+    var voices=window.speechSynthesis.getVoices?window.speechSynthesis.getVoices():[];
+    var voice=voices.filter(function(v){return /^en-GB/i.test(v.lang)})[0]||voices.filter(function(v){return /^en-/i.test(v.lang)})[0];
+    if(voice)utterance.voice=voice;
+    window.speechSynthesis.speak(utterance);
+  }catch(e){alert('语音合成暂不可用，请继续使用文字练习。')}
+}
+function stopLibrarySpeech(){try{if(window.speechSynthesis)window.speechSynthesis.cancel()}catch(e){}}
 /* 思维导图：本 → 句 → 关键词；节点按复发风险着色，可展开收起，点叶子直达挖空卡 */
 function mindLeaf(i){
   var r=noteRisk(i),cls=r>0.55?'hi':(r>0.3?'md':'lo');
   var g=itemAt(i).g||itemAt(i).b||'',short=g.split(/\s+/).slice(0,7).join(' ');
-  return '<li><span class="node"><span class="fold" onclick="fold(this)">−</span><span class="dot '+cls+'"></span>'+esc(short)+(short.length<g.length?'…':'')+'</span>'+
+  return '<li><span class="node"><span class="fold" onclick="fold(this)">−</span><span class="dot '+cls+'"></span>'+esc(short)+(short.length<g.length?'…':'')+
+    '<button type="button" class="lib-speak" onclick="speakItem('+i+')" aria-label="朗读英文句子">朗读</button></span>'+
+    libraryItemTools(i)+
     '<ul class="leaf"><li><span class="node" onclick="jumpCloze('+i+')">'+esc(itemAt(i).cn||g)+' <em>→ 挖空</em></span></li></ul></li>';
 }
 function renderMap(n){

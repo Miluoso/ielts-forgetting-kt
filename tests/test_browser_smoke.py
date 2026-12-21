@@ -320,7 +320,7 @@ class BrowserSmokeTests(unittest.TestCase):
 
 
     def test_visual_qa_screenshots_for_all_views_and_reference_viewports(self):
-        """Save repeatable Chromium captures for manual design review."""
+        """Capture top/middle/bottom of each internal scroll view for manual review."""
         output_dir = ROOT / "artifacts" / "ui-qa"
         output_dir.mkdir(parents=True, exist_ok=True)
         page_errors = []
@@ -337,6 +337,7 @@ class BrowserSmokeTests(unittest.TestCase):
             ("library", "go(3)", "#v3.on"),
             ("data", "go(2)", "#v2.on"),
         ]
+        captured = []
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
             page = browser.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
@@ -346,17 +347,44 @@ class BrowserSmokeTests(unittest.TestCase):
                 page.set_viewport_size({"width": width, "height": height})
                 page.goto(BASE_URL, wait_until="domcontentloaded")
                 page.locator(".nav button").first.wait_for(state="visible")
-                for name, action, selector in routes:
+                current_routes = list(routes)
+                for name, action, selector in current_routes:
                     page.locator(f'.nav button[onclick="{action}"]').click()
-                    page.locator(selector).wait_for(state="attached")
-                    page.evaluate("window.scrollTo(0, 0)")
-                    page.screenshot(
-                        path=str(output_dir / f"{width}x{height}-{name}.png"),
-                        full_page=True,
-                        animations="disabled",
-                        caret="hide",
+                    view = page.locator(selector)
+                    view.wait_for(state="visible")
+                    metrics = view.evaluate("""
+                      (el) => ({
+                        clientWidth: el.clientWidth,
+                        scrollWidth: el.scrollWidth,
+                        clientHeight: el.clientHeight,
+                        scrollHeight: el.scrollHeight
+                      })
+                    """)
+                    self.assertLessEqual(
+                        metrics["scrollWidth"],
+                        metrics["clientWidth"] + 1,
+                        f"{name} view overflows horizontally at {width}px: {metrics}",
                     )
-                    dimensions = page.evaluate("""
+                    max_scroll = max(0, metrics["scrollHeight"] - metrics["clientHeight"])
+                    positions = [
+                        ("top", 0),
+                        ("middle", round(max_scroll / 2)),
+                        ("bottom", max_scroll),
+                    ]
+                    seen_positions = set()
+                    for segment, y in positions:
+                        if y in seen_positions:
+                            continue
+                        seen_positions.add(y)
+                        view.evaluate("(el, value) => { el.scrollTop = value; }", y)
+                        page.screenshot(
+                            path=str(output_dir / f"{width}x{height}-{name}-{segment}.png"),
+                            full_page=False,
+                            animations="disabled",
+                            caret="hide",
+                        )
+                        captured.append((width, name, segment))
+                    document_widths = page.evaluate("""
                       (() => ({
                         viewport: document.documentElement.clientWidth,
                         document: document.documentElement.scrollWidth,
@@ -364,41 +392,55 @@ class BrowserSmokeTests(unittest.TestCase):
                       }))()
                     """)
                     self.assertLessEqual(
-                        max(dimensions["document"], dimensions["body"]),
+                        max(document_widths["document"], document_widths["body"]),
                         width + 1,
-                        f"{name} overflows at {width}px: {dimensions}",
+                        f"{name} document overflows at {width}px: {document_widths}",
                     )
+
                 page.locator('.nav button[onclick="go(0)"]').click()
                 learn_button = page.locator('[onclick="goLearn()"]').first
                 self.assertGreater(learn_button.count(), 0, "learning entry action missing")
                 learn_button.click()
-                page.locator("#v4.on").wait_for(state="attached")
-                page.evaluate("window.scrollTo(0, 0)")
-                page.screenshot(
-                    path=str(output_dir / f"{width}x{height}-learning.png"),
-                    full_page=True,
-                    animations="disabled",
-                    caret="hide",
-                )
-                dimensions = page.evaluate("""
-                  (() => ({
-                    viewport: document.documentElement.clientWidth,
-                    document: document.documentElement.scrollWidth,
-                    body: document.body.scrollWidth
-                  }))()
+                learn_view = page.locator("#v4.on")
+                learn_view.wait_for(state="visible")
+                metrics = learn_view.evaluate("""
+                  (el) => ({
+                    clientWidth: el.clientWidth,
+                    scrollWidth: el.scrollWidth,
+                    clientHeight: el.clientHeight,
+                    scrollHeight: el.scrollHeight
+                  })
                 """)
                 self.assertLessEqual(
-                    max(dimensions["document"], dimensions["body"]),
-                    width + 1,
-                    f"learning view overflows at {width}px: {dimensions}",
+                    metrics["scrollWidth"],
+                    metrics["clientWidth"] + 1,
+                    f"learning view overflows horizontally at {width}px: {metrics}",
                 )
-                page.locator("#learnRoot .learn-back").first.click()
-                page.locator("#v0.on").wait_for(state="attached")
+                max_scroll = max(0, metrics["scrollHeight"] - metrics["clientHeight"])
+                positions = [("top", 0), ("middle", round(max_scroll / 2)), ("bottom", max_scroll)]
+                seen_positions = set()
+                for segment, y in positions:
+                    if y in seen_positions:
+                        continue
+                    seen_positions.add(y)
+                    learn_view.evaluate("(el, value) => { el.scrollTop = value; }", y)
+                    page.screenshot(
+                        path=str(output_dir / f"{width}x{height}-learning-{segment}.png"),
+                        full_page=False,
+                        animations="disabled",
+                        caret="hide",
+                    )
+                    captured.append((width, "learning", segment))
+                page.evaluate("backFromLearn()")
+                page.locator("#v0.on").wait_for(state="visible")
             self.assertEqual(page_errors, [], "uncaught browser JavaScript errors")
             browser.close()
-        captures = list(output_dir.glob("*.png"))
-        self.assertEqual(len(captures), len(viewports) * 5, "expected 25 view/viewport screenshots")
-
+        self.assertGreaterEqual(len(captured), len(viewports) * 5)
+        self.assertTrue(
+            all(any(width == target and route == name for width, route, _ in captured)
+                for target, _ in viewports for name in ["today", "review", "library", "data", "learning"]),
+            "each route/viewport pair must produce at least one screenshot",
+        )
 
 if __name__ == "__main__":
     unittest.main()

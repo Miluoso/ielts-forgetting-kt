@@ -671,6 +671,11 @@ function csvCell(value){
   if(/^[\s]*[=+\-@]/.test(text))text="'"+text;
   return '"'+text.replace(/"/g,'""')+'"';
 }
+function normalizeCsvCell(value){
+  value=value==null?'':String(value);
+  if(/^'(?=\s*[=+\-@])/.test(value))value=value.slice(1);
+  return value.trim();
+}
 function parseCsv(text){
   text=String(text).replace(/^\uFEFF/,'');
   var rows=[],row=[],cell='',quoted=false;
@@ -741,8 +746,7 @@ function importCsv(ev){
       rows.forEach(function(row){
         function field(name){
           var value=positions[name]==null?'':String(row[positions[name]]||'');
-          if(/^'(?=\s*[=+\-@])/.test(value))value=value.slice(1);
-          return value.trim();
+          return normalizeCsvCell(value);
         }
         var original=field('original'),corrected=field('corrected');
         if(!original&&!corrected)return;

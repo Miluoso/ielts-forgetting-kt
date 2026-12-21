@@ -37,6 +37,7 @@
 - **预测建模**：第一版为 13 特征 LR / GBDT（`scripts/03_baseline.py`）；第二版为按学习者分组的序列模型（`src/akt_model.py` 是 AKT-inspired 单头因果注意力变体，不是 canonical AKT）。
 - **时间外推**：calendar-time v1 切分预先冻结——validation cutoff `2013-03-08T00:00:00Z`，final-test `2013-03-10T00:00:00Z` 至 `2013-03-13T00:00:00Z`，不得事后移动（[docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)）。
 - **冷启动诊断**：`scripts/54_temporal_model_ladder.py` 在时间外推 final-test 中按历史事件数报告 1–10、11–25、26–50、51–100、101+ 五档预测质量，并与 L0 总体发生率基线做同事件配对比较；这是预测可靠性诊断，不是固定节奏 vs 模型排序的因果 A/B。真实数据未跑，尚无冷启动性能数字。
+- **冷启动策略试点**：`scripts/57_cold_start_policy_trial.py` 已提供前 100 次条目级区组随机分配、7 天延迟回忆结果评估与区组随机化检验；这是探索性 learner-item 试点，不等于整套产品的 learner-level A/B。模型策略必须先冻结并通过独立离线验证；真实试验尚未执行。方案见 [docs/17](docs/17_前100次固定节奏与模型排序随机化试点.md)。
 - **IELTS 小样本复测**：`scripts/56_ielts_pilot_eval.py` 读取匿名日志模板，要求事先冻结 UTC cutoff，使用严格 past-only 特征，对 L0 发生率基线和 L1 逻辑回归报告 AUC / Brier / ECE 与学习者聚类区间。真实日志尚未提供，因此当前没有 N 或实测成绩（细节见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)）。
 - **产品**：单页 HTML/CSS/JS 四栏应用，排期内核 FSRS-5；可选 FastAPI / SQLite 证据账本仅本地 loopback 使用，无账号认证，`user_id` 只是分区键。账本查询见 `analyses/sql_capability.sql`（窗口函数序列分析、JSON 提取、条件聚合、EXPLAIN 索引验证），与 Python 路径的等价对照见 `results/sql_vs_python.md`；FSRS 状态转移仍在 Python。
 
@@ -56,7 +57,7 @@
 ### 4.1 指标与区间
 
 - **区分度**：ROC-AUC（全局）与**学习者内 AUC**（同一学习者内部比较正负预测排序，须区分 pair-weighted 与 learner-macro 两种聚合）。全局 AUC 会把「不同学习者之间的水平差」与「同一学习者内部的排序」混在一起，第一版的失败正来自这里。
-- **概率质量**：Brier、log-loss、ECE 与可靠性分箱，分箱须连同样本量和实测命中率解释。
+- **概率质量**：Brier、log-loss、ECE 与可靠性分箱，分箱须连同样本量和实测命中率解释。全局 AUC 也已加入 exact tie-aware learner-cluster percentile bootstrap 95% CI；bootstrap 对整位学习者重采样，不把事件行视为独立样本。
 - **区间**：以学习者为 cluster 重采样；模型间比较只在完全相同的测试事件行上做 paired bootstrap。事件行不能当独立样本。
 
 ### 4.2 证伪与撤回记录
@@ -105,7 +106,7 @@ python scripts/56_ielts_pilot_eval.py data/local/ielts_review_log.csv \\
   --test-cutoff <预先冻结的UTC测试截止时间>
 ```
 
-预测模型重训（修正协议）、calendar-time 实验与 IELTS 小样本复测见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)；原始数据、逐事件文件与权重留在本地，不入库。
+预测模型重训（修正协议）、calendar-time 实验与 IELTS 小样本复测见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)；前 100 次策略试点见 [docs/17](docs/17_前100次固定节奏与模型排序随机化试点.md)。原始数据、逐事件文件与权重留在本地，不入库。
 
 ### 5.3 目录结构
 
@@ -116,13 +117,13 @@ scripts/    00–61 编号脚本：下载、清洗、EDA、基线、序列模型
 results/    聚合指标 JSON/CSV（历史产物，状态见 docs/INDEX.md）
 figures/    聚合统计图
 docs/       文档导航 docs/INDEX.md；历史 docs/HISTORY.md；研究协议 docs/12、docs/16
-tests/      200 项 unittest（CI 在 .github/workflows/ci.yml 运行）
+tests/      208 项 unittest（CI 在 .github/workflows/ci.yml 运行）
 archive/ models/ server/ tools/   本地模型产物、可选本地 API 与辅助工具
 ```
 
 ### 5.4 自动化检查
 
-CI（`.github/workflows/ci.yml`）运行 195 项单元/跨层测试、`scripts/53_smoke.py`、`scripts/52_verify_readme.py` 与发布 HTML 一致性检查；2026-12-21 的提交在 Actions 上通过，实时状态见仓库 Actions 页。真实 iOS/Android、Safari/Firefox、读屏与人工视觉走查尚未完成。
+CI（`.github/workflows/ci.yml`）运行 208 项单元/跨层测试、`scripts/53_smoke.py`、`scripts/52_verify_readme.py` 与发布 HTML 一致性检查；2026-12-21 的提交在 Actions 上通过，实时状态见仓库 Actions 页。真实 iOS/Android、Safari/Firefox、读屏与人工视觉走查尚未完成。
 
 ## 6. 详细历史
 

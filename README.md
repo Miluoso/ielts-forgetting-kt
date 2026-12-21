@@ -17,7 +17,7 @@
 | 卡片内配对 | 1,698,883 对；短间隔 0.9211（中位 0.07 天）vs 长间隔 0.9084（中位 5.07 天），差 **−1.28pp** | 同一 (学习者, 知识点) 组内取最短与最长间隔 | 未计算 | 自跑：`scripts/32_gap_within_item.py` → `results/gap_within_item.json`；2026-12-21 复跑一致 |
 | 熟练度分层 | 层间差 **10.2pp**（≤6h 档）；层内间隔效应最大 4.7pp（95–100% 层），比值 2.2× | 3,499 个知识点（≥200 事件），熟练度用留一法定义 | 未计算 | 自跑：`scripts/33_forgetting_layers.py` → `results/forgetting_layers.json`、`results/heterogeneity.json` |
 | 单条预测（learner-disjoint / calendar-time） | 无当前有效 AUC / Brier / ECE | 需在修正协议与独立测试集上重训，见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md) | — | 待重训 |
-| 真实 IELTS 错句复习效果 | 未验证 | 尚无真实复习日志与预注册对照 | — | 未测 |
+| 真实 IELTS 错句复习效果 | 未验证 | 匿名日志模板与小样本时序评估脚本已准备；尚无真实日志 | — | 未测 |
 
 **引用对照（非自跑）**：艾宾浩斯教科书曲线 `exp(-t/1.25)`（1 天后保留约 45%，Ebbinghaus 1885）；AKT 原论文在 ASSISTments 报告 AUC 0.7702（Ghosh et al., KDD 2020）。本仓库的 AKT-inspired 变体在 ASSISTments 的历史最佳验证 AUC 为 0.7342，属旧快照，不列入有效结果。
 
@@ -34,7 +34,8 @@
 - **描述性分析**：间隔 → 保留率分桶后，用常数线、对数、幂律、指数四种形式加权拟合（`scripts/31`）；再做组内配对（`scripts/32`）与熟练度分层（`scripts/33`），控制卡片难度混杂。
 - **预测建模**：第一版为 13 特征 LR / GBDT（`scripts/03_baseline.py`）；第二版为按学习者分组的序列模型（`src/akt_model.py` 是 AKT-inspired 单头因果注意力变体，不是 canonical AKT）。
 - **时间外推**：calendar-time v1 切分预先冻结——validation cutoff `2013-03-08T00:00:00Z`，final-test `2013-03-10T00:00:00Z` 至 `2013-03-13T00:00:00Z`，不得事后移动（[docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)）。
-- **冷启动诊断**：`scripts/54_temporal_model_ladder.py` 在时间外推 final-test 中按历史事件数报告 1–10、11–25、26–50、51–100、101+ 五档预测质量，并与 L0 总体发生率基线做同事件配对比较；这是预测可靠性诊断，不是固定节奏 vs 模型排序的因果 A/B。真实数据未跑，尚无冷启动性能数字（细节见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)）。
+- **冷启动诊断**：`scripts/54_temporal_model_ladder.py` 在时间外推 final-test 中按历史事件数报告 1–10、11–25、26–50、51–100、101+ 五档预测质量，并与 L0 总体发生率基线做同事件配对比较；这是预测可靠性诊断，不是固定节奏 vs 模型排序的因果 A/B。真实数据未跑，尚无冷启动性能数字。
+- **IELTS 小样本复测**：`scripts/56_ielts_pilot_eval.py` 读取匿名日志模板，要求事先冻结 UTC cutoff，使用严格 past-only 特征，对 L0 发生率基线和 L1 逻辑回归报告 AUC / Brier / ECE 与学习者聚类区间。真实日志尚未提供，因此当前没有 N 或实测成绩（细节见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)）。
 - **产品**：单页 HTML/CSS/JS 四栏应用，排期内核 FSRS-5；可选 FastAPI / SQLite 证据账本仅本地 loopback 使用，无账号认证，`user_id` 只是分区键。账本查询见 `analyses/sql_capability.sql`（窗口函数序列分析、JSON 提取、条件聚合、EXPLAIN 索引验证），与 Python 路径的等价对照见 `results/sql_vs_python.md`；FSRS 状态转移仍在 Python。
 
 ### 3.3 合规与版权
@@ -93,9 +94,13 @@ python scripts/32_gap_within_item.py                       # → results/gap_wit
 python scripts/33_forgetting_layers.py                     # → figures/forgetting_by_mastery.png
 python scripts/52_verify_readme.py                         # 复核历史归档中每个数字的出处
 python scripts/70_sql_demos.py                             # SQL 能力演示与 Python 等价对照
+# 自有 IELTS 日志验证（请传入本地匿名 CSV，cutoff 必须预先冻结）
+python scripts/56_ielts_pilot_eval.py data/local/ielts_review_log.csv \\
+  --validation-cutoff <预先冻结的UTC验证截止时间> \\
+  --test-cutoff <预先冻结的UTC测试截止时间>
 ```
 
-预测模型重训（修正协议）见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)；原始数据、逐事件文件与权重留在本地，不入库。
+预测模型重训（修正协议）、calendar-time 实验与 IELTS 小样本复测见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)；原始数据、逐事件文件与权重留在本地，不入库。
 
 ### 5.3 目录结构
 

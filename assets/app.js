@@ -614,7 +614,7 @@ function importData(ev){
         if(!hasKey&&k==='kt_library_meta_v1')value=storageGet(k);
         incoming[k]=validateBackupValue(k,value);
       });
-      /* 先验证全部字段，再提交；文件里为 null/缺失的键代表清空，而不是沿用旧数据。 */
+      /* 先验证全部字段，再提交；显式 null 表示清空，旧备份缺少 library meta 键时保留本机数据。 */
       DATA_KEYS.forEach(function(k){
         if(incoming[k]===null)localStorage.removeItem(k);
         else localStorage.setItem(k,incoming[k]);
@@ -1796,7 +1796,7 @@ function renderNote(){
   var aiBtnLabel=curTool==='map'?'AI 整理导图':(curTool==='cloze'?'AI 挑关键词':'AI 出判断题');
   var h='<div class="nd-back" onclick="libHome()">← 资料</div>'+
     '<div class="nd-title">'+esc(n.title)+'</div>'+
-    (n.kind==='deck'?'<div class="nd-sub"><button class="lib-delete-deck" onclick="deleteLibraryDeck(\\''+n.metaId+'\\')">删除此自定义词库</button></div>':'')+
+    (n.kind==='deck'?'<div class="nd-sub"><button class="lib-delete-deck" onclick="deleteLibraryDeck(\''+n.metaId+'\')">删除此自定义词库</button></div>':'')+
     '<div class="duo-note">句子旁的「朗读」使用设备语音合成；收藏、标签和自定义词库只保存在本机。JSON 备份会包含这些管理信息。</div>'+
     '<div class="nd-sub">'+n.idx.length+' 组知识点 · '+dueCount(n)+' 条待复习'+(noteMsg?' · '+esc(noteMsg):'')+'</div>'+
     '<div class="nd-tools">'+
@@ -1813,7 +1813,7 @@ function renderNote(){
   root.innerHTML=h+'</div>';
 }
 
-/* 设备/浏览器语音合成：用户主动触发，本应用不会将句子发送到语音 API。 */
+/* 设备/浏览器语音合成：用户主动触发，不调用项目 API；实际声音由浏览器/操作系统提供。 */
 function speakItem(i){
   var item=itemAt(i),text=String((item&&(item.g||item.b))||'').trim();
   if(!text)return;
@@ -2020,6 +2020,8 @@ function renderLearnCard(){
   var i=learnQueue[learnPos],it=itemAt(i);
   var cn=it.cn||it.g||'',tc=CATS[learnCat];
   var SR=(window.SpeechRecognition||window.webkitSpeechRecognition);
+  var speechPrivacyNote=SR?
+    '<div class="speech-privacy" role="note">语音输入由浏览器或系统的识别服务处理；部分实现可能将音频发送给服务提供方。也可以直接手动输入。</div>':'';
   var h='<button class="learn-back" onclick="learnHome()">← 学习格子</button>'+
     '<div class="learn-session">'+
     '<div class="learn-topic"><div class="tk">THEME · '+esc(tc.k)+'</div>'+
@@ -2029,6 +2031,7 @@ function renderLearnCard(){
     '<div class="learn-q">'+esc(cn)+'</div>'+
     '<div class="learn-write" id="learnStage">'+
       '<textarea id="dictIn" rows="3" placeholder="默写这句英文，系统按还原度自动判分…"></textarea>'+
+      speechPrivacyNote+
       '<div class="lw-row">'+
         '<button class="ghost"'+(SR?' onclick="startDictVoice()"':' disabled title="当前浏览器不支持语音输入"')+'>'+(SR?'语音输入':'语音不可用')+'</button>'+
         '<button class="ghost" onclick="skipLearn()">跳过</button>'+

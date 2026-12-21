@@ -105,8 +105,8 @@ class ColdStartPolicyTrialTests(unittest.TestCase):
         self.assertGreaterEqual(result["randomization"]["permutation_test"]["p_value"], 0.0)
         self.assertLessEqual(result["randomization"]["permutation_test"]["p_value"], 1.0)
         self.assertEqual(result["primary_outcome"]["learner_cluster_95_ci"]["status"], "not_estimated")
-        self.assertNotIn("learner_id", str(result))
-        self.assertNotIn("item_id", str(result))
+        self.assertNotIn("learner-0", str(result))
+        self.assertNotIn("item-0-", str(result))
 
     def test_multi_learner_pilot_gets_learner_cluster_interval(self):
         result = trial.evaluate_trial(

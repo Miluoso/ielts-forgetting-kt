@@ -28,8 +28,11 @@
   <button onclick="document.getElementById('importFile').click()">import backup</button>
   <button onclick="exportCsv()">export vocabulary CSV</button>
   <button onclick="document.getElementById('importCsvFile').click()">import vocabulary CSV</button>
+  <button onclick="exportXlsx()">export vocabulary XLSX</button>
+  <button onclick="document.getElementById('importXlsxFile').click()">import vocabulary XLSX</button>
   <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(event)">
   <input type="file" id="importCsvFile" accept=".csv,text/csv" style="display:none" onchange="importCsv(event)">
+  <input type="file" id="importXlsxFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none" onchange="importXlsx(event)">
   <hr>
   <label class="opt" for="aiCloudChk"><div><div class="ot">允许云端 AI</div><div class="od">开启后，笔记英文句子会发往第三方模型（Puter · GPT-4o-mini）；关闭时仅在本地规则生成。</div></div><input type="checkbox" id="aiCloudChk" onchange="setCloudAI(this.checked)"></label>
   <hr>

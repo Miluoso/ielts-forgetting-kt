@@ -142,6 +142,11 @@ class ProductFlowTests(unittest.TestCase):
                 "kt_phrase_rec": "[]",
                 "kt_photo": json.dumps([phrase], ensure_ascii=False),
                 "kt_ai_cache": "{}",
+                "kt_library_meta_v1": json.dumps({
+                    "favorites": {"item:0": True},
+                    "tags": {"item:0": ["grammar", "idiom"]},
+                    "decks": [{"id": "deck_test", "name": "Test deck", "items": ["item:0"]}],
+                }, ensure_ascii=False),
             },
         }
         page.locator("#importFile").set_input_files({
@@ -155,6 +160,10 @@ class ProductFlowTests(unittest.TestCase):
             1,
         )
         self.assertIsNotNone(page.evaluate("localStorage.getItem('kt_photo')"))
+        library_meta = page.evaluate("loadLibraryMeta()")
+        self.assertTrue(library_meta["favorites"]["item:0"])
+        self.assertEqual(library_meta["tags"]["item:0"], ["grammar", "idiom"])
+        self.assertEqual(library_meta["decks"][0]["name"], "Test deck")
 
         page.on("dialog", lambda dialog: dialog.accept())
         page.evaluate("clearData()")
@@ -279,6 +288,245 @@ class ProductFlowTests(unittest.TestCase):
         self.assertIn("He go to school.", exported)
         self.assertIn("He goes to school.", exported)
         self.assertIn("第三人称单数", exported)
+        self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
+
+
+
+    def test_legacy_backup_without_library_metadata_preserves_newer_local_state(self):
+        page = self.page
+        existing = {
+            "favorites": {"item:0": True},
+            "tags": {"item:0": ["grammar"]},
+            "decks": [{"id": "deck_keep", "name": "Keep me", "items": ["item:0"]}],
+        }
+        page.evaluate(
+            "(value) => localStorage.setItem('kt_library_meta_v1', JSON.stringify(value))",
+            existing,
+        )
+        legacy_backup = {
+            "app": "ielts-forgetting-kt",
+            "version": 1,
+            "data": {
+                "kt_v2": "[]",
+                "kt_checkin": "[]",
+                "kt_phrase_rec": "[]",
+                "kt_photo": "[]",
+                "kt_ai_cache": "{}",
+            },
+        }
+        page.on("dialog", lambda dialog: dialog.accept())
+        page.locator("#importFile").set_input_files({
+            "name": "legacy-backup.json",
+            "mimeType": "application/json",
+            "buffer": json.dumps(legacy_backup).encode("utf-8"),
+        })
+        page.wait_for_function("document.getElementById('todayStat').textContent.includes('restored')")
+        restored = page.evaluate("loadLibraryMeta()")
+        self.assertTrue(restored["favorites"]["item:0"])
+        self.assertEqual(restored["tags"]["item:0"], ["grammar"])
+        self.assertEqual(restored["decks"][0]["id"], "deck_keep")
+        self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
+
+    def test_library_favorites_tags_and_custom_decks_share_stable_item_ids(self):
+        page = self.page
+        page.locator('.nav button[onclick="go(3)"]').click()
+        result = page.evaluate("""
+          (() => {
+            const id = createLibraryDeck('Weekly review');
+            toggleFavorite(0);
+            setItemTags(0, 'grammar, verb');
+            setDeckMembership(0, id, true);
+            return {
+              id,
+              favorite: findNote('favorites').idx.includes(0),
+              tags: findNote('tag_grammar').idx.includes(0),
+              deck: findNote('deck_' + id).idx.includes(0),
+              totalBuiltins: allLibraryIndices().length
+            };
+          })()
+        """)
+        self.assertTrue(result["favorite"], result)
+        self.assertTrue(result["tags"], result)
+        self.assertTrue(result["deck"], result)
+        self.assertGreater(result["totalBuiltins"], 1000, result)
+        page.evaluate("openNote('favorites')")
+        self.assertEqual(page.locator("#libRoot .lib-fav").get_attribute("aria-pressed"), "true")
+        self.assertIn("朗读", page.locator("#libRoot .lib-speak").first.inner_text())
+        page.evaluate("(id) => openNote('deck_' + id)", result["id"])
+        self.assertEqual(page.locator("#libRoot .lib-delete-deck").count(), 1)
+        page.on("dialog", lambda dialog: dialog.accept())
+        page.locator("#libRoot .lib-delete-deck").click()
+        page.wait_for_function(
+            "(id) => !allNotes().some(note => note.id === 'deck_' + id)",
+            arg=result["id"],
+        )
+        self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
+
+    def test_device_speech_synthesis_is_user_triggered_and_stops_on_navigation(self):
+        page = self.page
+        result = page.evaluate("""
+          (() => {
+            const synth = {
+              cancelCount: 0, spoken: null,
+              cancel() { this.cancelCount += 1; },
+              getVoices() { return [{lang: 'en-GB', name: 'Test English'}]; },
+              speak(utterance) { this.spoken = utterance; }
+            };
+            Object.defineProperty(window, 'speechSynthesis', {
+              configurable: true, value: synth
+            });
+            window.SpeechSynthesisUtterance = function(text) { this.text = text; };
+            speakItem(0);
+            const afterSpeak = {
+              count: synth.cancelCount,
+              text: synth.spoken.text,
+              lang: synth.spoken.lang,
+              voice: synth.spoken.voice && synth.spoken.voice.lang
+            };
+            go(0);
+            return {afterSpeak, afterNavigation: synth.cancelCount};
+          })()
+        """)
+        self.assertEqual(result["afterSpeak"]["count"], 1)
+        self.assertTrue(result["afterSpeak"]["text"])
+        self.assertEqual(result["afterSpeak"]["lang"], "en-GB")
+        self.assertEqual(result["afterSpeak"]["voice"], "en-GB")
+        self.assertEqual(result["afterNavigation"], 2)
+        self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
+
+    def test_xlsx_import_reuses_csv_validation_and_xlsx_export_is_user_data_only(self):
+        page = self.page
+        page.evaluate("""
+          (() => {
+            window.__xlsxCsv = [
+              'category,original,corrected,explanation,translation,source,timestamp',
+              '"搭配错误","He did a decision.","He made a decision.","verb collocation","他做了决定","xlsx",1730000000000'
+            ].join('\\r\\n');
+            window.XLSX = {
+              read() {
+                return {SheetNames: ['Vocabulary'], Sheets: {Vocabulary: {'!ref': 'A1:G2'}}};
+              },
+              utils: {
+                decode_range() { return {s: {r: 0, c: 0}, e: {r: 1, c: 6}}; },
+                encode_cell() { return 'A1'; },
+                sheet_to_csv() { return window.__xlsxCsv; },
+                aoa_to_sheet(rows) { return {rows}; },
+                book_new() { return {}; },
+                book_append_sheet(book, sheet) { book.sheet = sheet; }
+              },
+              writeFile(book, filename) {
+                window.__xlsxExport = {filename, rows: book.sheet.rows};
+              }
+            };
+          })()
+        """)
+        page.on("dialog", lambda dialog: dialog.accept())
+        page.locator("#importXlsxFile").set_input_files({
+            "name": "vocabulary.xlsx",
+            "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "buffer": b"mock xlsx bytes",
+        })
+        page.wait_for_function(
+            "BANK.some(item => item.photo && item.b === 'He did a decision.')"
+        )
+        page.evaluate("exportXlsx()")
+        page.wait_for_function("Boolean(window.__xlsxExport)")
+        exported = page.evaluate("window.__xlsxExport")
+        self.assertEqual(exported["filename"].split(".")[-1], "xlsx")
+        self.assertEqual(len(exported["rows"]), 2, exported)
+        self.assertIn("He did a decision.", exported["rows"][1])
+        self.assertNotIn(
+            "As society has developed, living standards have improved.",
+            json.dumps(exported["rows"]),
+        )
+        self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
+
+
+
+    def test_speech_recognition_displays_provider_processing_notice(self):
+        page = self.browser.new_page(viewport={"width": 390, "height": 844})
+        page_errors = []
+        page.on("pageerror", lambda error: page_errors.append(str(error)))
+        page.add_init_script("""
+          window.SpeechRecognition = function() {
+            this.start = function() {};
+            this.stop = function() {};
+          };
+        """)
+        page.goto(BASE_URL, wait_until="domcontentloaded")
+        page.evaluate("goLearn(); openLearnCell(0)")
+        note = page.locator(".speech-privacy")
+        note.wait_for(state="visible")
+        self.assertIn("可能将音频发送给服务提供方", note.inner_text())
+        self.assertEqual(page_errors, [], "uncaught browser JavaScript errors")
+        page.close()
+
+    def test_xlsx_formula_cells_are_rejected_before_import(self):
+        page = self.page
+        dialogs = []
+        page.on("dialog", lambda dialog: (dialogs.append(dialog.message), dialog.accept()))
+        page.evaluate("""
+          window.XLSX = {
+            read() {
+              return {
+                SheetNames: ['Vocabulary'],
+                Sheets: {Vocabulary: {'!ref': 'A1', A1: {t: 'n', v: 2, f: '1+1'}}}
+              };
+            },
+            utils: {
+              decode_range() { return {s: {r: 0, c: 0}, e: {r: 0, c: 0}}; },
+              encode_cell() { return 'A1'; },
+              sheet_to_csv() { throw new Error('must not convert a formula workbook'); }
+            }
+          };
+        """)
+        before = page.evaluate("BANK.filter(item => item.photo).length")
+        page.locator("#importXlsxFile").set_input_files({
+            "name": "formula.xlsx",
+            "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "buffer": b"mock formula workbook",
+        })
+        page.wait_for_function("document.getElementById('importXlsxFile').value === ''")
+        after = page.evaluate("BANK.filter(item => item.photo).length")
+        self.assertEqual(before, after)
+        self.assertTrue(any("公式" in message for message in dialogs), dialogs)
+        self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
+
+    def test_library_management_controls_remain_usable_on_narrow_screens(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 780})
+        page.locator('.nav button[onclick="go(3)"]').click()
+        page.evaluate("""
+          (() => {
+            const id = createLibraryDeck('Mobile review');
+            toggleFavorite(0);
+            setItemTags(0, 'mobile');
+            setDeckMembership(0, id, true);
+            openNote('builtin');
+          })()
+        """)
+        metrics = page.evaluate("""
+          (() => {
+            const root = document.getElementById('libRoot');
+            const fav = root.querySelector('.lib-fav');
+            const speak = root.querySelector('.lib-speak');
+            const input = root.querySelector('.lib-tags input');
+            return {
+              rootWidth: root.clientWidth,
+              rootScrollWidth: root.scrollWidth,
+              viewportWidth: document.documentElement.clientWidth,
+              favoriteHeight: fav.getBoundingClientRect().height,
+              speakHeight: speak.getBoundingClientRect().height,
+              tagInputWidth: input.getBoundingClientRect().width,
+              pageScrollWidth: document.documentElement.scrollWidth
+            };
+          })()
+        """)
+        self.assertLessEqual(metrics["rootScrollWidth"], metrics["rootWidth"] + 1, metrics)
+        self.assertLessEqual(metrics["pageScrollWidth"], metrics["viewportWidth"] + 1, metrics)
+        self.assertGreaterEqual(metrics["favoriteHeight"], 24, metrics)
+        self.assertGreaterEqual(metrics["speakHeight"], 24, metrics)
+        self.assertGreater(metrics["tagInputWidth"], 80, metrics)
         self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
 
 if __name__ == "__main__":

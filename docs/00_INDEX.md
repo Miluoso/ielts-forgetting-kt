@@ -43,6 +43,7 @@
 | `assets/app.css` | 主界面样式表 | 从 HTML 源文件拆出的本地样式资产，沿用原 CSS 内容 |
 | `assets/app.js` | 主界面交互脚本 | 从 HTML 源文件拆出的经典脚本，业务域模块化仍待推进 |
 | `docs/14_UI逐页审查与前端模块化记录.md` | 四个导航页与学习态 UI 审查、设计约束、模块化进度 | 静态源码审计与逐页待验收项 |
+| `docs/15_产品闭环与技术选型记录.md` | 资料管理、XLSX、语音、IndexedDB、账号同步与可访问性的官方资料核查 | 技术边界与后续迁移门槛 |
 | `scripts/60_backup_local_db.py` | 本地 SQLite 证据账本在线备份与完整性校验 | 创建一致性快照 |
 | `scripts/61_restore_local_db.py` | 停服后恢复 SQLite 证据账本 | 自动安全备份、同 schema 校验、完整性验证后替换 |
 | `scripts/55_temporal_rolling_stability.py` | 多窗口日历时间滚动评估 | 逐窗口与 pooled 指标、配对比较和跨窗口稳定性汇总 |

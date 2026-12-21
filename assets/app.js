@@ -532,8 +532,8 @@ function toggleTheme(){
 function clearData(){
   if(!confirm('清除全部本地学习数据（含照片、短语、AI 缓存、授权与匿名 ID）？不可撤销。'))return;
   var clearOk=true;
-  focusResetRuntime();
   DATA_KEYS.forEach(function(k){if(!storageRemove(k))clearOk=false});
+  focusResetRuntime();
   if(!storageRemove('kt_ai_cloud'))clearOk=false;
   if(!storageRemove('kt_uid'))clearOk=false;
   pReleasePhotoUrls(photoState.items);

@@ -1,4 +1,4 @@
-"""把 AKT 的消融结果画成对照图（README 主图）。
+"""把 AKT-inspired 变体的旧/新消融结果画成对照图（README 主图）。
 
 重点不是画「谁最高」，而是让「全局 AUC 高但学习者内 AUC 低」这件事一眼可见：
 静态特征那根柱子全局最高，学习者内那根几乎贴着 0.5。
@@ -25,7 +25,7 @@ plt.rcParams["axes.unicode_minus"] = False
 
 # 手工挑选要展示的配置（按学习者内 AUC 从低到高）
 SHOW = [
-    ("nogap", "62 类 skill\n裸 AKT", "AKT"),
+    ("nogap", "62 类 skill\n裸 AKT", "AKT-inspired"),
     ("cat_hist", "62 类 skill\n+技能历史+间隔", "AKT"),
     ("item_hist", "1.8 万 item\n+技能历史+间隔", "AKT"),
     ("final", "1.8 万 item（放大）\n+技能历史+间隔", "AKT"),
@@ -38,10 +38,14 @@ for tag, label, family in SHOW:
     if not p.exists():
         continue
     d = json.loads(p.read_text(encoding="utf-8"))
+    metrics = d.get("test")
+    if not metrics:
+        print(f"[skip legacy] {p.name}: no isolated held-out test metrics")
+        continue
     rows.append({
         "label": label,
-        "auc": d["best"]["auc"],
-        "wauc": d["best"]["within_user_auc"],
+        "auc": metrics["auc"],
+        "wauc": metrics["within_user_auc"],
         "family": family,
     })
 

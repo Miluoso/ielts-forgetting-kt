@@ -12,8 +12,9 @@
 三个必须做对的清洗决策（每一步都在 summary 里留痕）：
 1. 剔除同会话内重复（delta < 10 分钟）：那不是间隔复习，是短时机械重复，
    混进来会把"间隔→遗忘"的曲线压平，得出"复习越频繁越好"的假结论。
-2. 剔除部分正确（0 < p_recall < 1）：p_recall 是会话内正确率，不是 0/1 标签，
-   主实验只保留"全对/全错"，中间态另做敏感性分析。
+2. 默认剔除部分正确（0 < p_recall < 1）：目标是"全对 session vs 全错 session"。
+   --keep-partial 会把部分正确 session 保留为 outcome=0，形成不同的"全对 vs 非全对"目标，
+   不是把它们变成单次回忆结果或连续敏感性分析。
 3. 异常间隔（> 3650 天）视为录入错误。
 """
 
@@ -35,6 +36,7 @@ import pandas as pd
 
 from features import add_sequence_features, group_split_by_user
 from loaders import load_duolingo
+from research_protocol import file_manifest, verify_download_manifest
 
 GAP_BINS = [0, 0.25, 1, 2, 3, 7, 14, 30, 60, 90, 180, 365, 3650]
 
@@ -53,17 +55,54 @@ def main() -> None:
     ap.add_argument("--nrows", type=int, default=None)
     ap.add_argument("--test-size", type=float, default=0.2)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument(
+        "--allow-unverified-source",
+        action="store_true",
+        help="仅用于探索性旧数据；允许没有 Dataverse 下载 manifest 的原始 CSV（结果将明确标记未验证）",
+    )
     ap.add_argument("--keep-short-gap", action="store_true",
                     help="保留同会话重复（默认剔除），用于敏感性对比")
     ap.add_argument("--keep-partial", action="store_true",
-                    help="保留部分正确样本（默认剔除）")
+                    help="保留部分正确的 session；这些行仍标记 outcome=0（非全对），不是单次遗忘标签")
     args = ap.parse_args()
 
     for d in ("data/raw", "data/interim", "data/processed", "figures"):
         (ROOT / d).mkdir(parents=True, exist_ok=True)
 
+    raw_path = ROOT / "data" / "raw" / "learning_traces.13m.csv"
+    download_manifest_path = ROOT / "data" / "raw" / "duolingo_download_manifest.json"
+    try:
+        verified_source = verify_download_manifest(
+            raw_path, download_manifest_path, ROOT
+        )
+        source_provenance = {
+            "verified": True,
+            "persistent_id": verified_source["persistent_id"],
+            "version_number": verified_source["version_number"],
+            "raw_file_sha256": verified_source["raw_file"]["sha256"],
+            "raw_file_size_bytes": verified_source["raw_file"]["size_bytes"],
+            "download_manifest_sha256": verified_source["download_manifest"]["sha256"],
+        }
+    except (FileNotFoundError, ValueError) as exc:
+        if not args.allow_unverified_source:
+            raise SystemExit(
+                f"原始数据 provenance 未通过验证：{exc}。"
+                "请先运行 scripts/00_download.py，审阅 Dataverse Terms 后下载；"
+                "旧数据如仅作探索，可显式传入 --allow-unverified-source。"
+            )
+        raw_manifest = file_manifest(raw_path, ROOT)
+        source_provenance = {
+            "verified": False,
+            "reason": str(exc),
+            "persistent_id": None,
+            "version_number": None,
+            "raw_file_sha256": raw_manifest["sha256"],
+            "raw_file_size_bytes": raw_manifest["size_bytes"],
+            "download_manifest_sha256": None,
+        }
+
     t0 = time.time()
-    df = load_duolingo(str(ROOT / "data/raw/learning_traces.13m.csv"),
+    df = load_duolingo(str(raw_path),
                        nrows=args.nrows, max_users=args.max_users, seed=args.seed)
     print(f"[load] {len(df):,} 行, {df['user_id'].nunique():,} 学习者, {time.time()-t0:.1f}s")
 
@@ -76,10 +115,12 @@ def main() -> None:
         df = df[df["is_short_gap"] == 0]
     n_short = n_before_short - len(df)
 
+    n_partial_total = int(df["is_partial"].sum())
     n_before_partial = len(df)
     if not args.keep_partial:
         df = df[df["is_partial"] == 0]
     n_partial = n_before_partial - len(df)
+    n_partial_kept = n_partial_total - n_partial
 
     n_before_gap = len(df)
     df = df[~(df["elapsed_days"] > 3650)]
@@ -117,10 +158,38 @@ def main() -> None:
         stratified[str(b)] = {str(i): {"forget_rate": float(r["forget_rate"]), "n": int(r["n"])}
                               for i, r in c.iterrows()}
 
+    event_time_utc = {
+        "start": (
+            pd.to_datetime(float(df["event_ts"].min()), unit="s", utc=True).isoformat()
+            if len(df) else None
+        ),
+        "end": (
+            pd.to_datetime(float(df["event_ts"].max()), unit="s", utc=True).isoformat()
+            if len(df) else None
+        ),
+        "stored_field": "event_ts",
+        "stored_unit": "Unix seconds (UTC)",
+        "relative_feature_clock": "t_days is measured from each learner's first event",
+    }
+
     summary = {
         "source": args.source,
+        "source_provenance": source_provenance,
+        "event_time_utc": event_time_utc,
         "config": {"keep_short_gap": args.keep_short_gap, "keep_partial": args.keep_partial,
                    "test_size": args.test_size, "seed": args.seed},
+        "target_definition": (
+            "perfect_lexeme_session_vs_incorrect_session"
+            if not args.keep_partial
+            else "perfect_lexeme_session_vs_not_perfect_session"
+        ),
+        "target_unit": "one learner-lexeme session aggregate (not one delayed recall attempt)",
+        "partial_rows": {
+            "input": int(n_partial_total),
+            "kept": int(n_partial_kept),
+            "removed": int(n_partial),
+            "when_kept": "coded outcome=0 because the session was not perfectly correct",
+        },
         "cleaning": {"dup_removed": int(n_dup), "short_gap_removed": int(n_short),
                      "partial_removed": int(n_partial), "bad_gap_removed": int(n_badgap)},
         "rows_total": int(len(df)),

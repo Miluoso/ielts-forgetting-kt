@@ -1,37 +1,12 @@
-"""本地 OCR 服务：给网页的「本地服务识别」按钮用。
-
-网页端 pOcrLocal() 会 POST 图片到 http://127.0.0.1:8080/ocr，这里就是那个服务。
-
-为什么用 RapidOCR：
-    内地团队开源（RapidAI，Apache-2.0），纯 ONNX Runtime 推理，不依赖 PaddlePaddle
-    框架，pip 装完就能跑。模型首次运行自动下载（约 15MB），之后完全离线。
-    中文和英文混排的识别率明显好过 Tesseract——纸上的笔记本来就是中英混杂的。
-
-为什么不做成纯浏览器方案：
-    浏览器里能跑的只有 Tesseract（WASM）。RapidOCR 的 web 版需要自己打包
-    onnxruntime-web 和三个模型，体积和复杂度都不划算。所以分工是：
-        装了 Python 环境 → 本地服务，识别率最高
-        没装 → 网页自带的浏览器 OCR 兜底
-
-启动：
-    pip install rapidocr onnxruntime flask pillow
-    python tools/ocr_server.py
-
-    默认 127.0.0.1:8080，只监听本机，不对外网开放。
-
-接口：
-    POST /ocr      multipart/form-data，字段名 file
-                   返回 text/plain，每行一段识别结果
-    GET  /health  返回 ok，网页可用来探测服务是否在线
-"""
+"""Local-only OCR endpoint with bounded uploads and image decoding."""
 
 from __future__ import annotations
 
 import io
 import os
 import sys
+import threading
 
-# 允许从 .ocrdeps 里加载，避免污染全局环境
 _here = os.path.dirname(os.path.abspath(__file__))
 _root = os.path.dirname(_here)
 for _p in (os.path.join(_root, ".ocrdeps"), os.path.join(_here, ".ocrdeps")):
@@ -39,44 +14,67 @@ for _p in (os.path.join(_root, ".ocrdeps"), os.path.join(_here, ".ocrdeps")):
         sys.path.insert(0, _p)
 
 try:
-    from flask import Flask, request, Response
-    from flask import jsonify
+    from flask import Flask, request, Response, jsonify
 except ImportError:
     raise SystemExit("缺 flask：pip install flask")
 
 try:
     import numpy as np
-    from PIL import Image
+    from PIL import Image, UnidentifiedImageError
 except ImportError:
     raise SystemExit("缺 pillow / numpy：pip install pillow numpy")
 
+MAX_IMAGE_BYTES = 8 * 1024 * 1024
+MAX_IMAGE_PIXELS = 25_000_000
+ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
+# Opaque "null" origins (file:// and sandboxed documents) are opt-in only.
+ALLOWED_ORIGINS = {
+    origin.strip()
+    for origin in os.environ.get(
+        "OCR_ALLOWED_ORIGINS",
+        "http://localhost:8899,http://127.0.0.1:8899,https://miluoso.github.io",
+    ).split(",")
+    if origin.strip()
+}
+Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
+
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = MAX_IMAGE_BYTES + 256 * 1024
 _engine = None
+_engine_lock = threading.Lock()
 
 
 def engine():
-    """首次调用时初始化，避免启动就花十几秒。"""
+    """Initialize RapidOCR once, even when parallel requests arrive."""
     global _engine
     if _engine is None:
-        try:
-            from rapidocr import RapidOCR
-        except ImportError:
-            raise SystemExit(
-                "缺 rapidocr：pip install rapidocr onnxruntime"
-            )
-        print("正在初始化 RapidOCR（首次启动会下载模型，约 15MB）…", flush=True)
-        _engine = RapidOCR()
-        print("RapidOCR 就绪。", flush=True)
+        with _engine_lock:
+            if _engine is None:
+                try:
+                    from rapidocr import RapidOCR
+                except ImportError as exc:
+                    raise RuntimeError("缺 rapidocr：pip install rapidocr onnxruntime") from exc
+                print("正在初始化 RapidOCR（首次启动会下载模型，约 15MB）…", flush=True)
+                _engine = RapidOCR()
+                print("RapidOCR 就绪。", flush=True)
     return _engine
 
 
 @app.after_request
 def cors(resp):
-    # 网页可能从 file:// 或 GitHub Pages 发起请求，一律放行本机调用
-    resp.headers["Access-Control-Allow-Origin"] = "*"
-    resp.headers["Access-Control-Allow-Headers"] = "*"
-    resp.headers["Access-Control-Allow-Methods"] = "POST, GET, OPTIONS"
+    origin = request.headers.get("Origin", "")
+    if origin in ALLOWED_ORIGINS:
+        resp.headers["Access-Control-Allow-Origin"] = origin
+        resp.headers["Vary"] = "Origin"
+        resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        resp.headers["Access-Control-Allow-Methods"] = "POST, GET, OPTIONS"
+        resp.headers["Access-Control-Max-Age"] = "600"
     return resp
+
+
+@app.errorhandler(413)
+def too_large(_error):
+    return Response("图片超过 8 MiB 限制", status=413, mimetype="text/plain")
 
 
 @app.route("/ocr", methods=["OPTIONS"])
@@ -89,43 +87,59 @@ def health():
     return jsonify(ok=True, engine="rapidocr", ready=_engine is not None)
 
 
+def decode_upload(data: bytes):
+    if not data:
+        raise ValueError("empty")
+    if len(data) > MAX_IMAGE_BYTES:
+        raise OverflowError("too_large")
+    try:
+        probe = Image.open(io.BytesIO(data))
+        image_format = probe.format
+        width, height = probe.size
+        probe.verify()
+        if image_format not in ALLOWED_FORMATS:
+            raise ValueError("unsupported_format")
+        if width <= 0 or height <= 0 or width * height > MAX_IMAGE_PIXELS:
+            raise ValueError("invalid_dimensions")
+        image = Image.open(io.BytesIO(data)).convert("RGB")
+        if max(width, height) > 2000:
+            scale = 2000 / max(width, height)
+            image = image.resize((max(1, int(width * scale)), max(1, int(height * scale))))
+        return image
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
+        raise ValueError("invalid_image") from exc
+
+
 @app.route("/ocr", methods=["POST"])
 def ocr():
-    f = request.files.get("file")
-    if f is None:
+    uploaded = request.files.get("file")
+    if uploaded is None:
         return Response("缺少 file 字段", status=400, mimetype="text/plain")
+    if uploaded.mimetype not in {"image/jpeg", "image/png", "image/webp"}:
+        return Response("仅支持 JPEG、PNG 或 WebP 图片", status=415, mimetype="text/plain")
 
-    data = f.read()
-    if not data:
-        return Response("空文件", status=400, mimetype="text/plain")
+    data = uploaded.stream.read(MAX_IMAGE_BYTES + 1)
+    try:
+        image = decode_upload(data)
+    except OverflowError:
+        return Response("图片超过 8 MiB 限制", status=413, mimetype="text/plain")
+    except ValueError:
+        return Response("图片格式或尺寸无效", status=400, mimetype="text/plain")
 
     try:
-        img = Image.open(io.BytesIO(data)).convert("RGB")
-    except Exception as e:
-        return Response(f"图片读不出来：{e}", status=400, mimetype="text/plain")
+        result = engine()(np.array(image))
+    except Exception:
+        app.logger.exception("OCR inference failed")
+        return Response("识别失败，请检查本地 OCR 服务", status=500, mimetype="text/plain")
 
-    # 太大的图先缩一下，识别速度和内存都更稳
-    w, h = img.size
-    if max(w, h) > 2000:
-        scale = 2000 / max(w, h)
-        img = img.resize((int(w * scale), int(h * scale)))
-
-    try:
-        result = engine()(np.array(img))
-    except Exception as e:
-        return Response(f"识别失败：{e}", status=500, mimetype="text/plain")
-
-    # rapidocr 3.x 返回的是对象，取它的 txts
     lines = []
     txts = getattr(result, "txts", None)
     if txts is None and isinstance(result, (list, tuple)) and result:
-        # 兼容旧版返回 (boxes, txt, scores)
         txts = result[1] if len(result) > 1 else []
-    for t in (txts or []):
-        t = (t or "").strip()
-        if t:
-            lines.append(t)
-
+    for line in (txts or []):
+        text = (line or "").strip()
+        if text:
+            lines.append(text)
     return Response("\n".join(lines), mimetype="text/plain; charset=utf-8")
 
 
@@ -136,5 +150,5 @@ if __name__ == "__main__":
     print("  首次启动会下载模型，之后完全离线")
     print("  停止：Ctrl+C")
     print("=" * 56)
-    engine()  # 先把模型加载好，网页第一次点就不会等
+    engine()
     app.run(host="127.0.0.1", port=8080, debug=False, threaded=True)

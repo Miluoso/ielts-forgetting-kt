@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -49,10 +50,41 @@ def add_item_difficulty(tr: pd.DataFrame, te: pd.DataFrame) -> tuple[pd.DataFram
     return tr, te
 
 
-def main() -> None:
-    source = sys.argv[1] if len(sys.argv) > 1 else "duolingo"
-    tr = pd.read_parquet(ROOT / f"data/processed/train_{source}.parquet")
-    te = pd.read_parquet(ROOT / f"data/processed/test_{source}.parquet")
+def validate_splits(tr: pd.DataFrame, te: pd.DataFrame) -> None:
+    """Reject missing features, overlapping learners, and unusable labels."""
+    required = set(GBDT_FEATURES + ["user_id", "item_id", "outcome"])
+    missing_train = sorted(required - set(tr.columns))
+    missing_test = sorted(required - set(te.columns))
+    if missing_train or missing_test:
+        raise ValueError(f"missing columns: train={missing_train}, test={missing_test}")
+    overlap = set(tr["user_id"].unique()) & set(te["user_id"].unique())
+    if overlap:
+        raise ValueError(f"train/test user split overlaps for {len(overlap)} learners")
+    for name, frame in (("train", tr), ("test", te)):
+        labels = set(frame["outcome"].dropna().unique())
+        if not labels.issubset({0, 1}) or len(labels) != 2:
+            raise ValueError(f"{name} outcome must contain both binary labels 0 and 1")
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(description="Compare forgetting baselines.")
+    ap.add_argument("source", nargs="?", choices=["duolingo"], default="duolingo")
+    ap.add_argument("--input-dir", type=Path, default=ROOT / "data" / "processed")
+    ap.add_argument("--output", type=Path, default=ROOT / "data" / "processed" / "baseline_metrics.json")
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--lr-max-iter", type=int, default=1000)
+    ap.add_argument("--gb-max-iter", type=int, default=300)
+    args = ap.parse_args(argv)
+    if args.lr_max_iter < 1 or args.gb_max_iter < 1:
+        ap.error("iteration limits must be positive")
+
+    train_path = args.input_dir / f"train_{args.source}.parquet"
+    test_path = args.input_dir / f"test_{args.source}.parquet"
+    if not train_path.is_file() or not test_path.is_file():
+        ap.error(f"missing processed split files: {train_path} / {test_path}")
+    tr = pd.read_parquet(train_path)
+    te = pd.read_parquet(test_path)
+    validate_splits(tr, te)
     tr, te = add_item_difficulty(tr, te)
     print(f"[data] train={len(tr):,} test={len(te):,} "
           f"users={tr['user_id'].nunique():,}/{te['user_id'].nunique():,}")
@@ -61,15 +93,15 @@ def main() -> None:
 
     # ---- 1) 逻辑回归（下限参照）
     lr = make_pipeline(StandardScaler(),
-                       LogisticRegression(max_iter=1000, class_weight="balanced"))
+                       LogisticRegression(max_iter=args.lr_max_iter, class_weight="balanced", random_state=args.seed))
     lr.fit(tr[LR_FEATURES].to_numpy(np.float32), ytr)
     r_lr = classification_report(yte, lr.predict_proba(te[LR_FEATURES].to_numpy(np.float32))[:, 1])
 
     # ---- 2) 梯度提升树（能学交互项）
     gb = HistGradientBoostingClassifier(
-        max_iter=300, learning_rate=0.06, max_leaf_nodes=31,
+        max_iter=args.gb_max_iter, learning_rate=0.06, max_leaf_nodes=31,
         l2_regularization=1.0, early_stopping=True, validation_fraction=0.1,
-        random_state=42, class_weight="balanced",
+        random_state=args.seed, class_weight="balanced",
     )
     gb.fit(tr[GBDT_FEATURES].to_numpy(np.float32), ytr)
     r_gb = classification_report(yte, gb.predict_proba(te[GBDT_FEATURES].to_numpy(np.float32))[:, 1])
@@ -84,11 +116,16 @@ def main() -> None:
     for name, c in sorted(zip(LR_FEATURES, lr_coefs), key=lambda x: -abs(x[1])):
         print(f"  {name:<24} {c:+.4f}")
 
-    out = ROOT / "data/processed/baseline_metrics.json"
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    out = args.output
     out.write_text(json.dumps({
         "lr": {"features": LR_FEATURES, "test": r_lr,
                "coefs": {k: float(v) for k, v in zip(LR_FEATURES, lr_coefs)}},
         "gbdt": {"features": GBDT_FEATURES, "test": r_gb},
+        "config": {"source": args.source, "seed": args.seed,
+                   "lr_max_iter": args.lr_max_iter, "gb_max_iter": args.gb_max_iter,
+                   "train_users": int(tr["user_id"].nunique()),
+                   "test_users": int(te["user_id"].nunique())},
     }, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\n[saved] {out.relative_to(ROOT)}")
 

@@ -42,6 +42,12 @@ SQLite 事件库 (server/evidence.sqlite3)  ← 掌握度可由事件重放重�
 
 ## 启动
 
+先安装后端依赖：
+
+```bash
+python -m pip install -r requirements-server.txt
+```
+
 ```bash
 cd ielts-forgetting-kt
 python3 -m uvicorn server.app:app --host 127.0.0.1 --port 8765
@@ -51,6 +57,51 @@ python3 -m http.server 8899
 
 - 后端在线：评分会同步进证据总线，数据页 EVIDENCE LEDGER 显示证据数/Token/USD。
 - 后端离线：直接双击 `index.html`，`file://` 下全部功能照常用本地 localStorage + FSRS，账本区显示 `local only`，不白屏、不报错。
+- 使用可选本机 API 时，请通过上面的 `http://localhost:8899` 静态服务器打开页面。后端默认不允许 opaque `Origin: null`（`file://` 与 sandbox 页面共享此来源标识），避免不可信沙盒页面借用本机服务。
+- 仅在完全信任页面且明确理解风险时，才通过 `LEARNING_API_EXTRA_ORIGINS=null` 显式放行 `file://`；CORS 不等同身份认证。
+
+## Docker（可选）
+
+本地开发机可用 Compose 启动可选证据后端：
+
+```bash
+docker compose up --build -d
+curl http://127.0.0.1:8765/health
+docker compose logs -f evidence-api
+docker compose down
+```
+
+- Compose 只把端口绑定到主机 `127.0.0.1:8765`，不是公网部署配置。
+- SQLite 文件保存在命名卷 `evidence-data`，容器重建不会自动删除账本。
+- 停止容器不会删除数据；`docker compose down -v` 会删除命名卷，执行前先备份。
+- 后端仍没有账号认证。请求中的 `user_id` 由客户端自行提供，只用于账本分区；任何能访问 API 的客户端都可以伪装成另一个 user_id。它不是多租户权限边界，也不是认证凭证。
+- CORS 只限制浏览器脚本跨源读取，不阻止 curl、其他本机进程或能直连端口的客户端。不要把端口改成公网/不可信局域网监听；真正公网部署前必须补齐认证、授权、速率限制和数据保留策略。
+- 也可通过 `EVIDENCE_DB_PATH` 指定本机后端 SQLite 文件路径。当前 SQLite schema 使用 `PRAGMA user_version=1`；启动时拒绝由更新版本代码创建的数据库，避免旧版本静默打开未来 schema。
+
+### SQLite 在线备份
+
+证据账本与浏览器 localStorage 的 JSON 备份是两套不同的数据。备份 SQLite 时使用 SQLite Online Backup API，可一致地包含已提交的 WAL 数据，并在替换目标文件前执行 `PRAGMA integrity_check`。
+
+```bash
+python scripts/60_backup_local_db.py --destination ./backups/evidence-$(date +%F).sqlite3
+```
+
+- 默认源数据库为 `server/evidence.sqlite3`；也可先设置 `EVIDENCE_DB_PATH` 指向实际数据库。
+- 目标目录不存在时会自动创建；临时快照验证通过后才原子替换目标文件。
+- 不要把备份提交到 Git；应放在受访问控制的本地备份位置，并按个人数据保留策略保护。
+- 恢复前必须停止本地 API/backend，并使用显式确认参数；恢复程序会先校验源备份，再自动备份当前数据库，要求 schema 版本完全匹配，验证临时副本后才替换 live DB。
+
+恢复示例（确认后端已停止后执行）：
+
+```bash
+python scripts/61_restore_local_db.py \
+  --source ./backups/evidence.sqlite3 \
+  --safety-backup ./backups/before-restore.sqlite3 \
+  --confirm-backend-stopped
+```
+
+- 当前恢复命令仅支持相同 schema 版本的备份；跨版本恢复应先完成独立迁移，不允许强制覆盖。
+- CI 使用临时数据库验证恢复与安全备份；真实机器上的停服、重启、恢复后核对仍需人工演练。
 
 ## 端点
 

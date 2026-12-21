@@ -1,7 +1,9 @@
-"""FSRS-5 记忆内核（与前端 assets/app_v8_source.html 的 fsNext 完全同源）。
+"""FSRS-5 core with explicit product adaptations.
 
-设计约束：FSRS-5 权重不动（DESIGN.md §7）。这里只是把同一套公式搬到后端，
-让多个 Agent 共享一个记忆状态，而不是各算各的。初心：所有证据最终都更新这里的 D/S/R。
+The 19 base weights and D/S/R equations are FSRS-5. This product additionally
+uses a category-scaled initial-stability prior and maps fractional intervals
+under one day to the FSRS-5 short-term update. The latter is a continuous-time
+product convention, not the canonical elapsedDays == 0 API contract.
 """
 from __future__ import annotations
 
@@ -13,6 +15,7 @@ F = 19 / 81
 C = -0.5
 TARGET = 0.90
 S_MIN = 0.01
+S_MAX = 36_500.0
 
 
 def clamp_d(d: float) -> float:
@@ -51,13 +54,22 @@ def next_s(d: float, s: float, r: float, g: int) -> float:
     tr = math.exp(W[10] * (1 - r)) - 1
     h = W[15] if g == 2 else 1
     b = W[16] if g == 4 else 1
-    return max(S_MIN, s * (1 + td * ts * tr * h * b * math.exp(W[8])))
+    return min(S_MAX, max(S_MIN, s * (1 + td * ts * tr * h * b * math.exp(W[8]))))
 
 
 def forget_s(d: float, s: float, r: float) -> float:
-    return max(S_MIN, min(s, W[11] * pow(d, -W[12]) *
-                          (pow(s + 1, W[13]) - 1) * math.exp(W[14] * (1 - r))))
+    raw = W[11] * pow(d, -W[12]) * (pow(s + 1, W[13]) - 1) * math.exp(W[14] * (1 - r))
+    # With short-term updates enabled, FSRS-5 also caps post-lapse stability
+    # at the previous S multiplied by exp(-w17*w18).
+    short_term_cap = s * math.exp(-W[17] * W[18])
+    return min(S_MAX, max(S_MIN, min(short_term_cap, raw)))
 
+
+
+def same_day_s(s: float, g: int) -> float:
+    """FSRS-5 grade-dependent short-term stability update."""
+    updated = s * math.exp(W[17] * (g - 3 + W[18]))
+    return min(S_MAX, max(S_MIN, updated))
 
 def step(state: dict | None, g: int, t: float = 0.0, cat_seed: float = 0.0) -> dict:
     """推进一次记忆状态。g 为 1..4（FSRS），与前端 fsNext 一致。"""
@@ -65,7 +77,14 @@ def step(state: dict | None, g: int, t: float = 0.0, cat_seed: float = 0.0) -> d
         s, d = s0(g, cat_seed), d0(g)
         return {"s": s, "d": d, "iv": interval(s), "r": 1.0}
     s, d = state["s"], state["d"]
-    r = R(t, s)
-    s = forget_s(d, s, r) if g == 1 else next_s(d, s, r, g)
+    elapsed = max(0.0, float(t))
+    r = R(elapsed, s)
+    # Canonical FSRS-5 activates this branch at elapsedDays == 0.
+    # This app stores fractional days, so intervals shorter than one full day
+    # are treated as its explicit continuous-time short-term extension.
+    if elapsed < 1.0:
+        s = same_day_s(s, g)
+    else:
+        s = forget_s(d, s, r) if g == 1 else next_s(d, s, r, g)
     d = next_d(d, g)
     return {"s": s, "d": d, "iv": interval(s), "r": r}

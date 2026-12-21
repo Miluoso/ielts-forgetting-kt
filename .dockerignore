@@ -1,0 +1,13 @@
+.git/
+.github/
+.pydeps/
+.ocrdeps/
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.sqlite3-*
+data/
+models/
+figures/
+results/
+.DS_Store

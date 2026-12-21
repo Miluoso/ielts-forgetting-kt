@@ -31,14 +31,37 @@ DUOLINGO_COLS = [
 ]
 
 
+
+def duolingo_session_labels(p_recall) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Map session-level lexeme correctness ratios to a strict perfect-session target.
+
+    outcome=1 means the entire lexeme session was correct. Partial sessions are
+    marked separately and receive outcome=0 only when callers explicitly retain
+    them. This is not a single delayed-recall observation.
+    """
+    p = np.asarray(p_recall, dtype=np.float64)
+    if p.ndim != 1:
+        raise ValueError("p_recall must be one-dimensional")
+    if not np.isfinite(p).all():
+        raise ValueError("p_recall must contain only finite values")
+    if ((p < 0.0) | (p > 1.0)).any():
+        raise ValueError("p_recall values must be between 0 and 1")
+
+    all_correct = p >= 0.999
+    all_wrong = p <= 0.001
+    partial = ~(all_correct | all_wrong)
+    outcome = all_correct.astype(np.int8)
+    rating = np.where(all_wrong, 1, np.where(all_correct, 3, 2)).astype(np.int8)
+    return outcome, partial.astype(np.int8), rating
+
 def load_duolingo(path: str, nrows: int | None = None, seed: int = 42,
                   max_users: int | None = None) -> pd.DataFrame:
     """读取 Duolingo learning traces 并转成标准事件表。
 
     字段对应关系：
         delta(秒)          -> elapsed_days（间隔）
-        timestamp(unix 秒)  -> t_days（该学习者首个事件起的相对天数）
-        p_recall           -> outcome（>=0.5 记为记住）
+        timestamp(unix 秒/毫秒) -> event_ts（归一化绝对 Unix 秒）与 t_days（学习者内相对天数）
+        p_recall           -> strict session target（全对=1；部分正确单独标记）
         lexeme_id          -> item_id（知识点：词汇项）
         history_seen/correct -> 额外历史统计特征
     """
@@ -47,7 +70,12 @@ def load_duolingo(path: str, nrows: int | None = None, seed: int = 42,
     # timestamp 混有 1e9 级与 1e12 级（毫秒）两种量纲，统一到秒
     ts = df["timestamp"].astype("float64")
     ts = np.where(ts > 1e11, ts / 1000.0, ts)
+    if not np.isfinite(ts).all() or (ts <= 0).any():
+        raise ValueError("timestamp must contain finite positive Unix times")
     df["timestamp"] = ts
+    # Preserve absolute event time as well as the learner-relative feature clock.
+    # Temporal holdouts must use this field, never t_days.
+    df["event_ts"] = ts.astype(np.float64)
 
     if max_users is not None:
         keep = df["user_id"].drop_duplicates().iloc[:max_users]
@@ -64,18 +92,14 @@ def load_duolingo(path: str, nrows: int | None = None, seed: int = 42,
     delta_days = delta_days.where(df["delta"] > 0, -1.0)  # 无历史 -> -1（与 anki 口径一致）
     df["elapsed_days"] = delta_days
 
-    # 标签口径（重要）：
-    # p_recall 不是 0/1，而是"本次会话内该 lexeme 的正确率"（0, 0.5, 0.667, 0.75, 0.9, 1.0 ...）。
-    # 因此把它当成"是否记住"直接二值化会产生语义错误。这里定义为：
-    #   outcome = 1  当且仅当本次会话对该词全部答对（p_recall == 1）——"完全掌握"
-    #   中间态（0 < p_recall < 1）单独标记，主实验剔除，另做敏感性分析
-    p = df["p_recall"].astype("float64")
+    # Label meaning is deliberately session-level, not a single delayed recall:
+    # outcome=1 iff this lexeme was answered perfectly throughout the session.
+    p = df["p_recall"].astype("float64").to_numpy()
+    outcome, is_partial, rating = duolingo_session_labels(p)
     df["p_recall_raw"] = p
-    df["outcome"] = (p >= 0.999).astype(np.int8)
-    df["is_partial"] = ((p > 0.001) & (p < 0.999)).astype(np.int8)
-
-    # rating 合成：完全答错->1(again)，完全答对->3(good)。仅用于统一口径
-    df["rating"] = np.where(p <= 0.001, 1, np.where(p >= 0.999, 3, 2)).astype(np.int8)
+    df["outcome"] = outcome
+    df["is_partial"] = is_partial
+    df["rating"] = rating
 
     # 同一会话内的重复练习（10 分钟内）不是"间隔复习"，是短时重复，需单独剔除
     df["is_short_gap"] = (df["delta"].astype("float64") < 600).astype(np.int8)
@@ -85,7 +109,7 @@ def load_duolingo(path: str, nrows: int | None = None, seed: int = 42,
     df["duration"] = np.nan
 
     out_cols = [
-        "user_id", "item_id", "t_days", "rating", "outcome", "state", "duration",
+        "user_id", "item_id", "event_ts", "t_days", "rating", "outcome", "state", "duration",
         "elapsed_days", "history_seen", "history_correct",
         "session_seen", "session_correct", "learning_language",
         "p_recall_raw", "is_partial", "is_short_gap",

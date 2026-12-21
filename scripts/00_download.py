@@ -323,7 +323,7 @@ def download_duolingo(
 
     now = datetime.now(timezone.utc).isoformat()
     manifest = {
-        "schema_version": 1,
+        "schema_version": 2,
         "source": {
             "provider": "Harvard Dataverse",
             "persistent_id": persistent_id,

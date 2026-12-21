@@ -1973,8 +1973,34 @@ function libraryItemTools(i){
   }
   return h+'</div>';
 }
+function bindLibraryEvents(root){
+  if(!root||root.dataset.libraryEventsBound==='1')return;
+  root.dataset.libraryEventsBound='1';
+  root.addEventListener('click',function(event){
+    var target=event.target;
+    if(!target||typeof target.closest!=='function')return;
+    var control=target.closest('[data-lib-action]');
+    if(!control||!root.contains(control))return;
+    var action=control.getAttribute('data-lib-action');
+    if(action==='open-note')openNote(control.getAttribute('data-note-id'));
+    else if(action==='home')libHome();
+  });
+  root.addEventListener('keydown',function(event){
+    if(event.key!=='Enter'&&event.key!==' ')return;
+    var target=event.target;
+    if(!target||typeof target.closest!=='function')return;
+    var control=target.closest('[data-lib-action]');
+    if(!control||!root.contains(control))return;
+    var action=control.getAttribute('data-lib-action');
+    if(action!=='open-note'&&action!=='home')return;
+    event.preventDefault();
+    if(action==='open-note')openNote(control.getAttribute('data-note-id'));
+    else libHome();
+  });
+}
 function renderLib(){
   var root=document.getElementById('libRoot');if(!root)return;
+  bindLibraryEvents(root);
   var notes=allNotes();
   var h='<div class="lib-head"><div><div class="t">资料 · <em>笔记本</em></div>'+
     '<div class="s">内置词库与导入内容分开管理；可收藏词条、添加标签，并建立自己的复习词库。</div></div>'+
@@ -1983,7 +2009,7 @@ function renderLib(){
     '<div class="lib-grid">';
   notes.forEach(function(n){
     var d=dueCount(n);
-    h+='<div class="lib-card" role="button" tabindex="0" onclick="openNote(\''+n.id+'\')">'+
+    h+='<div class="lib-card" role="button" tabindex="0" data-lib-action="open-note" data-note-id="'+esc(n.id)+'">'+
        (d>0?'<span class="due"></span>':'')+
        '<div class="ic"></div><div class="tt">'+esc(n.title)+'</div>'+
        '<div class="meta">知识点 <b>'+n.idx.length+'</b> 组'+(d>0?' · <b>'+d+'</b> 待复习':'')+'</div>'+
@@ -2000,7 +2026,7 @@ function renderNote(){
   var n=curNote,root=document.getElementById('libRoot');
   var aiOn=aiGet(n.id,curTool)?true:false;
   var aiBtnLabel=curTool==='map'?'AI 整理导图':(curTool==='cloze'?'AI 挑关键词':'AI 出判断题');
-  var h='<div class="nd-back" onclick="libHome()">← 资料</div>'+
+  var h='<div class="nd-back" role="button" tabindex="0" data-lib-action="home">← 资料</div>'+
     '<div class="nd-title">'+esc(n.title)+'</div>'+
     (n.kind==='deck'?'<div class="nd-sub"><button class="lib-delete-deck" onclick="deleteLibraryDeck(\''+n.metaId+'\')">删除此自定义词库</button></div>':'')+
     '<div class="duo-note">句子旁的「朗读」使用设备语音合成；收藏、标签和自定义词库只保存在本机。JSON 备份会包含这些管理信息。</div>'+

@@ -47,6 +47,26 @@ def make_frame(users, start, time_start):
 
 
 class TemporalModelLadderTests(unittest.TestCase):
+    def test_cold_start_bins_use_one_based_current_interaction_number(self):
+        observed_before = np.asarray([0, 9, 10, 24, 25, 49, 50, 99, 100, 199, 200])
+        labels = temporal.cold_start_bin_labels(observed_before)
+        self.assertEqual(
+            labels.tolist(),
+            [
+                "1-10", "1-10", "11-25", "11-25", "26-50", "26-50",
+                "51-100", "51-100", "101+", "101+", "101+",
+            ],
+        )
+
+    def test_cold_start_bins_reject_invalid_prior_event_counts(self):
+        with self.assertRaisesRegex(ValueError, "non-negative integers"):
+            temporal.cold_start_bin_labels(np.asarray([0, -1]))
+        with self.assertRaisesRegex(ValueError, "non-negative integers"):
+            temporal.cold_start_bin_labels(np.asarray([0, 1.5]))
+        with self.assertRaisesRegex(ValueError, "finite one-dimensional"):
+            temporal.cold_start_bin_labels(np.asarray([0, np.nan]))
+
+
     def partitions(self):
         train = make_frame(["u0", "u1"], 0, 100)
         validation = make_frame(["u0", "u1", "u2", "u3"], 100, 200)
@@ -60,7 +80,9 @@ class TemporalModelLadderTests(unittest.TestCase):
         }
 
     def test_ladder_reports_known_and_unseen_cohorts_and_paired_contrasts(self):
-        with patch.object(temporal, "BOOTSTRAP_RESAMPLES", 40):
+        with patch.object(temporal, "BOOTSTRAP_RESAMPLES", 40), patch.object(
+            temporal, "COLD_START_BOOTSTRAP_RESAMPLES", 40
+        ):
             results, diagnostics = temporal.run_ladder(self.partitions())
         self.assertEqual(
             results["final_test"]["L1_logistic_interval_item_history"]["all"]["n_events"],
@@ -81,6 +103,16 @@ class TemporalModelLadderTests(unittest.TestCase):
             diagnostics["paired_model_comparisons"]["L3_vs_L1"]["bootstrap"]["unit"],
             "user_id",
         )
+        cold_start = results["cold_start_history"]
+        self.assertEqual(cold_start["status"], "evaluated")
+        self.assertEqual(set(cold_start["bins"]), set(temporal.COLD_START_BIN_ORDER))
+        self.assertEqual(cold_start["bins"]["1-10"]["n_events"], 24)
+        self.assertEqual(cold_start["bins"]["11-25"]["n_events"], 0)
+        self.assertIn(
+            "L1_logistic_interval_item_history",
+            cold_start["bins"]["1-10"]["model_minus_train_prevalence"],
+        )
+        self.assertIn("causal", cold_start["causal_limit"])
 
     def test_final_test_labels_do_not_change_fitted_predictions(self):
         original = self.partitions()

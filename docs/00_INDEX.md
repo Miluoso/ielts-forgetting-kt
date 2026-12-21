@@ -47,6 +47,7 @@
 | `scripts/61_restore_local_db.py` | 停服后恢复 SQLite 证据账本 | 自动安全备份、同 schema 校验、完整性验证后替换 |
 | `scripts/55_temporal_rolling_stability.py` | 多窗口日历时间滚动评估 | 逐窗口与 pooled 指标、配对比较和跨窗口稳定性汇总 |
 | `scripts/56_ielts_pilot_eval.py` | 自有 IELTS 匿名复习日志小样本评估 | 显式 UTC cutoff、past-only 特征、L0/L1、AUC/Brier/ECE 与学习者聚类区间 |
+| `scripts/57_cold_start_policy_trial.py` | 前 100 次固定节奏 vs 模型排序随机化试点 | learner-item 分层随机分配、7 天延迟回忆、区组随机化检验与 learner-cluster 区间 |
 
 ---
 

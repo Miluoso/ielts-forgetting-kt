@@ -33,11 +33,11 @@
 
 后端为可选组件（`server/`，FastAPI 8 端点），未启动时前端自动降级为本地计算，功能不受影响。
 
-### 当前工程验收状态（2026-12-20）
+### 当前工程验收状态（2026-12-21）
 
-最新代码提交 `a18ddbd` 的 Push CI 已通过：<https://github.com/Miluoso/ielts-forgetting-kt/actions/runs/50632105561>。CSS/JS 拆分后，上一轮有 3 项 FSRS parity 测试仍读取旧 HTML 路径；测试已改为读取 `assets/app.js`，修复提交的自动化门禁通过。不要将旧提交的 165 项测试计数沿用为最新测试数量。
+当前 PR 分支提交 `d561e84` 的 Push CI 已通过：<https://github.com/Miluoso/ielts-forgetting-kt/actions/runs/50633101896>。本次运行的 `verify` job 显示 **167 项单元与跨层测试全部通过**；仓库 Smoke、README 指标正反向核验（15/15 正向一致、4 位小数反扫 0 未命中）、source → `index.html` 发布一致性检查均通过。Docker 镜像构建与 loopback 健康检查也通过。
 
-CI 通过不代表真实 Duolingo 数据已重训、AKT 已在本轮 CI 执行训练、calendar-time 真实时间外推已完成，或 IELTS 学习效果已得到验证。SQLite 备份与恢复自动化测试通过，也不等于真实设备灾难恢复演练完成。
+这组 CI 结果验证的是当前提交上的自动化工程门禁，不代表真实 Duolingo 数据已重训、AKT 已在本轮 CI 执行训练、calendar-time 真实时间外推已完成，或 IELTS 学习效果已得到验证。SQLite 备份与恢复自动化测试通过，也不等于真实设备灾难恢复演练完成。
 
 后端仍是未认证的本地可选服务；请求中的 `user_id` 只用于事件分区，不是身份认证。不得公开暴露到互联网或不可信局域网。完整功能矩阵、科研限制、发布边界与后续验收条件见 [全面工程与产品验收记录](docs/13_全面工程与产品验收记录.md)。 UI 逐页检查、原设计问题与前端模块化进度见 [UI 逐页审查与前端模块化记录](docs/14_UI逐页审查与前端模块化记录.md)。
 

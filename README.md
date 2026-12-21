@@ -12,7 +12,7 @@
 
 | 指标 | 数值 | 条件 / 数据集 | 95% CI | 来源 |
 |---|---|---|---|---|
-| 数据规模 | 原始 12,854,226 行 → 清洗 8,553,715 → 可建模 8,446,006；学习者 82,182 / 20,533（训练 / 测试） | Duolingo HLR 13M，清洗规则见 [docs/02](docs/02_数据与特征.md) §2–3 | —（总体计数） | 自跑：`scripts/01_preprocess.py` → `results/summary_duolingo.json` |
+| 数据规模 | 原始 12,854,226 行 → 清洗 8,553,715 → 可建模 8,446,006；有可建模事件的学习者 82,182 / 20,533（训练 / 测试） | Duolingo HLR 13M，清洗规则见 [docs/02](docs/02_数据与特征.md) §2–3 | —（总体计数） | 自跑：`scripts/01_preprocess.py` → `results/summary_duolingo.json` |
 | 衰减函数拟合 | 常数线加权 RMSE **0.0104**（保留率 0.9169）；对数 0.0310、幂律 0.0328、指数 0.0740、艾宾浩斯 0.7673 | 25 个间隔分桶（6 小时–3 年），每桶 ≥500 条，样本加权 | 不适用（拟合优度） | 自跑：`scripts/31_forgetting_fit.py` → `results/forgetting_fit.json`；2026-12-21 复跑一致 |
 | 卡片内配对 | 1,698,883 对；短间隔 0.9211（中位 0.07 天）vs 长间隔 0.9084（中位 5.07 天），差 **−1.28pp** | 同一 (学习者, 知识点) 组内取最短与最长间隔 | 未计算 | 自跑：`scripts/32_gap_within_item.py` → `results/gap_within_item.json`；2026-12-21 复跑一致 |
 | 熟练度分层 | 层间差 **10.2pp**（≤6h 档）；层内间隔效应最大 4.7pp（95–100% 层），比值 2.2× | 3,499 个知识点（≥200 事件），熟练度用留一法定义 | 未计算 | 自跑：`scripts/33_forgetting_layers.py` → `results/forgetting_layers.json`、`results/heterogeneity.json` |
@@ -110,7 +110,7 @@ archive/ models/ server/ tools/   本地模型产物、可选本地 API 与辅�
 
 ### 5.4 自动化检查
 
-CI（`.github/workflows/ci.yml`）运行 184 项单元/跨层测试、`scripts/53_smoke.py`、`scripts/52_verify_readme.py` 与发布 HTML 一致性检查；最近一次通过的提交为 `3bfb82c`。真实 iOS/Android、Safari/Firefox、读屏与人工视觉走查尚未完成。
+CI（`.github/workflows/ci.yml`）运行 184 项单元/跨层测试、`scripts/53_smoke.py`、`scripts/52_verify_readme.py` 与发布 HTML 一致性检查；最近一次通过的提交为 `f8e2150`。真实 iOS/Android、Safari/Firefox、读屏与人工视觉走查尚未完成。
 
 ## 6. 详细历史
 

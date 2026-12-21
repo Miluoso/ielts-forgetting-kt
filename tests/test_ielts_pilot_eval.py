@@ -123,8 +123,8 @@ class IELTSLogValidationTests(unittest.TestCase):
             "user_item_success_rate_1d_before",
         ]
         pd.testing.assert_frame_equal(
-            first.loc[:-2, compare_columns],
-            second.loc[:-2, compare_columns],
+            first.iloc[:-1][compare_columns],
+            second.iloc[:-1][compare_columns],
         )
 
     def test_small_sample_prequential_pilot_reports_metrics_and_bootstrap(self):

@@ -9,7 +9,7 @@
 
 | 数据 | 来源 | 许可 / 状态 | 本仓库如何处理 |
 |---|---|---|---|
-| Duolingo learning traces（约 13M session traces） | 原始发布记录：Harvard Dataverse DOI `10.7910/DVN/N8XJME`；论文与数据说明见 Duolingo 官方 `halflife-regression` 仓库 | **必须以该 DOI 记录的 Terms 页为准**。Harvard Dataverse 对未自定义条款的提交默认 CC0，但数据提交者可以设置自定义许可/访问条款；不能从代码仓库 MIT 许可推定数据许可。当前仓库不声称已独立核实该数据集的具体许可 | **不入库**。下载脚本默认从 Harvard Dataverse 最新已发布版本读取文件 ID、版本和源校验和，校验成功后写本地 CSV 与 provenance manifest；下载前要求使用者明确确认已阅读数据集 Terms |
+| Duolingo learning traces（约 13M session traces） | 原始发布记录：Harvard Dataverse DOI `10.7910/DVN/N8XJME`；论文与数据说明见 Duolingo 官方 `halflife-regression` 仓库 | **必须以该 DOI 记录的 Terms 页为准**。Harvard Dataverse 对未自定义条款的提交默认 CC0，但数据提交者可以设置自定义许可/访问条款；不能从代码仓库 MIT 许可推定数据许可。当前仓库不声称已独立核实该数据集的具体许可 | **不入库**。下载脚本可用 `:latest-published` 发现最新发布元数据；正式下载必须固定并传入数字发布版本，验证源校验和后才写本地 CSV 与 provenance manifest。API 通用条款与数据集 Terms 分别要求使用者自我确认。 |
 | anki-revlogs-10k | HuggingFace `open-spaced-repetition/anki-revlogs-10k` | 数据集自带自定义许可，**gated（需申请授权）** | 未下载、未入库。待授权后作为跨域验证，同样不入库 |
 | 中式表达对照库（170 条，11 类标签） | 项目作者自行整理 | 作者自有 | **不入库**。仅以"错误类型标签体系"形式引用 11 个类别名与条数，不公开原文对照句 |
 | lexeme 类型映射（`results/error_typology.csv`，19,279 行） | 从 Duolingo 原始 CSV 的 `lexeme_string` 字段抽取的词汇项与其语法类别 | 同 Duolingo，公开数据衍生 | **入库**。只含 lexeme 哈希、词形标注字符串、语法类别、事件计数；不含任何 `user_id`、时间戳或单次作答记录 |

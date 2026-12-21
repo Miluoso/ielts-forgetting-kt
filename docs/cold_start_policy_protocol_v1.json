@@ -17,7 +17,7 @@
       ]
     },
     "model_policy": {
-      "version": "must be a frozen model/code/weights SHA; candidate must pass independent offline validation before trial"
+      "version": "64-character SHA-256 of the frozen, independently validated model/code/weights artifact"
     },
     "eligible_interactions": {
       "min": 1,
@@ -64,7 +64,8 @@
   "required_local_files": {
     "roster_template": "cold_start_policy_roster_template.csv",
     "completed_log_template": "cold_start_policy_trial_template.csv",
-    "assignment_script": "scripts/57_cold_start_policy_trial.py",
+    "assignment_script": "scripts/57_cold_start_policy_trial.py (standalone assignment/evaluation utility; not wired to in-app treatment delivery)",
     "output": "results/cold_start_policy_trial.json"
-  }
+  },
+  "scope_limit": "No live product randomization or treatment delivery is implemented by this utility. Integrate only after a validated model policy exists and appropriate adult/ethics oversight is in place."
 }

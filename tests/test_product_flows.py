@@ -457,7 +457,7 @@ class ProductFlowTests(unittest.TestCase):
         page.evaluate("goLearn(); openLearnCell(0)")
         note = page.locator(".speech-privacy")
         note.wait_for(state="visible")
-        self.assertIn("可能将音频发送到服务提供方", note.inner_text())
+        self.assertIn("可能将音频发送给服务提供方", note.inner_text())
         self.assertEqual(page_errors, [], "uncaught browser JavaScript errors")
         page.close()
 

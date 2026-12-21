@@ -173,9 +173,10 @@ def build_ielts_features(events: pd.DataFrame) -> pd.DataFrame:
         prior_strength=PRIOR_STRENGTH,
     )
     gap = featured["user_item_gap_days_before"].to_numpy(dtype=np.float64)
-    featured["log_user_item_gap_before"] = np.where(
-        gap >= 0, np.log1p(gap), -1.0
-    ).astype(np.float32)
+    log_gap = np.full(len(gap), -1.0, dtype=np.float64)
+    observed_gap = gap >= 0
+    log_gap[observed_gap] = np.log1p(gap[observed_gap])
+    featured["log_user_item_gap_before"] = log_gap.astype(np.float32)
 
     count_columns = (
         "user_item_events_before",

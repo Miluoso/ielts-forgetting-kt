@@ -163,17 +163,16 @@ def learner_cluster_bootstrap_metrics(
 ) -> dict:
     """Estimate learner-cluster uncertainty for within-user AUC and calibration.
 
-    Whole learners are sampled with replacement. Per-learner sufficient
-    statistics make each resample O(n_learners * ece_bins), rather than
-    rescanning every response for every draw.
+    Whole learners are sampled with replacement. Brier, log-loss, ECE and
+    within-user AUC use per-learner sufficient statistics. Global AUC uses
+    exact tie-aware score groups and event multiplicity weights; its resample
+    therefore scans the sorted score-group assignments once without re-sorting.
 
     Global AUC is also bootstrapped exactly: score ties are grouped once, then
     each whole-learner resample reweights events and recomputes the weighted
     pairwise concordance without sorting the full event table again.
     """
     import pandas as pd
-    from sklearn.metrics import roc_auc_score
-
     y_raw = np.asarray(y)
     p = np.asarray(p, dtype=np.float64)
     users = np.asarray(users)

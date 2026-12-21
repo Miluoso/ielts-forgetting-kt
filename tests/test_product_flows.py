@@ -356,7 +356,10 @@ class ProductFlowTests(unittest.TestCase):
         self.assertEqual(page.locator("#libRoot .lib-delete-deck").count(), 1)
         page.on("dialog", lambda dialog: dialog.accept())
         page.locator("#libRoot .lib-delete-deck").click()
-        page.wait_for_function("(id) => !allNotes().some(note => note.id === 'deck_' + id)", result["id"])
+        page.wait_for_function(
+            "(id) => !allNotes().some(note => note.id === 'deck_' + id)",
+            arg=result["id"],
+        )
         self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
 
     def test_device_speech_synthesis_is_user_triggered_and_stops_on_navigation(self):
@@ -439,6 +442,24 @@ class ProductFlowTests(unittest.TestCase):
         self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
 
 
+
+    def test_speech_recognition_displays_provider_processing_notice(self):
+        page = self.browser.new_page(viewport={"width": 390, "height": 844})
+        page_errors = []
+        page.on("pageerror", lambda error: page_errors.append(str(error)))
+        page.add_init_script("""
+          window.SpeechRecognition = function() {
+            this.start = function() {};
+            this.stop = function() {};
+          };
+        """)
+        page.goto(BASE_URL, wait_until="domcontentloaded")
+        page.evaluate("goLearn(); openLearnCell(0)")
+        note = page.locator(".speech-privacy")
+        note.wait_for(state="visible")
+        self.assertIn("可能将音频发送到服务提供方", note.inner_text())
+        self.assertEqual(page_errors, [], "uncaught browser JavaScript errors")
+        page.close()
 
     def test_xlsx_formula_cells_are_rejected_before_import(self):
         page = self.page

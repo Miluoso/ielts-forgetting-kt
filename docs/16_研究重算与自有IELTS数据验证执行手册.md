@@ -8,18 +8,23 @@
 
 唯一规范数据源：Harvard Dataverse DOI [10.7910/DVN/N8XJME](https://doi.org/10.7910/DVN/N8XJME)。仓库的 `scripts/00_download.py` 已实现版本元数据获取、源文件 checksum/size 验证、解压 CSV SHA-256 和 manifest。
 
-**下载必须由已经阅读并确认当前数据集 Terms 的使用者发起。** 先运行不带确认参数的命令查看 Dataverse 元数据、版本号、文件名、校验和及 API 可见的条款字段：
+**Dataverse 的 API 通用条款和该 DOI 数据集自己的 Terms 是两层不同的确认。** 使用者必须亲自阅读，不能由脚本或助手代替接受。
+
+1. 在发起任何 Dataverse API 请求前，阅读并接受当前 [API Terms of Use](https://support.dataverse.harvard.edu/harvard-dataverse-api-terms-use) 与 [General Terms of Use](https://support.dataverse.harvard.edu/harvard-dataverse-general-terms-use)，并阅读 [Privacy Policy](https://support.dataverse.harvard.edu/harvard-dataverse-privacy-policy) 和 [Community Norms](https://dataverse.org/best-practices/dataverse-community-norms)。
+2. 完成上述阅读后，运行下方第一条命令；它才会请求发布版本元数据，打印版本号、文件名、文件 ID、校验和及 API 可见的条款字段。由于尚未确认该数据集自己的 Terms，它会在下载前停止。
+3. 打开 DOI 页面，阅读**准确数字发布版本**对应的 Terms / License / Terms of Access / Guestbook 要求，确认拟议用途被允许。之后用上一步显示的数字版本号固定版本，再运行第二条命令。
 
 ```bash
-python scripts/00_download.py
-```
+# 仅在亲自阅读并接受上面的 Dataverse API/通用条款，且阅读了隐私政策和社区规范后：
+python scripts/00_download.py --confirm-dataverse-api-terms
 
-这一步会打印信息并停止下载。打开 DOI 页面，阅读当前版本 Terms；确认拟议用途被允许后，使用上一步显示的**数字版本号**固定版本再下载：
-
-```bash
-python scripts/00_download.py --version <Dataverse发布版本号> --accept-dataset-terms
+# 仅在又亲自阅读并确认该数字发布版本的数据集 Terms 允许你的用途后：
+python scripts/00_download.py --version <Dataverse发布版本号> \
+  --confirm-dataverse-api-terms --accept-dataset-terms
 python scripts/01_preprocess.py
 ```
+
+两个 CLI flag 都是**操作者自我确认**，并非自动法律审查、许可证明或可转让授权。Manifest 会分别记录两层确认的 flag 与时间；不要替别人代勾选。
 
 不要把原始数据、manifest、逐事件 parquet 或模型权重提交到 Git。正式训练前核对 manifest 中 DOI、数字发布版本、文件 ID、源 checksum、下载 SHA-256、解压 CSV SHA-256，以及 preprocessing summary 对相同来源的引用。来源链任一项失败，立即停止训练。
 

@@ -116,7 +116,7 @@ scripts/    00–61 编号脚本：下载、清洗、EDA、基线、序列模型
 results/    聚合指标 JSON/CSV（历史产物，状态见 docs/INDEX.md）
 figures/    聚合统计图
 docs/       文档导航 docs/INDEX.md；历史 docs/HISTORY.md；研究协议 docs/12、docs/16
-tests/      199 项 unittest（CI 在 .github/workflows/ci.yml 运行）
+tests/      200 项 unittest（CI 在 .github/workflows/ci.yml 运行）
 archive/ models/ server/ tools/   本地模型产物、可选本地 API 与辅助工具
 ```
 

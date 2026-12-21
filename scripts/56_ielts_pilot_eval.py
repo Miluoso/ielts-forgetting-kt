@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import platform
 import sys
 from pathlib import Path
 
@@ -19,6 +20,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import numpy as np
 import pandas as pd
+import sklearn
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     average_precision_score,
@@ -300,6 +302,16 @@ def run_ielts_pilot(
     source_sha256: str | None = None,
     bootstrap_resamples: int = BOOTSTRAP_RESAMPLES,
 ) -> tuple[dict, dict[str, np.ndarray]]:
+    for name, cutoff in (
+        ("validation_cutoff", validation_cutoff),
+        ("test_cutoff", test_cutoff),
+    ):
+        if not np.isfinite(cutoff) or cutoff <= 0:
+            raise ValueError(f"{name} must be a finite positive UTC timestamp")
+    if test_end_cutoff is not None and (
+        not np.isfinite(test_end_cutoff) or test_end_cutoff <= 0
+    ):
+        raise ValueError("test_end_cutoff must be a finite positive UTC timestamp")
     if validation_cutoff >= test_cutoff:
         raise ValueError("validation cutoff must be earlier than test cutoff")
     if test_end_cutoff is not None and test_end_cutoff <= test_cutoff:
@@ -444,6 +456,17 @@ def run_ielts_pilot(
             },
         },
         "data_sha256": source_sha256,
+        "reproducibility": {
+            "seed": SEED,
+            "bootstrap_resamples": int(bootstrap_resamples),
+            "ece_bins": ECE_BINS,
+            "prior_strength": PRIOR_STRENGTH,
+            "python": platform.python_version(),
+            "numpy": np.__version__,
+            "pandas": pd.__version__,
+            "scikit_learn": sklearn.__version__,
+            "code_sha256": sha256_file(Path(__file__)),
+        },
         "models": {
             "L0": "training-window prevalence baseline; refit to train+validation for final test",
             "L1": {

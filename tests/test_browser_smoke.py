@@ -318,5 +318,87 @@ class BrowserSmokeTests(unittest.TestCase):
             browser.close()
 
 
+
+    def test_visual_qa_screenshots_for_all_views_and_reference_viewports(self):
+        """Save repeatable Chromium captures for manual design review."""
+        output_dir = ROOT / "artifacts" / "ui-qa"
+        output_dir.mkdir(parents=True, exist_ok=True)
+        page_errors = []
+        viewports = [
+            (320, 780),
+            (390, 844),
+            (768, 1024),
+            (1024, 900),
+            (1440, 900),
+        ]
+        routes = [
+            ("today", "go(0)", "#v0.on"),
+            ("review", "go(1)", "#v1.on"),
+            ("library", "go(3)", "#v3.on"),
+            ("data", "go(2)", "#v2.on"),
+        ]
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
+            page.emulate_media(color_scheme="light", reduced_motion="reduce")
+            page.on("pageerror", lambda error: page_errors.append(str(error)))
+            for width, height in viewports:
+                page.set_viewport_size({"width": width, "height": height})
+                page.goto(BASE_URL, wait_until="domcontentloaded")
+                page.locator(".nav button").first.wait_for(state="visible")
+                for name, action, selector in routes:
+                    page.locator(f'.nav button[onclick="{action}"]').click()
+                    page.locator(selector).wait_for(state="attached")
+                    page.evaluate("window.scrollTo(0, 0)")
+                    page.screenshot(
+                        path=str(output_dir / f"{width}x{height}-{name}.png"),
+                        full_page=True,
+                        animations="disabled",
+                        caret="hide",
+                    )
+                    dimensions = page.evaluate("""
+                      (() => ({
+                        viewport: document.documentElement.clientWidth,
+                        document: document.documentElement.scrollWidth,
+                        body: document.body.scrollWidth
+                      }))()
+                    """)
+                    self.assertLessEqual(
+                        max(dimensions["document"], dimensions["body"]),
+                        width + 1,
+                        f"{name} overflows at {width}px: {dimensions}",
+                    )
+                page.locator('.nav button[onclick="go(0)"]').click()
+                learn_button = page.locator('[onclick="goLearn()"]').first
+                self.assertGreater(learn_button.count(), 0, "learning entry action missing")
+                learn_button.click()
+                page.locator("#v4.on").wait_for(state="attached")
+                page.evaluate("window.scrollTo(0, 0)")
+                page.screenshot(
+                    path=str(output_dir / f"{width}x{height}-learning.png"),
+                    full_page=True,
+                    animations="disabled",
+                    caret="hide",
+                )
+                dimensions = page.evaluate("""
+                  (() => ({
+                    viewport: document.documentElement.clientWidth,
+                    document: document.documentElement.scrollWidth,
+                    body: document.body.scrollWidth
+                  }))()
+                """)
+                self.assertLessEqual(
+                    max(dimensions["document"], dimensions["body"]),
+                    width + 1,
+                    f"learning view overflows at {width}px: {dimensions}",
+                )
+                page.locator("#learnRoot .learn-back").first.click()
+                page.locator("#v0.on").wait_for(state="attached")
+            self.assertEqual(page_errors, [], "uncaught browser JavaScript errors")
+            browser.close()
+        captures = list(output_dir.glob("*.png"))
+        self.assertEqual(len(captures), len(viewports) * 5, "expected 25 view/viewport screenshots")
+
+
 if __name__ == "__main__":
     unittest.main()

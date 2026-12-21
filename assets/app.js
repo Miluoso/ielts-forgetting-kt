@@ -1097,7 +1097,7 @@ function focusSessions(){
        !Number.isFinite(item.completed_ts)||item.completed_ts<item.started_ts||
        item.duration_sec!==FOCUS_DURATION_SEC)return false;
     seen[item.id]=1;return true;
-  }).sort(function(a,b){return a.completed_ts-b.completed_ts});
+  }).sort(function(a,b){return a.completed_ts-b.completed_ts}).slice(-500);
 }
 function focusStateValid(state){
   if(!state||typeof state!=='object'||Array.isArray(state)||
@@ -1107,7 +1107,7 @@ function focusStateValid(state){
      !Number.isInteger(state.remaining_sec)||state.remaining_sec<1||
      state.remaining_sec>FOCUS_DURATION_SEC)return false;
   if(state.status==='running'||state.status==='complete_pending')
-    return Number.isFinite(state.end_ts)&&state.end_ts>0;
+    return Number.isFinite(state.end_ts)&&state.end_ts>state.started_ts;
   return state.end_ts===null;
 }
 function focusStopTicker(){

@@ -84,9 +84,10 @@ class ColdStartPolicyTrialTests(unittest.TestCase):
     def test_assignment_tampering_is_rejected(self):
         events = completed_frame()
         changed = events.copy()
-        changed.loc[0, "policy_arm"] = (
-            "fixed_schedule" if changed.loc[0, "policy_arm"] == "model_ranked" else "model_ranked"
-        )
+        model_index = changed.index[changed["policy_arm"] == "model_ranked"][0]
+        fixed_index = changed.index[changed["policy_arm"] == "fixed_schedule"][0]
+        changed.loc[model_index, "policy_arm"] = "fixed_schedule"
+        changed.loc[fixed_index, "policy_arm"] = "model_ranked"
         with self.assertRaisesRegex(ValueError, "does not match the recorded seeded randomization"):
             trial.validate_assignment(changed)
 

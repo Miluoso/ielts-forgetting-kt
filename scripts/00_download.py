@@ -266,6 +266,12 @@ def download_duolingo(
     # Dataverse API Terms govern use of the metadata API as well as file access.
     # Never make a network request until the operator has explicitly confirmed
     # reading the API/general terms, privacy policy, and community norms.
+    if accept_dataset_terms and version == VERSION:
+        raise RuntimeError(
+            "A real download must pin the numeric published Dataverse version whose "
+            "dataset-specific Terms you reviewed; rerun with --version <numeric-version>."
+        )
+
     if not confirm_dataverse_api_terms:
         print("Before requesting Dataverse metadata, read these current policies:")
         print(f"API Terms of Use: {DATAVERSE_API_TERMS_URL}")

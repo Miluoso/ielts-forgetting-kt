@@ -34,6 +34,7 @@
 - **描述性分析**：间隔 → 保留率分桶后，用常数线、对数、幂律、指数四种形式加权拟合（`scripts/31`）；再做组内配对（`scripts/32`）与熟练度分层（`scripts/33`），控制卡片难度混杂。
 - **预测建模**：第一版为 13 特征 LR / GBDT（`scripts/03_baseline.py`）；第二版为按学习者分组的序列模型（`src/akt_model.py` 是 AKT-inspired 单头因果注意力变体，不是 canonical AKT）。
 - **时间外推**：calendar-time v1 切分预先冻结——validation cutoff `2013-03-08T00:00:00Z`，final-test `2013-03-10T00:00:00Z` 至 `2013-03-13T00:00:00Z`，不得事后移动（[docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)）。
+- **冷启动诊断**：`scripts/54_temporal_model_ladder.py` 在时间外推 final-test 中按历史事件数报告 1–10、11–25、26–50、51–100、101+ 五档预测质量，并与 L0 总体发生率基线做同事件配对比较；这是预测可靠性诊断，不是固定节奏 vs 模型排序的因果 A/B。真实数据未跑，尚无冷启动性能数字（细节见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)）。
 - **产品**：单页 HTML/CSS/JS 四栏应用，排期内核 FSRS-5；可选 FastAPI / SQLite 证据账本仅本地 loopback 使用，无账号认证，`user_id` 只是分区键。账本查询见 `analyses/sql_capability.sql`（窗口函数序列分析、JSON 提取、条件聚合、EXPLAIN 索引验证），与 Python 路径的等价对照见 `results/sql_vs_python.md`；FSRS 状态转移仍在 Python。
 
 ### 3.3 合规与版权

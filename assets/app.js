@@ -573,6 +573,25 @@ function validateBackupValue(key,value){
     if(parsed.favorites!=null&&(typeof parsed.favorites!=='object'||Array.isArray(parsed.favorites)))throw new Error('invalid library favorites');
     if(parsed.tags!=null&&(typeof parsed.tags!=='object'||Array.isArray(parsed.tags)))throw new Error('invalid library tags');
     if(parsed.decks!=null&&(!Array.isArray(parsed.decks)||parsed.decks.length>50))throw new Error('invalid library decks');
+    var itemKeyOk=function(k){return typeof k==='string'&&/^item:\\d{1,8}$/.test(k)};
+    var favoriteKeys=Object.keys(parsed.favorites||{}),tagKeys=Object.keys(parsed.tags||{});
+    if(favoriteKeys.length>6000||tagKeys.length>6000)throw new Error('too many library metadata entries');
+    favoriteKeys.forEach(function(k){if(!itemKeyOk(k)||parsed.favorites[k]!==true)throw new Error('invalid favorite entry')});
+    tagKeys.forEach(function(k){
+      var tags=parsed.tags[k];
+      if(!itemKeyOk(k)||!Array.isArray(tags)||tags.length>8||tags.some(function(t){return typeof t!=='string'||!t.trim()||t.length>24}))
+        throw new Error('invalid tag entry');
+    });
+    var deckIds={},deckNames={};
+    (parsed.decks||[]).forEach(function(deck){
+      if(!deck||typeof deck.id!=='string'||!/^deck_[a-z0-9_]{1,64}$/.test(deck.id)||
+         typeof deck.name!=='string'||!deck.name.trim()||deck.name.length>32||
+         !Array.isArray(deck.items)||deck.items.length>6000||deck.items.some(function(k){return !itemKeyOk(k)}))
+        throw new Error('invalid custom deck');
+      var name=deck.name.trim().toLowerCase();
+      if(deckIds[deck.id]||deckNames[name])throw new Error('duplicate custom deck');
+      deckIds[deck.id]=1;deckNames[name]=1;
+    });
   }
   return value;
 }
@@ -764,9 +783,16 @@ function loadSheetJs(){
   });
   return _sheetJsPromise;
 }
+function safeXlsxText(value){
+  var text=value==null?'':String(value);
+  return /^[\\s]*[=+\\-@]/.test(text)?"'"+text:text;
+}
 function exportXlsx(){
   var rows=[['category','original','corrected','explanation','translation','source','timestamp']];
-  BANK.forEach(function(item){if(item.photo)rows.push([item.t||'导入',item.b||'',item.g||'',item.w||'',item.cn||'',item.src||'import',item.ts||''])});
+  BANK.forEach(function(item){
+    if(!item.photo)return;
+    rows.push([item.t||'导入',item.b||'',item.g||'',item.w||'',item.cn||'',item.src||'import',item.ts||''].map(safeXlsxText));
+  });
   loadSheetJs().then(function(XLSX){
     var workbook=XLSX.utils.book_new(),sheet=XLSX.utils.aoa_to_sheet(rows);
     XLSX.utils.book_append_sheet(workbook,sheet,'Vocabulary');
@@ -798,6 +824,7 @@ function importXlsx(ev){
         var transfer=new DataTransfer();transfer.items.add(csvFile);
         var target=document.getElementById('importCsvFile');target.files=transfer.files;
         importCsv({target:target});
+        ev.target.value='';
       }catch(error){alert('Excel 导入失败：'+(error&&error.message?error.message:'文件格式无效'));ev.target.value=''}
     };
     reader.onerror=function(){alert('Excel 文件读取失败');ev.target.value=''};

@@ -22,7 +22,7 @@
 - Duolingo 官方 HLR README 说明数据用于 Settles & Meeder (2016) 的 HLR 研究，并要求引用该论文。该 GitHub 仓库的 MIT 声明针对仓库软件，不能据此推定 Dataverse 数据文件也采用 MIT。
 - Harvard Dataverse 的通用政策说明：未自定义条款的提交默认采用 CC0，但数据提交者可以为具体数据集设定自定义条款或受限 Data Use Agreement。因此使用者必须打开 DOI 页面中的 **Terms** 标签并检查当前版本的实际许可/条款；本项目不把“公开可下载”解释为“无限制商业使用”。
 - 早期版本使用的 Hugging Face 数据副本 `Zai04/Duolingo-Spaced-Repetition-Data` 是第三方镜像，不是规范来源。新下载脚本不再默认依赖该镜像。任何镜像副本只有在与 Dataverse 同一发布版本的源校验和一致后，才可作为等价副本使用。
-- 下载命令：先运行 `python scripts/00_download.py` 查看发布版本、文件名、校验信息与 API 可见的条款元数据；阅读 DOI 页面 Terms 后，再运行 `python scripts/00_download.py --accept-dataset-terms`。脚本校验 Dataverse 提供的 MD5/SHA-256 后才会解压，并写出 `data/raw/duolingo_download_manifest.json`。此确认记录只表示操作者声明已阅读条款，不是法律审查或许可证明。
+- 下载顺序：在任何 API 请求前，使用者必须先阅读并接受 [Dataverse API Terms](https://support.dataverse.harvard.edu/harvard-dataverse-api-terms-use) 与 [General Terms](https://support.dataverse.harvard.edu/harvard-dataverse-general-terms-use)，并阅读 [Privacy Policy](https://support.dataverse.harvard.edu/harvard-dataverse-privacy-policy) 和 [Community Norms](https://dataverse.org/best-practices/dataverse-community-norms)。完成后运行 `python scripts/00_download.py --confirm-dataverse-api-terms` 查询版本/文件元数据；再亲自阅读 DOI 页面上准确发布版本的数据集 Terms / License / Terms of Access，确认用途允许后，固定数字版本并运行 `python scripts/00_download.py --version <numeric-version> --confirm-dataverse-api-terms --accept-dataset-terms`。脚本校验 Dataverse 提供的 MD5/SHA-256 后才会解压，并写出 `data/raw/duolingo_download_manifest.json`。两个 flag 只是操作者自我确认，不是法律审查、许可证明或助手代为接受。
 - 本地 manifest 记录 DOI、发布版本、文件 ID、源校验和、下载时间、解压文件 SHA-256 和字节数；原始 CSV 与 manifest 都保留在本地 `data/raw/`，不提交到 Git。复现实验时必须保留这份 manifest，并在任何转换后重新计算处理文件哈希。
 - 当前版本不对 dataset-specific license 作确定性判断。如果项目要转为商业用途、分发派生词汇表，或重新发布任何数据衍生物，必须先依据数据集实际 Terms 获得许可确认。
 

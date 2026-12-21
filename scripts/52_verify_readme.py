@@ -1,4 +1,4 @@
-"""独立复核：只读 README 与 results/*.json，反查 README 每个数字的出处。
+"""独立复核：只读历史 README 归档与 results/*.json，反查 README 每个数字的出处。
 
 用法：
     python scripts/52_verify_readme.py           # 正查 + 反扫
@@ -22,7 +22,7 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT = Path(__file__).resolve().parent.parent
-README_PATH = ROOT / "README.md"
+README_PATH = ROOT / "docs" / "README_历史研究与产品说明归档.md"
 RESULTS = ROOT / "results"
 
 
@@ -102,7 +102,7 @@ def main() -> int:
     readme = README_PATH.read_text(encoding="utf-8")
     cache: dict[str, dict] = {}
 
-    print("=== 正查：README 声明值 vs results/*.json ===\n")
+    print("=== 正查：历史归档声明值 vs results/*.json ===\n")
     print(f"{'项':<22}{'README':<10}{'JSON':<10}结果")
     print("-" * 56)
 
@@ -129,9 +129,9 @@ def main() -> int:
             print(f"{label:<22}{literal:<10}{actual:<10}README 缺失")
 
     print("-" * 56)
-    print(f"正查 {ok}/{len(DECLARATIONS)} 一致")
+    print(f"正查历史归档 {ok}/{len(DECLARATIONS)} 一致")
 
-    # 反扫：README 所有 4 位小数是否能在 results/* 找到
+    # 反扫：历史归档所有 4 位小数是否能在 results/* 找到
     # 派生值白名单：由 results 中的数值直接算得，本身不会出现在结果文件里
     DERIVED = {
         "0.1567": "0.4841 − 0.3274，平均可提取性差值",
@@ -140,7 +140,7 @@ def main() -> int:
     declared = set(re.findall(r"\b0\.\d{4}\b", readme))
     pool = build_pool()
     orphans = sorted(d for d in declared if d not in pool and d not in DERIVED)
-    print(f"\n=== 反扫：README 4 位小数 {len(declared)} 个，"
+    print(f"\n=== 反扫：历史归档 4 位小数 {len(declared)} 个，"
           f"在 results/* 命中 {len(declared) - len(orphans) - len(set(declared) & set(DERIVED))} 个，"
           f"派生值 {len(set(declared) & set(DERIVED))} 个，未命中 {len(orphans)} 个 ===")
     if orphans:

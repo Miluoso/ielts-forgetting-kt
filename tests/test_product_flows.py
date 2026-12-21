@@ -558,7 +558,7 @@ class ProductFlowTests(unittest.TestCase):
 
     def test_focus_timer_persists_pause_resume_and_records_completion_once(self):
         page = self.page
-        page.evaluate("""
+        result = page.evaluate("""
           (() => {
             let now = Date.now();
             Date.now = () => now;
@@ -571,49 +571,32 @@ class ProductFlowTests(unittest.TestCase):
             window.clearInterval = () => {};
             goLearn();
             focusToggle();
-            window.__focusInitial = JSON.parse(localStorage.getItem('kt_focus_state'));
+            const initial = JSON.parse(localStorage.getItem('kt_focus_state'));
             window.__advanceFocusClock(5 * 60 * 1000);
             window.__focusTickCallback();
             focusToggle();
-            window.__focusPaused = JSON.parse(localStorage.getItem('kt_focus_state'));
+            const paused = JSON.parse(localStorage.getItem('kt_focus_state'));
             focusResetRuntime();
             focusRestore();
-            window.__focusRestored = {
+            const restored = {
               state: JSON.parse(localStorage.getItem('kt_focus_state')),
               button: document.getElementById('focusBtn').textContent
             };
             focusToggle();
-            window.__focusResumed = JSON.parse(localStorage.getItem('kt_focus_state'));
-            window.__advanceFocusClock(window.__focusResumed.remaining_sec * 1000 + 1000);
+            const resumed = JSON.parse(localStorage.getItem('kt_focus_state'));
+            window.__advanceFocusClock(resumed.remaining_sec * 1000 + 1000);
             window.__focusTickCallback();
-            window.__focusAfterFinish = JSON.parse(localStorage.getItem('kt_focus_sessions') || '[]');
+            const sessions = JSON.parse(localStorage.getItem('kt_focus_sessions') || '[]');
             window.__focusTickCallback();
             toggleFocusHistory();
             return {
-              initial: window.__focusInitial,
-              paused: window.__focusPaused,
-              restored: window.__focusRestored,
-              resumed: window.__focusResumed,
-              sessions: window.__focusAfterFinish,
+              initial, paused, restored, resumed, sessions,
               stateAfterFinish: localStorage.getItem('kt_focus_state'),
               historyText: document.getElementById('focusHistoryPanel').innerText,
               expanded: document.getElementById('focusHistoryBtn').getAttribute('aria-expanded')
             };
           })()
         """)
-        result = page.evaluate("window.__focusTestResult || null")
-        # The evaluation above deliberately returns state through a second expression for stable serialization.
-        if result is None:
-            result = page.evaluate("""({
-              initial: window.__focusInitial,
-              paused: window.__focusPaused,
-              restored: window.__focusRestored,
-              resumed: window.__focusResumed,
-              sessions: window.__focusAfterFinish,
-              stateAfterFinish: localStorage.getItem('kt_focus_state'),
-              historyText: document.getElementById('focusHistoryPanel').innerText,
-              expanded: document.getElementById('focusHistoryBtn').getAttribute('aria-expanded')
-            })""")
         self.assertEqual(result["initial"]["status"], "running", result)
         self.assertEqual(result["paused"]["status"], "paused", result)
         self.assertGreater(result["paused"]["remaining_sec"], 0, result)

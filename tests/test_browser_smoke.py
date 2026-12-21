@@ -318,5 +318,132 @@ class BrowserSmokeTests(unittest.TestCase):
             browser.close()
 
 
+
+    def test_visual_qa_screenshots_for_all_views_and_reference_viewports(self):
+        """Capture top/middle/bottom of each internal scroll view for manual review."""
+        output_dir = ROOT / "artifacts" / "ui-qa"
+        output_dir.mkdir(parents=True, exist_ok=True)
+        page_errors = []
+        viewports = [
+            (320, 780),
+            (390, 844),
+            (768, 1024),
+            (1024, 900),
+            (1440, 900),
+        ]
+        routes = [
+            ("today", "go(0)", "#v0.on"),
+            ("review", "go(1)", "#v1.on"),
+            ("library", "go(3)", "#v3.on"),
+            ("data", "go(2)", "#v2.on"),
+        ]
+        captured = []
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
+            page.emulate_media(color_scheme="light", reduced_motion="reduce")
+            page.on("pageerror", lambda error: page_errors.append(str(error)))
+            for width, height in viewports:
+                page.set_viewport_size({"width": width, "height": height})
+                page.goto(BASE_URL, wait_until="domcontentloaded")
+                page.locator(".nav button").first.wait_for(state="visible")
+                current_routes = list(routes)
+                for name, action, selector in current_routes:
+                    page.locator(f'.nav button[onclick="{action}"]').click()
+                    view = page.locator(selector)
+                    view.wait_for(state="visible")
+                    metrics = view.evaluate("""
+                      (el) => ({
+                        clientWidth: el.clientWidth,
+                        scrollWidth: el.scrollWidth,
+                        clientHeight: el.clientHeight,
+                        scrollHeight: el.scrollHeight
+                      })
+                    """)
+                    self.assertLessEqual(
+                        metrics["scrollWidth"],
+                        metrics["clientWidth"] + 1,
+                        f"{name} view overflows horizontally at {width}px: {metrics}",
+                    )
+                    max_scroll = max(0, metrics["scrollHeight"] - metrics["clientHeight"])
+                    positions = [
+                        ("top", 0),
+                        ("middle", round(max_scroll / 2)),
+                        ("bottom", max_scroll),
+                    ]
+                    seen_positions = set()
+                    for segment, y in positions:
+                        if y in seen_positions:
+                            continue
+                        seen_positions.add(y)
+                        view.evaluate("(el, value) => { el.scrollTop = value; }", y)
+                        page.screenshot(
+                            path=str(output_dir / f"{width}x{height}-{name}-{segment}.png"),
+                            full_page=False,
+                            animations="disabled",
+                            caret="hide",
+                        )
+                        captured.append((width, name, segment))
+                    document_widths = page.evaluate("""
+                      (() => ({
+                        viewport: document.documentElement.clientWidth,
+                        document: document.documentElement.scrollWidth,
+                        body: document.body.scrollWidth
+                      }))()
+                    """)
+                    self.assertLessEqual(
+                        max(document_widths["document"], document_widths["body"]),
+                        width + 1,
+                        f"{name} document overflows at {width}px: {document_widths}",
+                    )
+
+                page.locator('.nav button[onclick="go(0)"]').click()
+                learn_button = page.locator('[onclick="goLearn()"]').first
+                self.assertGreater(learn_button.count(), 0, "learning entry action missing")
+                learn_button.click()
+                learn_view = page.locator("#v4.on")
+                learn_view.wait_for(state="visible")
+                metrics = learn_view.evaluate("""
+                  (el) => ({
+                    clientWidth: el.clientWidth,
+                    scrollWidth: el.scrollWidth,
+                    clientHeight: el.clientHeight,
+                    scrollHeight: el.scrollHeight
+                  })
+                """)
+                self.assertLessEqual(
+                    metrics["scrollWidth"],
+                    metrics["clientWidth"] + 1,
+                    f"learning view overflows horizontally at {width}px: {metrics}",
+                )
+                max_scroll = max(0, metrics["scrollHeight"] - metrics["clientHeight"])
+                positions = [("top", 0), ("middle", round(max_scroll / 2)), ("bottom", max_scroll)]
+                seen_positions = set()
+                for segment, y in positions:
+                    if y in seen_positions:
+                        continue
+                    seen_positions.add(y)
+                    learn_view.evaluate("(el, value) => { el.scrollTop = value; }", y)
+                    page.screenshot(
+                        path=str(output_dir / f"{width}x{height}-learning-{segment}.png"),
+                        full_page=False,
+                        animations="disabled",
+                        caret="hide",
+                    )
+                    captured.append((width, "learning", segment))
+                page.evaluate("backFromLearn()")
+                page.locator("#v0.on").wait_for(state="visible")
+            self.assertEqual(page_errors, [], "uncaught browser JavaScript errors")
+            browser.close()
+        self.assertGreaterEqual(len(captured), len(viewports) * 5)
+        screenshot_files = list(output_dir.glob("*.png"))
+        self.assertEqual(len(screenshot_files), len(captured))
+        print(f"UI QA captures generated: {len(captured)} PNG files")
+        self.assertTrue(
+            all(any(width == target and route == name for width, route, _ in captured)
+                for target, _ in viewports for name in ["today", "review", "library", "data", "learning"]),
+            "each route/viewport pair must produce at least one screenshot",
+        )
+
 if __name__ == "__main__":
     unittest.main()

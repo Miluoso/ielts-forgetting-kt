@@ -58,6 +58,15 @@ jobs:
           python scripts/44_publish_app.py
           git diff --exit-code -- index.html
 
+      - name: Upload UI visual QA screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-qa-screenshots
+          path: artifacts/ui-qa/
+          if-no-files-found: warn
+          retention-days: 14
+
   container-smoke:
     runs-on: ubuntu-24.04
     steps:

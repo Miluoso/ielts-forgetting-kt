@@ -533,6 +533,7 @@ function clearData(){
   if(!confirm('清除全部本地学习数据（含照片、短语、AI 缓存、授权与匿名 ID）？不可撤销。'))return;
   var clearOk=true;
   DATA_KEYS.forEach(function(k){if(!storageRemove(k))clearOk=false});
+  focusResetRuntime();
   if(!storageRemove('kt_ai_cloud'))clearOk=false;
   if(!storageRemove('kt_uid'))clearOk=false;
   pReleasePhotoUrls(photoState.items);
@@ -551,7 +552,7 @@ function clearData(){
   }
 }
 /* 一键备份 / 恢复（E-57）：导出全部本地学习数据为 JSON，可原样导回。 */
-var DATA_KEYS=['kt_v2','kt_checkin','kt_phrase_rec','kt_photo','kt_ai_cache','kt_library_meta_v1'];
+var DATA_KEYS=['kt_v2','kt_checkin','kt_phrase_rec','kt_photo','kt_ai_cache','kt_library_meta_v1','kt_focus_sessions','kt_focus_state'];
 function exportData(){
   var out={app:'ielts-forgetting-kt',version:1,exported:new Date().toISOString(),data:{}};
   DATA_KEYS.forEach(function(k){out.data[k]=storageGet(k)});
@@ -566,9 +567,23 @@ function validateBackupValue(key,value){
   if(value===null)return null;
   if(typeof value!=='string'||value.length>12*1024*1024)throw new Error('invalid data');
   var parsed=JSON.parse(value);
-  var arrayKeys=['kt_v2','kt_checkin','kt_phrase_rec','kt_photo'];
+  var arrayKeys=['kt_v2','kt_checkin','kt_phrase_rec','kt_photo','kt_focus_sessions'];
   if(arrayKeys.indexOf(key)>=0&&!Array.isArray(parsed))throw new Error('invalid data shape');
-  if((key==='kt_ai_cache'||key==='kt_library_meta_v1')&&(!parsed||typeof parsed!=='object'||Array.isArray(parsed)))throw new Error('invalid data shape');
+  if((key==='kt_ai_cache'||key==='kt_library_meta_v1'||key==='kt_focus_state')&&(!parsed||typeof parsed!=='object'||Array.isArray(parsed)))throw new Error('invalid data shape');
+  if(key==='kt_focus_sessions'){
+    if(parsed.length>500)throw new Error('too many focus sessions');
+    var seenFocusIds={};
+    parsed.forEach(function(item){
+      if(!item||!focusIdValid(item.id)||seenFocusIds[item.id]||
+         !Number.isFinite(item.started_ts)||item.started_ts<=0||
+         !Number.isFinite(item.completed_ts)||item.completed_ts<item.started_ts||
+         item.duration_sec!==FOCUS_DURATION_SEC)
+        throw new Error('invalid focus session');
+      seenFocusIds[item.id]=1;
+    });
+  }
+  if(key==='kt_focus_state'&&Object.keys(parsed).length&&!focusStateValid(parsed))
+    throw new Error('invalid focus timer state');
   if(key==='kt_library_meta_v1'){
     if(parsed.favorites!=null&&(typeof parsed.favorites!=='object'||Array.isArray(parsed.favorites)))throw new Error('invalid library favorites');
     if(parsed.tags!=null&&(typeof parsed.tags!=='object'||Array.isArray(parsed.tags)))throw new Error('invalid library tags');
@@ -611,14 +626,15 @@ function importData(ev){
         var value=hasKey?j.data[k]:null;
         /* Older backups predate library metadata; preserve current local metadata
            unless the backup explicitly includes the key (including explicit null). */
-        if(!hasKey&&k==='kt_library_meta_v1')value=storageGet(k);
+        if(!hasKey&&(k==='kt_library_meta_v1'||k==='kt_focus_sessions'||k==='kt_focus_state'))value=storageGet(k);
         incoming[k]=validateBackupValue(k,value);
       });
-      /* 先验证全部字段，再提交；显式 null 表示清空，旧备份缺少 library meta 键时保留本机数据。 */
+      /* 先验证全部字段，再提交；显式 null 表示清空，旧备份缺少管理/计时键时保留本机数据。 */
       DATA_KEYS.forEach(function(k){
         if(incoming[k]===null)localStorage.removeItem(k);
         else localStorage.setItem(k,incoming[k]);
       });
+      focusRestore();
       rec=jGetArr(KEY);
       checkins=jGetArr(CK);
       phLoad();
@@ -637,6 +653,7 @@ function importData(ev){
           else localStorage.setItem(k,previous[k]);
         }catch(restoreError){}
       });
+      focusRestore();
       rec=jGetArr(KEY);checkins=jGetArr(CK);phLoad();
       queue=[];card=null;pos=0;
       rebuildPhotoBank();
@@ -1063,18 +1080,207 @@ function rate(g){
   document.getElementById('note').textContent=g===0?'again soon':('~'+days+' d · R '+(n.r*100).toFixed(0)+'%');
   setTimeout(next,1000)
 }
-/* 专注计时 */
-var fsec=1500,ftimer=null;
-function focusToggle(){
-  var box=document.getElementById('focusBox'),btn=document.getElementById('focusBtn'),st=document.getElementById('focusState');
-  if(ftimer){clearInterval(ftimer);ftimer=null;btn.textContent='专注 25:00';st.textContent='paused. anytime.';return}
-  box.style.display='flex';btn.textContent='停下';
-  ftimer=setInterval(function(){
-    fsec--;var m=Math.floor(fsec/60),s=fsec%60;
-    document.getElementById('clock').textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s;
-    if(fsec<=0){clearInterval(ftimer);ftimer=null;st.textContent='one stretch done';fsec=1500}
-  },1000);
+/* 本地专注计时：使用绝对截止时间处理后台标签页节流；只记录完成的计时段，不推断真实学习时长。 */
+var FOCUS_DURATION_SEC=1500,FOCUS_SESSIONS_KEY='kt_focus_sessions',FOCUS_STATE_KEY='kt_focus_state';
+var fsec=FOCUS_DURATION_SEC,ftimer=null,focusState=null;
+function focusFormat(sec){
+  sec=Math.max(0,Math.ceil(Number(sec)||0));
+  var m=Math.floor(sec/60),s=sec%60;
+  return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
 }
+function focusIdValid(id){return typeof id==='string'&&/^focus_[a-z0-9_]{8,80}$/.test(id)}
+function focusSessions(){
+  var seen={};
+  return jGetArr(FOCUS_SESSIONS_KEY).filter(function(item){
+    if(!item||!focusIdValid(item.id)||seen[item.id]||
+       !Number.isFinite(item.started_ts)||item.started_ts<=0||
+       !Number.isFinite(item.completed_ts)||item.completed_ts<item.started_ts||
+       item.duration_sec!==FOCUS_DURATION_SEC)return false;
+    seen[item.id]=1;return true;
+  }).sort(function(a,b){return a.completed_ts-b.completed_ts}).slice(-500);
+}
+function focusStateValid(state){
+  if(!state||typeof state!=='object'||Array.isArray(state)||
+     (state.status!=='running'&&state.status!=='paused'&&state.status!=='complete_pending')||
+     !focusIdValid(state.session_id)||!Number.isFinite(state.started_ts)||
+     state.started_ts<=0||state.duration_sec!==FOCUS_DURATION_SEC||
+     !Number.isInteger(state.remaining_sec)||state.remaining_sec<1||
+     state.remaining_sec>FOCUS_DURATION_SEC)return false;
+  if(state.status==='running'||state.status==='complete_pending')
+    return Number.isFinite(state.end_ts)&&state.end_ts>state.started_ts;
+  return state.end_ts===null;
+}
+function focusStopTicker(){
+  if(ftimer!==null){clearInterval(ftimer);ftimer=null}
+}
+function focusUpdateUI(message){
+  var box=document.getElementById('focusBox'),btn=document.getElementById('focusBtn');
+  var st=document.getElementById('focusState'),clock=document.getElementById('clock');
+  if(!box)return;
+  if(focusState&&focusState.status==='complete_pending'){
+    box.style.display='flex';
+    if(btn)btn.textContent='保存记录';
+    if(st)st.textContent='计时已完成 · 点击保存记录重试';
+    if(clock)clock.textContent='00:00';
+  }else if(focusState&&focusState.status==='running'){
+    box.style.display='flex';
+    if(btn)btn.textContent='暂停';
+    if(st)st.textContent='计时中 · 可暂停';
+    if(clock)clock.textContent=focusFormat(fsec);
+  }else if(focusState&&focusState.status==='paused'){
+    box.style.display='flex';
+    if(btn)btn.textContent='继续';
+    if(st)st.textContent='已暂停 · 可继续';
+    if(clock)clock.textContent=focusFormat(fsec);
+  }else if(message){
+    box.style.display='flex';
+    if(btn)btn.textContent='focus 25:00';
+    if(st)st.textContent=message;
+    if(clock)clock.textContent=focusFormat(FOCUS_DURATION_SEC);
+  }else{
+    box.style.display='none';
+    if(btn)btn.textContent='focus 25:00';
+  }
+  var historyBtn=document.getElementById('focusHistoryBtn');
+  if(historyBtn)historyBtn.textContent='记录 · '+focusSessions().length;
+}
+function focusPersistState(state){
+  return storageSet(FOCUS_STATE_KEY,JSON.stringify(state));
+}
+function focusFinish(state){
+  focusStopTicker();
+  var history=focusSessions();
+  if(!history.some(function(item){return item.id===state.session_id})){
+    history.push({
+      id:state.session_id,
+      started_ts:state.started_ts,
+      completed_ts:Math.max(state.started_ts,Date.now()),
+      duration_sec:FOCUS_DURATION_SEC
+    });
+    if(history.length>500)history=history.slice(-500);
+    if(!storageSet(FOCUS_SESSIONS_KEY,JSON.stringify(history))){
+      focusState=Object.assign({},state,{status:'complete_pending'});
+      focusPersistState(focusState);
+      focusUpdateUI('计时已完成，但浏览器未能保存记录。');
+      return false;
+    }
+  }
+  storageRemove(FOCUS_STATE_KEY);
+  focusState=null;fsec=FOCUS_DURATION_SEC;
+  focusUpdateUI('已完成一段 25 分钟计时（仅计时记录）。');
+  var panel=document.getElementById('focusHistoryPanel');
+  if(panel&&!panel.hidden)renderFocusHistory();
+  return true;
+}
+function focusTick(){
+  if(!focusState||focusState.status!=='running')return;
+  var remaining=Math.ceil((focusState.end_ts-Date.now())/1000);
+  if(remaining<=0){focusFinish(focusState);return}
+  fsec=Math.min(FOCUS_DURATION_SEC,remaining);
+  focusUpdateUI();
+}
+function focusStartTicker(){
+  focusStopTicker();
+  ftimer=setInterval(focusTick,1000);
+  focusTick();
+}
+function focusStart(){
+  var now=Date.now();
+  focusState={
+    status:'running',
+    session_id:'focus_'+now.toString(36)+'_'+Math.random().toString(36).slice(2,8),
+    started_ts:now,
+    duration_sec:FOCUS_DURATION_SEC,
+    remaining_sec:fsec,
+    end_ts:now+fsec*1000
+  };
+  if(!focusPersistState(focusState)){
+    focusUpdateUI('本机存储不可用；刷新后无法恢复当前计时。');
+  }
+  focusStartTicker();
+}
+function focusPause(){
+  if(!focusState||focusState.status!=='running')return;
+  var remaining=Math.ceil((focusState.end_ts-Date.now())/1000);
+  if(remaining<=0){focusFinish(focusState);return}
+  focusStopTicker();fsec=Math.min(FOCUS_DURATION_SEC,remaining);
+  focusState=Object.assign({},focusState,{
+    status:'paused',remaining_sec:fsec,end_ts:null
+  });
+  if(!focusPersistState(focusState)){
+    focusUpdateUI('已暂停，但浏览器未能保存状态。');
+    return;
+  }
+  focusUpdateUI();
+}
+function focusResume(){
+  if(!focusState||focusState.status!=='paused')return;
+  fsec=Math.min(FOCUS_DURATION_SEC,Math.max(1,focusState.remaining_sec));
+  focusState=Object.assign({},focusState,{
+    status:'running',remaining_sec:fsec,end_ts:Date.now()+fsec*1000
+  });
+  if(!focusPersistState(focusState)){
+    focusUpdateUI('本机存储不可用；刷新后无法恢复当前计时。');
+  }
+  focusStartTicker();
+}
+function focusToggle(){
+  if(focusState&&focusState.status==='complete_pending'){focusFinish(focusState);return}
+  if(focusState&&focusState.status==='running'){focusPause();return}
+  if(focusState&&focusState.status==='paused'){focusResume();return}
+  fsec=FOCUS_DURATION_SEC;focusStart();
+}
+function focusRestore(){
+  focusStopTicker();focusState=null;fsec=FOCUS_DURATION_SEC;
+  var saved=jGetObj(FOCUS_STATE_KEY);
+  if(!focusStateValid(saved)){
+    if(Object.keys(saved).length)storageRemove(FOCUS_STATE_KEY);
+    focusUpdateUI();
+    return;
+  }
+  focusState=saved;
+  if(saved.status==='complete_pending'){focusFinish(saved);return}
+  if(saved.status==='paused'){
+    fsec=saved.remaining_sec;focusUpdateUI();return;
+  }
+  if(saved.end_ts<=Date.now()){focusFinish(saved);return}
+  focusTick();focusStartTicker();
+}
+function focusResetRuntime(){
+  focusStopTicker();focusState=null;fsec=FOCUS_DURATION_SEC;
+  var panel=document.getElementById('focusHistoryPanel');
+  if(panel){panel.hidden=true;panel.innerHTML=''}
+  var button=document.getElementById('focusHistoryBtn');
+  if(button)button.setAttribute('aria-expanded','false');
+  focusUpdateUI();
+}
+function renderFocusHistory(){
+  var panel=document.getElementById('focusHistoryPanel');if(!panel)return;
+  var rows=focusSessions().slice().reverse(),cutoff=Date.now()-7*86400000;
+  var recent=rows.filter(function(item){return item.completed_ts>=cutoff}).length;
+  var h='<div class="focus-history-head"><strong>完成的计时段</strong><span>'+rows.length+' 段 · 近 7 天 '+recent+' 段</span></div>';
+  if(!rows.length)h+='<p class="focus-history-empty">还没有完成记录。完成一段计时后会保存在这台设备上。</p>';
+  else{
+    h+='<ul class="focus-history-list">';
+    rows.slice(0,8).forEach(function(item){
+      h+='<li><time>'+esc(new Date(item.completed_ts).toLocaleString())+'</time><span>25:00</span></li>';
+    });
+    h+='</ul>';
+  }
+  h+='<p class="focus-history-note">这是计时器完成记录，不代表应用验证了实际学习时长。</p>';
+  panel.innerHTML=h;
+}
+function toggleFocusHistory(){
+  var panel=document.getElementById('focusHistoryPanel'),button=document.getElementById('focusHistoryBtn');
+  if(!panel)return;
+  panel.hidden=!panel.hidden;
+  if(button)button.setAttribute('aria-expanded',String(!panel.hidden));
+  if(!panel.hidden)renderFocusHistory();
+}
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible')focusTick();
+});
+window.addEventListener('pageshow',function(){focusTick()});
 
 /* 体检条：每类的复发风险 = 1 - 该类各句当前可提取性 R（FSRS） */
 function renderBars(){
@@ -2092,6 +2298,7 @@ var BANK_BASE=BANK.slice();
 mergePhotoIntoBank();phLoad();
 var _chk=document.getElementById('aiCloudChk');if(_chk)_chk.checked=isCloudAllowed();
 renderCats();updateToday();renderCheck();renderKpis();renderHeatmap();
+focusRestore();
 apiCheck();
 
 /* 自定义点击区域统一获得键盘语义；动态渲染的内容由 observer 同步增强。 */

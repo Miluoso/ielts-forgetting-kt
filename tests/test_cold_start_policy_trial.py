@@ -43,7 +43,7 @@ def completed_frame(n_learners=1):
         seed=17,
         roster_sha256=digest,
         fixed_policy_version="fixed-1-3-7-14-v1",
-        model_policy_version="frozen-ranker-sha256-demo",
+        model_policy_version="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     )
     assignment["last_review_at_utc"] = "2026-01-02T00:00:00Z"
     assignment["delayed_test_at_utc"] = "2026-01-09T00:00:00Z"
@@ -65,12 +65,12 @@ class ColdStartPolicyTrialTests(unittest.TestCase):
             loaded, digest = trial.load_roster(path)
         first = trial.assign_roster(
             loaded, seed=9, roster_sha256=digest,
-            fixed_policy_version="fixed-v1", model_policy_version="model-v1",
+            fixed_policy_version="fixed-v1", model_policy_version="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         )
         second = trial.assign_roster(
             loaded.sample(frac=1, random_state=2).reset_index(drop=True),
             seed=9, roster_sha256=digest,
-            fixed_policy_version="fixed-v1", model_policy_version="model-v1",
+            fixed_policy_version="fixed-v1", model_policy_version="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         )
         a = first.set_index(["learner_id", "item_id"])["policy_arm"].sort_index()
         b = second.set_index(["learner_id", "item_id"])["policy_arm"].sort_index()
@@ -150,7 +150,7 @@ class ColdStartPolicyTrialTests(unittest.TestCase):
             loaded, digest = trial.load_roster(roster_path)
             assigned = trial.assign_roster(
                 loaded, seed=42, roster_sha256=digest,
-                fixed_policy_version="fixed-v1", model_policy_version="model-v1",
+                fixed_policy_version="fixed-v1", model_policy_version="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             )
             assigned.to_csv(assignment_path, index=False)
             reloaded = pd.read_csv(assignment_path, dtype=str, keep_default_na=False)

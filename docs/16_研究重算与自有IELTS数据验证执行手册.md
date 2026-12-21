@@ -1,0 +1,99 @@
+# 研究重算与自有 IELTS 数据验证执行手册
+
+> 状态截至 2026-12-21：工程代码已合并；真实 Dataverse 数据下载、模型重训、时间外推运行、自有 IELTS 日志评估均尚未完成。本文把执行门槛、固定参数和数据格式写成可核对规范，不把待运行写成已完成。
+
+## 1. Dataverse 下载与来源校验
+
+唯一规范数据源：Harvard Dataverse DOI [10.7910/DVN/N8XJME](https://doi.org/10.7910/DVN/N8XJME)。仓库的 `scripts/00_download.py` 已实现版本元数据获取、源文件 checksum/size 验证、解压 CSV SHA-256 和 manifest。
+
+**下载必须由已经阅读并确认当前数据集 Terms 的使用者发起。** 先运行不带确认参数的命令查看 Dataverse 元数据、版本号、文件名、校验和及 API 可见的条款字段：
+
+```bash
+python scripts/00_download.py
+```
+
+这一步会打印信息并停止下载。打开 DOI 页面，阅读当前版本 Terms；确认拟议用途被允许后，使用上一步显示的**数字版本号**固定版本再下载：
+
+```bash
+python scripts/00_download.py --version <Dataverse发布版本号> --accept-dataset-terms
+python scripts/01_preprocess.py
+```
+
+不要把原始数据、manifest、逐事件 parquet 或模型权重提交到 Git。正式训练前核对 manifest 中 DOI、数字发布版本、文件 ID、源 checksum、下载 SHA-256、解压 CSV SHA-256，以及 preprocessing summary 对相同来源的引用。来源链任一项失败，立即停止训练。
+
+## 2. learner-disjoint L0–L4 重训
+
+在完成下载与预处理后，先训练 AKT-inspired L4，再运行模型阶梯：
+
+```bash
+python scripts/20_akt_duolingo.py --epochs 10 --use-hist --skill-mode item --decay 1.0 --tag item_hist
+python scripts/39_model_ladder.py
+```
+
+产物：`results/model_ladder.json`。L0–L3 使用当前修正后的用户分组交叉拟合特征；L4 只有当 AKT 产物通过当前严格协议校验时才会计入。若 L4 产物被标为 `not_comparable` 或 `not_evaluated`，必须如实呈现，不能拿旧 AKT JSON 补位。
+
+结果报告必须包括：事件数、学习者数、正例率、全局 AUC、within-user AUC、Brier、log-loss、ECE 与可靠性分箱、learner-cluster bootstrap 95% CI。L1–L3 只在严格相同的测试事件行上做 paired bootstrap。L4 的样本映射若不相同，不得伪造 paired 增量区间。
+
+## 3. calendar-time cutoff 已预先冻结（Duolingo L0–L3）
+
+依据公开研究对该 DOI 数据时间覆盖的描述（2013-02-28 至 2013-03-12），本项目预先冻结如下 UTC 分区。该日期依据数据覆盖信息选择，而非模型分数；数字发布版本下载后必须核验实际覆盖。
+
+| 分区 | UTC 时间范围 |
+|---|---|
+| Train | 2013-03-08 之前 |
+| Validation | [2013-03-08, 2013-03-10) |
+| Final test | [2013-03-10, 2013-03-13) |
+
+机器可读冻结记录：[`calendar_time_protocol_v1.json`](calendar_time_protocol_v1.json)。
+
+在查看模型分数前，先核验数字版本、UTC 时间覆盖和默认样本门槛。随后原样运行：
+
+```bash
+python scripts/54_temporal_model_ladder.py \
+  --validation-cutoff 2013-03-08T00:00:00Z \
+  --test-cutoff 2013-03-10T00:00:00Z \
+  --test-end-cutoff 2013-03-13T00:00:00Z
+```
+
+默认门槛为 train / validation / test 各至少 1,000 个可评估事件、每窗至少 100 位学习者、每个分区均含正负标签。**任一门槛失败，就将 v1 记录为 not evaluable；不得看完成绩后移动 cutoff 或放宽同条目历史要求。** 若有充分的数据覆盖理由需要新日期，先提交新的 protocol v2，再训练。
+
+该脚本评估 L0–L3，输出 `results/temporal_model_ladder.json`。当前没有日历时间 L4；不能把 learner-disjoint AKT 的 L4 结果移植成 temporal L4。时间外推必须分别报告 known / unseen learner cohort，且不得与 learner-disjoint 结果合成一个分数。
+
+## 4. 自有 IELTS 日志：数据格式与最小可用分析
+
+模板：[`ielts_review_log_template.csv`](ielts_review_log_template.csv)。一行表示一个学习者对一个错句/知识点的一次实际练习事件。
+
+| 字段 | 要求 |
+|---|---|
+| `learner_id` | 随机生成的匿名代号，不放真实姓名、邮箱、学校或账号 |
+| `item_id` | 稳定的错句/知识点 ID；同一知识点多次复习必须保持一致 |
+| `event_ts_utc` | ISO-8601 UTC 时间，例如 `2026-12-21T08:30:00Z` |
+| `outcome` | 客观作答是否正确：1 / 0；不能用主观自评分替代 |
+| `review_grade` | FSRS 四档自评，可填 1–4；与客观正确率分开保存 |
+| `exercise_mode` | 默写、挖空、单选、判断、闪卡等实际题型 |
+| `error_category` | 项目现有错误分类；未知时留空，不临时增加类别 |
+| `source` | 本地产品、手工录入等来源，便于追溯 |
+
+不要上传含句子正文、姓名、学校、邮箱或其他身份信息的日志。评估脚本应从 `event_ts_utc` 和 `item_id` 重建严格 past-only 历史特征；不要信任 CSV 中预先计算的未来间隔、累计答对率或 mastery 字段。
+
+**N=200–500 是小样本 pilot，不是强泛化证据。** 若数据只有一位学习者，只能做这个人的前瞻/时间外推评估；不能计算 learner-cluster bootstrap，也不能宣称模型泛化到其他学习者。使用按 item 与连续时间块的 bootstrap，并明确区间只是该单一学习者的探索性不确定性。若有多位学习者，按学习者分组做时间切分与 learner-cluster bootstrap；无论哪种情况，都不能随机打散事件行。
+
+只使用有客观正确/错误标签的记录评估 AUC、Brier、ECE 和 log-loss。如果日志只有“难 / 中 / 易”自评而没有实际作答结果，就不能把这些自评直接当作真实 recall 标签；需要先明确标签定义并补充可观察的作答结果。
+
+## 5. 前 100 次交互：把阈值变成可检验假设
+
+旧的“100 次后切换模型排序”目前只是产品假设，不是验证过的阈值。先做**预测层**的前瞻回放：按每位学习者的真实时间顺序，在累计历史量 1–10、11–25、26–50、51–100、101–200+ 分箱，记录每箱的样本数、学习者数、within-user AUC、Brier、ECE、可靠性分箱和 95% 区间。只在当时可用的历史上预测下一条事件；首次接触不能凭空得到同条目个性化间隔。
+
+预测层能回答“模型何时开始比总体/固定基线更可信”，但**不能证明模型排序策略会让学习者记得更久**。日志并未记录随机分配到“固定节奏”或“模型排序”的反事实结果时，离线回放不能估计两种策略的因果差异。策略层要比较相同时间预算下的延迟保持、复发率和负担，必须另行预先设计学习者级随机对照；参与者研究须在适用的伦理审查与知情同意完成后才可开展。
+
+在预测区间、校准和最小样本门槛通过前，不把 100 设成产品硬阈值；采用固定节奏作为冷启动兜底，模型排序仅作为经验证的辅助信号。
+
+## 6. 当前未完成项
+
+- Dataverse 数据集 Terms 尚未由数据使用者确认；本轮未下载原始文件。
+- 尚未使用核验后的真实数据运行 `01_preprocess.py`、`20_akt_duolingo.py`、`39_model_ladder.py` 或 `54_temporal_model_ladder.py`。
+- 尚无当前有效的 Duolingo L0–L4 / calendar-time 指标和 bootstrap 区间。
+- 尚未收到自有 IELTS 复习日志，目标域指标为空。
+- 前 100 次交互的预测可靠性与策略效果尚未验证。
+
+这些空缺不能由 CI 通过、模拟数据、旧结果快照或其他学习者群体的论文指标替代。

@@ -164,11 +164,35 @@ class ProductFlowTests(unittest.TestCase):
         self.assertTrue(library_meta["favorites"]["item:0"])
         self.assertEqual(library_meta["tags"]["item:0"], ["grammar", "idiom"])
         self.assertEqual(library_meta["decks"][0]["name"], "Test deck")
+        page.evaluate("""
+          (() => {
+            localStorage.setItem('kt_focus_sessions', JSON.stringify([{
+              id: 'focus_abc12345_done',
+              started_ts: 1730000000000,
+              completed_ts: 1730001500000,
+              duration_sec: 1500
+            }]));
+            localStorage.setItem('kt_focus_state', JSON.stringify({
+              status: 'paused',
+              session_id: 'focus_abc12345_active',
+              started_ts: 1730002000000,
+              duration_sec: 1500,
+              remaining_sec: 600,
+              end_ts: null
+            }));
+          })()
+        """)
+        self.assertEqual(page.evaluate("focusSessions().length"), 1)
 
         page.on("dialog", lambda dialog: dialog.accept())
         page.evaluate("clearData()")
         self.assertEqual(page.evaluate("BANK.filter(item => item.photo).length"), 0)
         self.assertIsNone(page.evaluate("localStorage.getItem('kt_photo')"))
+        self.assertIsNone(page.evaluate("localStorage.getItem('kt_focus_sessions')"))
+        self.assertIsNone(page.evaluate("localStorage.getItem('kt_focus_state')"))
+        self.assertEqual(page.evaluate("focusSessions().length"), 0)
+        self.assertEqual(page.evaluate("focusState"), None)
+        self.assertIn("记录 · 0", page.locator("#focusHistoryBtn").inner_text())
         self.assertEqual(page.evaluate("rec.length"), 0)
         self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
 
@@ -609,6 +633,39 @@ class ProductFlowTests(unittest.TestCase):
         self.assertIsNone(result["stateAfterFinish"], result)
         self.assertIn("不代表应用验证了实际学习时长", result["historyText"])
         self.assertEqual(result["expanded"], "true")
+        self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
+
+    def test_expired_running_focus_timer_is_completed_once_on_restore(self):
+        page = self.page
+        result = page.evaluate("""
+          (() => {
+            const now = Date.now();
+            Date.now = () => now;
+            window.setInterval = () => 9876;
+            window.clearInterval = () => {};
+            const state = {
+              status: 'running',
+              session_id: 'focus_abc12345_expired',
+              started_ts: now - 1501000,
+              duration_sec: 1500,
+              remaining_sec: 1,
+              end_ts: now - 1000
+            };
+            localStorage.setItem('kt_focus_state', JSON.stringify(state));
+            focusRestore();
+            const first = focusSessions();
+            focusRestore();
+            return {
+              sessions: focusSessions(),
+              countAfterFirst: first.length,
+              state: localStorage.getItem('kt_focus_state')
+            };
+          })()
+        """)
+        self.assertEqual(result["countAfterFirst"], 1, result)
+        self.assertEqual(len(result["sessions"]), 1, result)
+        self.assertEqual(result["sessions"][0]["id"], "focus_abc12345_expired", result)
+        self.assertIsNone(result["state"], result)
         self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
 
     def test_focus_timer_backup_validation_rejects_invalid_history(self):

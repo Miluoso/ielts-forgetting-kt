@@ -741,7 +741,7 @@ function importCsv(ev){
       rows.forEach(function(row){
         function field(name){
           var value=positions[name]==null?'':String(row[positions[name]]||'');
-          if(/^'[=+\-@]/.test(value))value=value.slice(1);
+          if(/^'(?=\s*[=+\-@])/.test(value))value=value.slice(1);
           return value.trim();
         }
         var original=field('original'),corrected=field('corrected');

@@ -79,6 +79,13 @@ def _utc_seconds(values: pd.Series, column: str) -> np.ndarray:
     timestamps = []
     for row_number, value in enumerate(values, start=2):
         try:
+            numeric = float(str(value).strip())
+        except (TypeError, ValueError):
+            numeric = None
+        if numeric is not None and np.isfinite(numeric) and numeric > 0:
+            timestamps.append(numeric)
+            continue
+        try:
             stamp = pd.Timestamp(value)
         except (TypeError, ValueError) as exc:
             raise ValueError(f"invalid {column} at CSV row {row_number}") from exc
@@ -132,7 +139,10 @@ def assign_roster(
         raise ValueError("both policy versions must be non-empty and frozen before assignment")
 
     rng = np.random.default_rng(seed)
-    assigned = roster.copy()
+    assigned = roster.sort_values(
+        ["learner_id", "randomization_block", "item_id"],
+        kind="mergesort",
+    ).reset_index(drop=True).copy()
     assigned["policy_arm"] = ""
     for (_, _), group in assigned.groupby(
         ["learner_id", "randomization_block"], sort=True
@@ -195,6 +205,23 @@ def validate_assignment(raw: pd.DataFrame) -> pd.DataFrame:
             raise ValueError("every randomization block must contain both policy arms")
         if abs(int(counts["fixed_schedule"]) - int(counts["model_ranked"])) > 1:
             raise ValueError("policy allocation must be balanced within each block")
+
+    seed_values = pd.to_numeric(events["assignment_seed"], errors="coerce")
+    if seed_values.isna().any() or not np.equal(seed_values, np.floor(seed_values)).all():
+        raise ValueError("assignment_seed must contain an integer")
+    seed = int(seed_values.iloc[0])
+    roster = events[list(ROSTER_COLUMNS)].copy()
+    expected = assign_roster(
+        roster,
+        seed=seed,
+        roster_sha256=str(events["roster_sha256"].iloc[0]),
+        fixed_policy_version=str(events["fixed_policy_version"].iloc[0]),
+        model_policy_version=str(events["model_policy_version"].iloc[0]),
+    )
+    actual_arms = events.set_index(["learner_id", "item_id"])["policy_arm"].sort_index()
+    expected_arms = expected.set_index(["learner_id", "item_id"])["policy_arm"].sort_index()
+    if not actual_arms.equals(expected_arms):
+        raise ValueError("policy_arm does not match the recorded seeded randomization; do not edit assignments")
     return events
 
 

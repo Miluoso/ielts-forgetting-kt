@@ -436,6 +436,9 @@ class BrowserSmokeTests(unittest.TestCase):
             self.assertEqual(page_errors, [], "uncaught browser JavaScript errors")
             browser.close()
         self.assertGreaterEqual(len(captured), len(viewports) * 5)
+        screenshot_files = list(output_dir.glob("*.png"))
+        self.assertEqual(len(screenshot_files), len(captured))
+        print(f"UI QA captures generated: {len(captured)} PNG files")
         self.assertTrue(
             all(any(width == target and route == name for width, route, _ in captured)
                 for target, _ in viewports for name in ["today", "review", "library", "data", "learning"]),

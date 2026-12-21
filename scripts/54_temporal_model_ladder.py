@@ -240,6 +240,39 @@ def evaluate_cohorts(frame: pd.DataFrame, probabilities: np.ndarray) -> dict:
 
 
 
+FROZEN_V1_SAMPLE_GATES = {
+    "min_train_events": 1000,
+    "min_validation_events": 1000,
+    "min_test_events": 1000,
+    "min_learners_per_window": 100,
+}
+
+
+def validate_sample_thresholds(
+    *,
+    min_train_events: int = 1000,
+    min_validation_events: int = 1000,
+    min_test_events: int = 1000,
+    min_learners_per_window: int = 100,
+) -> None:
+    """Do not allow CLI overrides to weaken the frozen calendar-time v1 gates."""
+    supplied = {
+        "min_train_events": min_train_events,
+        "min_validation_events": min_validation_events,
+        "min_test_events": min_test_events,
+        "min_learners_per_window": min_learners_per_window,
+    }
+    for name, minimum in FROZEN_V1_SAMPLE_GATES.items():
+        value = supplied[name]
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ValueError(f"{name} must be an integer")
+        if value < minimum:
+            raise ValueError(
+                f"{name} cannot be below the frozen v1 threshold {minimum}; "
+                "raise the threshold or create a new versioned protocol before fitting"
+            )
+
+
 COLD_START_BIN_ORDER = ("1-10", "11-25", "26-50", "51-100", "101+")
 
 
@@ -509,12 +542,15 @@ def main() -> None:
         parser.error("--validation-cutoff must be earlier than --test-cutoff")
     if args.test_end_cutoff is not None and args.test_end_cutoff <= args.test_cutoff:
         parser.error("--test-end-cutoff must be later than --test-cutoff")
-    for name in (
-        "min_train_events", "min_validation_events", "min_test_events",
-        "min_learners_per_window",
-    ):
-        if getattr(args, name) < 2:
-            parser.error(f"--{name.replace('_', '-')} must be at least 2")
+    try:
+        validate_sample_thresholds(
+            min_train_events=args.min_train_events,
+            min_validation_events=args.min_validation_events,
+            min_test_events=args.min_test_events,
+            min_learners_per_window=args.min_learners_per_window,
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
 
     if not EVENTS.is_file():
         raise SystemExit(

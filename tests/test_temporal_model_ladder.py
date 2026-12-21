@@ -47,6 +47,21 @@ def make_frame(users, start, time_start):
 
 
 class TemporalModelLadderTests(unittest.TestCase):
+    def test_frozen_sample_gates_reject_lowered_cli_thresholds(self):
+        temporal.validate_sample_thresholds()
+        temporal.validate_sample_thresholds(
+            min_train_events=1500,
+            min_validation_events=1500,
+            min_test_events=1500,
+            min_learners_per_window=150,
+        )
+        with self.assertRaisesRegex(ValueError, "below the frozen v1 threshold 1000"):
+            temporal.validate_sample_thresholds(min_test_events=999)
+        with self.assertRaisesRegex(ValueError, "below the frozen v1 threshold 100"):
+            temporal.validate_sample_thresholds(min_learners_per_window=99)
+        with self.assertRaisesRegex(ValueError, "must be an integer"):
+            temporal.validate_sample_thresholds(min_train_events=True)
+
     def test_cold_start_bins_use_one_based_current_interaction_number(self):
         observed_before = np.asarray([0, 9, 10, 24, 25, 49, 50, 99, 100, 199, 200])
         labels = temporal.cold_start_bin_labels(observed_before)

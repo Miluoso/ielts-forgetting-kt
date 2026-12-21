@@ -6,8 +6,11 @@ version, verifies the depositor-provided file checksum, expands the original
 CSV, and writes a local provenance manifest. Raw data and the manifest remain
 under data/raw/ and are excluded from Git.
 
-Before downloading, read the dataset-specific "Terms" tab at the DOI page.
-The source code's MIT license does not license the dataset.
+Before any Dataverse API request, the operator must read and accept the
+Dataverse API Terms and General Terms and review the Privacy Policy and
+Community Norms. Before downloading a file, the operator must also review the
+dataset-specific "Terms" tab at the DOI page. The source code's MIT license
+does not license the dataset.
 """
 
 from __future__ import annotations
@@ -33,6 +36,10 @@ DATAVERSE = "https://dataverse.harvard.edu"
 VERSION = ":latest-published"
 TARGET_CSV = "learning_traces.13m.csv"
 MANIFEST_NAME = "duolingo_download_manifest.json"
+DATAVERSE_API_TERMS_URL = "https://support.dataverse.harvard.edu/harvard-dataverse-api-terms-use"
+DATAVERSE_GENERAL_TERMS_URL = "https://support.dataverse.harvard.edu/harvard-dataverse-general-terms-use"
+DATAVERSE_PRIVACY_URL = "https://support.dataverse.harvard.edu/harvard-dataverse-privacy-policy"
+DATAVERSE_COMMUNITY_NORMS_URL = "https://dataverse.org/best-practices/dataverse-community-norms"
 CHUNK_SIZE = 1024 * 1024
 USER_AGENT = "ielts-forgetting-kt/1.0 (research data provenance downloader)"
 
@@ -251,10 +258,32 @@ def download_duolingo(
     base: str = DATAVERSE,
     persistent_id: str = PERSISTENT_ID,
     version: str = VERSION,
+    confirm_dataverse_api_terms: bool = False,
     accept_dataset_terms: bool = False,
     force: bool = False,
     raw_dir: Path = RAW,
 ) -> dict[str, Any]:
+    # Dataverse API Terms govern use of the metadata API as well as file access.
+    # Never make a network request until the operator has explicitly confirmed
+    # reading the API/general terms, privacy policy, and community norms.
+    if accept_dataset_terms and version == VERSION:
+        raise RuntimeError(
+            "A real download must pin the numeric published Dataverse version whose "
+            "dataset-specific Terms you reviewed; rerun with --version <numeric-version>."
+        )
+
+    if not confirm_dataverse_api_terms:
+        print("Before requesting Dataverse metadata, read these current policies:")
+        print(f"API Terms of Use: {DATAVERSE_API_TERMS_URL}")
+        print(f"General Terms of Use: {DATAVERSE_GENERAL_TERMS_URL}")
+        print(f"Privacy Policy: {DATAVERSE_PRIVACY_URL}")
+        print(f"Community Norms: {DATAVERSE_COMMUNITY_NORMS_URL}")
+        raise RuntimeError(
+            "Dataverse API request not started. After you have read and accepted "
+            "the API and General Terms, and reviewed the Privacy Policy and "
+            "Community Norms, rerun with --confirm-dataverse-api-terms."
+        )
+
     version_data, files = fetch_published_metadata(base, persistent_id, version)
     entry = select_trace_file(files)
     data_file = entry["dataFile"]
@@ -272,9 +301,9 @@ def download_duolingo(
     print(f"Review the Terms tab before download: https://dataverse.harvard.edu/dataset.xhtml?persistentId={urllib.parse.quote(persistent_id, safe='')}")
     if not accept_dataset_terms:
         raise RuntimeError(
-            "Download not started. Read the dataset-specific Terms tab, then rerun "
-            "with --accept-dataset-terms to confirm you have reviewed and accepted "
-            "the terms applicable to your use."
+            "Download not started. Read the dataset-specific Terms tab for the "
+            "exact published version, then rerun with --accept-dataset-terms to "
+            "confirm you have reviewed and accepted the terms applicable to your use."
         )
 
     raw_dir.mkdir(parents=True, exist_ok=True)
@@ -300,7 +329,7 @@ def download_duolingo(
 
     now = datetime.now(timezone.utc).isoformat()
     manifest = {
-        "schema_version": 1,
+        "schema_version": 2,
         "source": {
             "provider": "Harvard Dataverse",
             "persistent_id": persistent_id,
@@ -318,9 +347,23 @@ def download_duolingo(
             "terms_metadata_exposed_by_api": _terms_metadata(version_data),
         },
         "terms_review": {
-            "user_confirmed_review_before_download": True,
-            "confirmation_flag": "--accept-dataset-terms",
-            "confirmed_at_utc": now,
+            "dataverse_api": {
+                "user_confirmed_review_before_metadata_request": True,
+                "confirmation_flag": "--confirm-dataverse-api-terms",
+                "confirmed_at_utc": now,
+                "policies": {
+                    "api_terms": DATAVERSE_API_TERMS_URL,
+                    "general_terms": DATAVERSE_GENERAL_TERMS_URL,
+                    "privacy_policy": DATAVERSE_PRIVACY_URL,
+                    "community_norms": DATAVERSE_COMMUNITY_NORMS_URL,
+                },
+            },
+            "dataset_specific": {
+                "user_confirmed_review_before_download": True,
+                "confirmation_flag": "--accept-dataset-terms",
+                "record_url": f"https://dataverse.harvard.edu/dataset.xhtml?persistentId={urllib.parse.quote(persistent_id, safe='')}",
+                "confirmed_at_utc": now,
+            },
         },
         "download": {
             **download_info,
@@ -358,9 +401,17 @@ def main() -> None:
         help="Dataverse server URL (default: https://dataverse.harvard.edu)",
     )
     parser.add_argument(
+        "--confirm-dataverse-api-terms",
+        action="store_true",
+        help=(
+            "Confirm you have read and accepted Dataverse API/General Terms and "
+            "reviewed the Privacy Policy and Community Norms"
+        ),
+    )
+    parser.add_argument(
         "--accept-dataset-terms",
         action="store_true",
-        help="Confirm that you have read the DOI record's dataset-specific Terms tab",
+        help="Confirm that you have read and accepted the DOI record's dataset-specific Terms tab",
     )
     parser.add_argument(
         "--force",
@@ -373,6 +424,7 @@ def main() -> None:
         download_duolingo(
             base=args.dataverse,
             version=args.version,
+            confirm_dataverse_api_terms=args.confirm_dataverse_api_terms,
             accept_dataset_terms=args.accept_dataset_terms,
             force=args.force,
         )

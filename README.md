@@ -27,6 +27,8 @@
 
 规范数据源是 Harvard Dataverse 的 Duolingo Half-Life Regression 数据集（[DOI 10.7910/DVN/N8XJME](https://doi.org/10.7910/DVN/N8XJME)，Settles & Meeder 2016）。`scripts/00_download.py` 校验发布版本、文件 ID、源校验和与解压 CSV 的 SHA-256，并写出本地 provenance manifest。数据覆盖 2013 年前后的公开学习记录：12,854,226 行原始 trace，清洗后 8,553,715 行，可建模 8,446,006 行。
 
+下载器先要求 API 条款确认，确认前不会发出 Dataverse API 请求；随后读取元数据，但仍需另行审阅具体发布版本的 dataset Terms 才会下载。两个开关是操作者自我确认，不代表助手代为接受，详见 [DATA_POLICY.md](DATA_POLICY.md) 与 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)。
+
 标签 `p_recall` 是「该会话内该词答对的比例」，不是单次延迟回忆；按 0.5 二值化会把部分正确的会话记为记住，稀释遗忘率（[docs/02](docs/02_数据与特征.md) §2）。
 
 ### 3.2 分析口径
@@ -86,8 +88,11 @@ python -m http.server 8899
 ### 5.2 复现研究结果
 
 ```bash
-python scripts/00_download.py                              # 查看发布版本与条款元数据
-python scripts/00_download.py --accept-dataset-terms       # 亲自阅读 DOI Terms 后确认
+# 先亲自阅读并接受 Dataverse API/General Terms，并阅读 Privacy Policy 与 Community Norms
+python scripts/00_download.py --confirm-dataverse-api-terms
+# 再亲自查看并接受准确发布版本的数据集 Terms，固定数字版本后下载
+python scripts/00_download.py --version <numeric-version> \
+  --confirm-dataverse-api-terms --accept-dataset-terms
 python scripts/01_preprocess.py
 python scripts/31_forgetting_fit.py                        # → results/forgetting_fit.json
 python scripts/32_gap_within_item.py                       # → results/gap_within_item.json
@@ -111,7 +116,7 @@ scripts/    00–61 编号脚本：下载、清洗、EDA、基线、序列模型
 results/    聚合指标 JSON/CSV（历史产物，状态见 docs/INDEX.md）
 figures/    聚合统计图
 docs/       文档导航 docs/INDEX.md；历史 docs/HISTORY.md；研究协议 docs/12、docs/16
-tests/      195 项 unittest（CI 在 .github/workflows/ci.yml 运行）
+tests/      200 项 unittest（CI 在 .github/workflows/ci.yml 运行）
 archive/ models/ server/ tools/   本地模型产物、可选本地 API 与辅助工具
 ```
 

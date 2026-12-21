@@ -433,5 +433,75 @@ class ProductFlowTests(unittest.TestCase):
         )
         self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
 
+
+
+    def test_xlsx_formula_cells_are_rejected_before_import(self):
+        page = self.page
+        dialogs = []
+        page.on("dialog", lambda dialog: (dialogs.append(dialog.message), dialog.accept()))
+        page.evaluate("""
+          window.XLSX = {
+            read() {
+              return {
+                SheetNames: ['Vocabulary'],
+                Sheets: {Vocabulary: {'!ref': 'A1', A1: {t: 'n', v: 2, f: '1+1'}}}
+              };
+            },
+            utils: {
+              decode_range() { return {s: {r: 0, c: 0}, e: {r: 0, c: 0}}; },
+              encode_cell() { return 'A1'; },
+              sheet_to_csv() { throw new Error('must not convert a formula workbook'); }
+            }
+          };
+        """)
+        before = page.evaluate("BANK.filter(item => item.photo).length")
+        page.locator("#importXlsxFile").set_input_files({
+            "name": "formula.xlsx",
+            "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "buffer": b"mock formula workbook",
+        })
+        page.wait_for_function("document.getElementById('importXlsxFile').value === ''")
+        after = page.evaluate("BANK.filter(item => item.photo).length")
+        self.assertEqual(before, after)
+        self.assertTrue(any("公式" in message for message in dialogs), dialogs)
+        self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
+
+    def test_library_management_controls_remain_usable_on_narrow_screens(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 780})
+        page.locator('.nav button[onclick="go(3)"]').click()
+        page.evaluate("""
+          (() => {
+            const id = createLibraryDeck('Mobile review');
+            toggleFavorite(0);
+            setItemTags(0, 'mobile');
+            setDeckMembership(0, id, true);
+            openNote('builtin');
+          })()
+        """)
+        metrics = page.evaluate("""
+          (() => {
+            const root = document.getElementById('libRoot');
+            const fav = root.querySelector('.lib-fav');
+            const speak = root.querySelector('.lib-speak');
+            const input = root.querySelector('.lib-tags input');
+            return {
+              rootWidth: root.clientWidth,
+              rootScrollWidth: root.scrollWidth,
+              viewportWidth: document.documentElement.clientWidth,
+              favoriteHeight: fav.getBoundingClientRect().height,
+              speakHeight: speak.getBoundingClientRect().height,
+              tagInputWidth: input.getBoundingClientRect().width,
+              pageScrollWidth: document.documentElement.scrollWidth
+            };
+          })()
+        """)
+        self.assertLessEqual(metrics["rootScrollWidth"], metrics["rootWidth"] + 1, metrics)
+        self.assertLessEqual(metrics["pageScrollWidth"], metrics["viewportWidth"] + 1, metrics)
+        self.assertGreaterEqual(metrics["favoriteHeight"], 24, metrics)
+        self.assertGreaterEqual(metrics["speakHeight"], 24, metrics)
+        self.assertGreater(metrics["tagInputWidth"], 80, metrics)
+        self.assertEqual(self.page_errors, [], "uncaught browser JavaScript errors")
+
 if __name__ == "__main__":
     unittest.main()

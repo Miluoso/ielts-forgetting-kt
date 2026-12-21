@@ -1478,7 +1478,7 @@ function renderHeatmap(){
 
 /* 全局搜索：搜错句 / 地道写法 / 类别 */
 function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
-function escAttr(s){return String(s).replace(/[&<>\"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]})}
+function escAttr(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function doSearch(){
   var q=document.getElementById('search').value.trim().toLowerCase(),box=document.getElementById('results');
   if(!q){box.innerHTML='';return}

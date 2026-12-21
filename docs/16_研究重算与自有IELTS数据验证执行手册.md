@@ -103,7 +103,7 @@ python scripts/56_ielts_pilot_eval.py data/local/ielts_review_log.csv \
 
 产物默认为 `results/ielts_pilot_metrics.json`，仅含聚合样本量、cutoff、数据 SHA-256、代码 SHA-256、模型指标和区间，不含 learner ID 或单条复习记录。报告的 N 是 final-test 中符合 repeat-item 目标定义的事件数，另行列出原始日志总行数。输出包括 global AUC 点估计、within-user AUC、Brier、log-loss、10-bin ECE、可靠性分箱，以及学习者聚类 bootstrap 95% 区间与 L1−L0 同事件配对差值。
 
-**推断边界**：global AUC 不由当前 learner-scalar bootstrap 计算置信区间；区间报告 within-user AUC 和校准指标。只有一个 learner 时，仍报告该个体的点估计，但不伪造 learner-cluster 区间，也不把单人结果表述为跨学习者泛化。N=200–500 仍属探索性 pilot，不是确认性学习效果实验。真实 IELTS CSV 尚未提供，因此当前没有 N、AUC、Brier 或 ECE 的真实结果。
+**推断边界**：global AUC、within-user AUC 和校准指标均使用整学习者 percentile cluster bootstrap；global AUC 通过排序一次、按每次 cluster multiplicity 对正负事件做 tie-aware 加权 concordance 计算，不再用 learner-scalar 近似代替。全局 AUC 区间与 within-user AUC 区间含义不同，须并列报告。只有一个 learner 时，不估计任何跨学习者 cluster CI，只报告该人的点估计；不得用事件行 bootstrap 冒充学习者区间。N=200–500 仍属探索性 pilot，不是确认性学习效果实验。真实 IELTS CSV 尚未提供，因此当前没有 N、AUC、Brier 或 ECE 的真实结果。
 
 ## 5. 前 100 次交互：把阈值变成可检验假设
 
@@ -116,6 +116,17 @@ python scripts/56_ielts_pilot_eval.py data/local/ielts_review_log.csv \
 **固定节奏 vs 模型排序的策略效果仍未验证。** 观察性日志没有记录随机分配后的反事实结果，离线回放不能估计两种策略的因果差异。策略层要比较相同时间预算下的延迟保持、错句复发率与复习负担，必须另行设计学习者级随机对照；参与者研究须先完成适用伦理审查与知情同意。没有这些数据时，不能把“100 次”写成硬切换阈值。
 
 在预测区间、校准和最小样本门槛通过前，产品采用固定节奏作为冷启动兜底，模型排序仅作为经验证的辅助信号。
+
+## 5.1 前 100 次固定节奏 vs 模型排序策略试点
+
+新增 [docs/17](17_前100次固定节奏与模型排序随机化试点.md)、[机器可读协议](cold_start_policy_protocol_v1.json)、roster / completed-log CSV 模板和 `scripts/57_cold_start_policy_trial.py`。
+
+- `assign`：在每个 learner × 预定义 randomization block 内，将 learner-item 以固定 seed 平衡分配到 fixed schedule（1/3/7/14 天）或 frozen model ranking。
+- `evaluate`：只接纳首次暴露位于前 100 次、每条目仅一次、延迟测验发生在最后一次复习后 6.5–7.5 天的 objective recall 记录；拒绝姓名、邮箱、句子正文等额外列；重算 seed 分配以发现人工改组。
+- 主要分析：model-ranked − fixed-schedule 的 7 天延迟回忆率差及区组内双侧随机化检验。多学习者样本另报等权学习者差值与 learner-cluster bootstrap 95% CI；单学习者只作 within-person item-level 结果，不提供跨学习者 CI。
+- 这是随机化的 learner-item 探索性比较，不等于整套产品部署到随机学习者的 A/B。相同材料、反馈和预先规定的总学习时间预算是启动试验的必要条件；模型策略必须先通过独立离线验证并冻结版本。
+
+**状态：** 代码与方案已提交到分支；当前没有真实 roster、分组分配或延迟测验数据，不声称试验已执行。
 
 ## 6. 当前未完成项
 

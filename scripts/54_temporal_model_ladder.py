@@ -162,9 +162,11 @@ def evaluate_predictions(
     frame: pd.DataFrame,
     probabilities: np.ndarray,
     *,
-    n_resamples: int = BOOTSTRAP_RESAMPLES,
+    n_resamples: int | None = None,
     seed: int = SEED,
 ) -> dict:
+    if n_resamples is None:
+        n_resamples = BOOTSTRAP_RESAMPLES
     if len(frame) != len(probabilities):
         raise ValueError("prediction length does not match evaluation rows")
     if len(frame) == 0:

@@ -5,8 +5,8 @@
   "scope": "Product-level item-randomized comparison of a fixed review ladder against the current queue, evaluated on 7-day probe recall.",
   "frozen_design": {
     "seed": "policy-trial-v1-2026",
-    "allocation_unit": "learner_id + item_id",
-    "randomization": "FNV-1a 32-bit hash of '<user_id>|<item_id>|<seed>' over UTF-16 code units; even -> fixed, odd -> fsrs",
+    "allocation_unit": "learner_id + item text key",
+    "randomization": "item key = FNV-1a 32-bit hex (8 chars) of 'k:<english text>'; arm = parity of FNV-1a 32-bit hash of '<user_id>|<item_key>|<seed>' over UTF-16 code units; even -> fixed, odd -> fsrs; the arm code is written into each probe payload so index drift cannot flip an item",
     "arms": {
       "fixed": {
         "schedule_intervals_days": [1, 3, 7, 14],
@@ -21,7 +21,8 @@
       "name": "7-day probe recall",
       "field": "events.event_type='probe' payload.g",
       "delay_from_last_review_days": [6.5, 7.5],
-      "measurement": "objective typed-recall probe, not FSRS self-rating"
+      "measurement": "objective typed-recall probe, not FSRS self-rating",
+      "secondary_measure": "word hit rate payload.h / payload.n, plus probe completion against planned slots"
     },
     "fairness_controls": [
       "Same items, prompts and grading rule in both arms.",
@@ -37,8 +38,10 @@
       "benefit: difference >= +5pp and difference CI excludes 0",
       "harm: difference <= -5pp and difference CI excludes 0",
       "insufficient: either arm has fewer than 30 probes",
+      "underpowered: no clear effect and MDE at the observed n is above 5pp",
       "no_difference_detected: otherwise; report the interval rather than claiming equivalence"
     ],
+    "mde": "two-sided alpha=0.05, power=0.80, pooled baseline rate, equal arms",
     "limitations": [
       "Item-level randomization within one learner; it does not estimate a learner-level deployment effect.",
       "Items are not independent across the queue, so queue-level interference can remain.",

@@ -564,6 +564,23 @@ function exportData(){
   setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
   closeMenu();
 }
+/* 抽查数据导出：只含编号、时间戳、0/1 与命中词数，不含句子正文；供 scripts/74 导入评估。 */
+function exportProbe(){
+  var probes=probeLog(),records=[];
+  rec.forEach(function(r){
+    if(r&&typeof r.i==='number'&&typeof r.t==='number')records.push({i:r.i,t:r.t,g:r.g});
+  });
+  var out={app:'ielts-forgetting-kt',kind:'probe_export',version:1,
+           exported_at:Date.now(),uid:UID,trial:trialState(),
+           probes:probes,records:records};
+  var blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  var d=new Date(),pad=function(v){return (v<10?'0':'')+v};
+  a.download='ielts-probe-'+todayStr()+'-'+pad(d.getHours())+pad(d.getMinutes())+'.json';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
+  closeMenu();
+}
 function validateBackupValue(key,value){
   if(value===null)return null;
   if(typeof value!=='string'||value.length>12*1024*1024)throw new Error('invalid data');
@@ -1895,17 +1912,22 @@ function probePlan(now){
   return pick.map(function(x){return x.i});
 }
 var probeState=null;
-function probeScore(mine,good){
-  var g=normSet(good),m=normSet(mine),keys=Object.keys(g);
-  if(!keys.length)return false;
-  var hit=0;keys.forEach(function(w){if(m[w])hit++});
-  return hit===keys.length;
+function probeHits(mine,good){
+  var g=normSet(good),m=normSet(mine),keys=Object.keys(g),hit=0;
+  keys.forEach(function(w){if(m[w])hit++});
+  return {hit:hit,total:keys.length};
 }
-function apiSyncProbe(i,ok){
+function probeScore(mine,good){
+  var r=probeHits(mine,good);
+  return r.total>0&&r.hit===r.total;
+}
+function probeArmCode(i){return trialArm(UID,itemKey(i))==='fixed'?'f':'s'}
+function apiSyncProbe(i,ok,hit,total){
   if(!apiOnline)return;
   var ts=Date.now();
   var body={item_id:i,event_type:'probe',severity:'minor',source_agent:'frontend',
-            payload:{g:ok?1:0},ts:ts,event_key:UID+':probe:'+i+':'+ts};
+            payload:{g:ok?1:0,h:hit,n:total,k:itemKey(i),a:probeArmCode(i)},ts:ts,
+            event_key:UID+':probe:'+i+':'+ts};
   fetch(API_BASE+'/api/emit?user_id='+encodeURIComponent(UID),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(function(){});
 }
 function probeStart(){var ids=probePlan(Date.now());if(!ids.length){renderProbe();return}probeState={ids:ids,idx:0};renderProbe()}
@@ -1915,9 +1937,11 @@ function probeSubmit(){
   var i=probeState.ids[probeState.idx],el=document.getElementById('probeIn');
   var val=(el&&el.value||'').trim();
   if(!val){var m=document.getElementById('probeMsg');if(m)m.textContent='先写一遍，或直接退出。';return}
-  var ok=probeScore(val,itemAt(i).g);
-  var log=probeLog();log.push({i:i,t:Date.now(),g:ok?1:0});probeLogSave(log);
-  apiSyncProbe(i,ok);
+  var r=probeHits(val,itemAt(i).g),ok=r.total>0&&r.hit===r.total;
+  var log=probeLog();
+  log.push({i:i,t:Date.now(),g:ok?1:0,h:r.hit,n:r.total,k:itemKey(i),a:probeArmCode(i)});
+  probeLogSave(log);
+  apiSyncProbe(i,ok,r.hit,r.total);
   probeState.idx++;
   if(probeState.idx>=probeState.ids.length)probeState=null;
   renderProbe();
@@ -1947,7 +1971,8 @@ var TRIAL_KEY='kt_trial_v1',TRIAL_SEED='policy-trial-v1-2026',TRIAL_LADDER=[1,3,
 function trialState(){var o=jGetObj(TRIAL_KEY);return {on:!!o.on,start:+o.start||0}}
 /* == trial-pure:start == */
 function trialHash(str){var h=2166136261>>>0;for(var k=0;k<str.length;k++){h^=str.charCodeAt(k);h=Math.imul(h,16777619)>>>0}return h>>>0}
-function trialArm(uid,i){return (trialHash(String(uid)+'|'+String(i)+'|'+TRIAL_SEED)%2===0)?'fixed':'fsrs'}
+function itemKey(i){var it=itemAt(i),text=it?(it.g||it.b||''):'';return ('0000000'+trialHash('k:'+text).toString(16)).slice(-8)}
+function trialArm(uid,key){return (trialHash(String(uid)+'|'+String(key)+'|'+TRIAL_SEED)%2===0)?'fixed':'fsrs'}
 /* == trial-pure:end == */
 function trialFirstTs(i){var m=null;rec.forEach(function(r){if(r&&r.i===i&&(m===null||r.t<m))m=r.t});return m}
 function trialDue(i,now){var n=0,last=0;rec.forEach(function(r){if(r&&r.i===i){n++;if(r.t>last)last=r.t}});if(!n)return true;return (now-last)/DAY>=TRIAL_LADDER[Math.min(n-1,TRIAL_LADDER.length-1)]}
@@ -1955,7 +1980,7 @@ function trialDue(i,now){var n=0,last=0;rec.forEach(function(r){if(r&&r.i===i){n
 function trialBlocked(i,now){
   var st=trialState();
   if(!st.on||!st.start)return false;
-  if(trialArm(UID,i)!=='fixed')return false;
+  if(trialArm(UID,itemKey(i))!=='fixed')return false;
   var f=trialFirstTs(i);
   if(f===null||f<st.start)return false;
   return !trialDue(i,now);

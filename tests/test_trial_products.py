@@ -49,6 +49,7 @@ class TrialFrontendTests(unittest.TestCase):
             "function storageSet(){return true}\n"
             "function buildQueue(){}\n"
             "function renderProbe(){}\n"
+            "function itemAt(i){return {g:'item-'+i}}\n"
             "var TRIAL_STATE={on:false,start:0};\n"
             + _trial_block() + "\n" + body
         )
@@ -56,24 +57,22 @@ class TrialFrontendTests(unittest.TestCase):
                               capture_output=True, text=True)
         return json.loads(done.stdout.strip().splitlines()[-1])
 
-    def test_arm_matches_python_vectors(self):
+    def test_arm_uses_stable_item_key(self):
         out = self._run(
-            "console.log(JSON.stringify(["
-            "trialHash('default|0|policy-trial-v1-2026')%2,"
-            "trialHash('default|1|policy-trial-v1-2026')%2,"
-            "trialArm('default',0),trialArm('default',1)]));"
+            "console.log(JSON.stringify([itemKey(0),itemKey(2),"
+            "trialArm('default',itemKey(0)),trialArm('default',itemKey(2))]));"
         )
-        self.assertEqual(out, [0, 1, "fixed", "fsrs"])
+        self.assertEqual(out, ["28100892", "2610056c", "fixed", "fsrs"])
 
     def test_blocked_only_for_fixed_arm_after_start(self):
         body = """
 var start=1000*DAY, now=1100*DAY;
 TRIAL_STATE={on:true,start:start};
-rec=[{i:0,t:start+1*DAY},{i:1,t:start+1*DAY},{i:2,t:start-5*DAY}];
+rec=[{i:0,t:start+1*DAY},{i:2,t:start+1*DAY},{i:1,t:start-5*DAY}];
 console.log(JSON.stringify([
   trialBlocked(0,now),
-  trialBlocked(1,now),
-  trialBlocked(2,now)
+  trialBlocked(2,now),
+  trialBlocked(1,now)
 ]));
 """
         out = self._run(body)

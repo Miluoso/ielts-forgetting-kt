@@ -110,8 +110,27 @@ def collect_probes(rows, items: set[int]) -> list[dict]:
         i = int(r["item_id"])
         if i not in items:
             continue
-        out.append({"item_id": i, "ts": int(r["ts"]), "y": 1 if int(r["grade"]) == 1 else 0})
+        try:
+            payload = json.loads(r["payload"] or "{}")
+        except (TypeError, ValueError):
+            payload = {}
+        hits = payload.get("h") if isinstance(payload.get("h"), int) else None
+        total = payload.get("n") if isinstance(payload.get("n"), int) else None
+        out.append({"item_id": i, "ts": int(r["ts"]),
+                    "y": 1 if int(r["grade"]) == 1 else 0,
+                    "arm": payload.get("a"), "key": payload.get("k"),
+                    "hits": hits, "total": total})
     return out
+
+
+def probe_arm(sample: dict, user_id: str) -> str:
+    """Payload arm written at probe time wins; legacy probes fall back to the index hash."""
+    code = sample.get("arm")
+    if code == "f":
+        return "fixed"
+    if code == "s":
+        return "fsrs"
+    return arm_of(user_id, sample["item_id"])
 
 
 def arm_stats(samples: list[dict]) -> dict:
@@ -138,7 +157,18 @@ def permutation_p(fixed: list[int], fsrs: list[int], resamples: int = 10000,
     return (extreme + 1) / (resamples + 1)
 
 
-def decide(a: dict, b: dict, diff: float, p_value: float, diff_ci: list[float]) -> str:
+def mde_pp(n_per_arm: int, baseline: float, alpha: float = 0.05, power: float = 0.80) -> float | None:
+    """Minimum detectable difference (two-sided) for two equal arms, in percentage points."""
+    if n_per_arm <= 0 or not 0 < baseline < 1:
+        return None
+    z = 1.959963984540054 + 0.8416212335729143
+    p = baseline
+    se = math.sqrt(2 * p * (1 - p) / n_per_arm)
+    return z * se * 100
+
+
+def decide(a: dict, b: dict, diff: float, p_value: float, diff_ci: list[float],
+           mde: float | None = None) -> str:
     if a["n"] < 30 or b["n"] < 30:
         return "insufficient"
     if diff >= 0.05 and diff_ci[0] > 0:
@@ -147,6 +177,8 @@ def decide(a: dict, b: dict, diff: float, p_value: float, diff_ci: list[float]) 
         return "harm"
     if p_value < 0.05 and abs(diff) >= 0.05:
         return "benefit" if diff > 0 else "harm"
+    if mde is not None and mde > 5.0:
+        return "underpowered"
     return "no_difference_detected"
 
 
@@ -190,31 +222,51 @@ def main() -> int:
 
     items = eligible_items(rows, start)
     probes = collect_probes(rows, items)
-    fixed = [s["y"] for s in probes if arm_of(args.user, s["item_id"]) == "fixed"]
-    fsrs = [s["y"] for s in probes if arm_of(args.user, s["item_id"]) == "fsrs"]
+    fixed_probes = [s for s in probes if probe_arm(s, args.user) == "fixed"]
+    fsrs_probes = [s for s in probes if probe_arm(s, args.user) == "fsrs"]
+    fixed = [s["y"] for s in fixed_probes]
+    fsrs = [s["y"] for s in fsrs_probes]
 
     a, b = arm_stats([{"y": y} for y in fixed]), arm_stats([{"y": y} for y in fsrs])
     diff = (a["rate"] - b["rate"]) if (a["n"] and b["n"]) else 0.0
     diff_ci = diff_ci_boot(fixed, fsrs)
     p_value = permutation_p(fixed, fsrs, resamples=args.perm)
+    observed = [y for y in fixed + fsrs]
+    baseline = (sum(observed) / len(observed)) if observed else 0.8
+    mde = mde_pp(min(a["n"], b["n"]) or 1, baseline) if (a["n"] and b["n"]) else None
+
+    def word_rate(samples):
+        rows_ = [s for s in samples if s.get("hits") is not None and s.get("total")]
+        if not rows_:
+            return None
+        return sum(s["hits"] for s in rows_) / sum(s["total"] for s in rows_)
+
+    def distinct_items(samples):
+        return len({s["key"] or str(s["item_id"]) for s in samples})
 
     report = {
         "status": "ok",
         "user": args.user,
         "trial_start": start,
         "eligible_items": len(items),
-        "items_fixed": sum(1 for i in items if arm_of(args.user, i) == "fixed"),
-        "items_fsrs": sum(1 for i in items if arm_of(args.user, i) == "fsrs"),
+        "items_fixed": distinct_items(fixed_probes),
+        "items_fsrs": distinct_items(fsrs_probes),
         "fixed": a,
         "fsrs": b,
+        "fixed_word_hit_rate": word_rate(fixed_probes),
+        "fsrs_word_hit_rate": word_rate(fsrs_probes),
         "diff_fixed_minus_fsrs": diff,
         "diff_ci95": diff_ci,
         "permutation_p": p_value,
-        "decision": decide(a, b, diff, p_value, diff_ci),
+        "mde_pp": mde,
+        "decision": decide(a, b, diff, p_value, diff_ci, mde),
     }
     _write(out_path, report)
     print(f"fixed n={a['n']} rate={a['rate']} | fsrs n={b['n']} rate={b['rate']} | "
-          f"diff={diff:+.3f} p={p_value:.3f} decision={report['decision']}")
+          f"diff={diff:+.3f} p={p_value:.3f} "
+          f"MDE={mde:.1f}pp decision={report['decision']}"
+          if mde is not None else
+          f"fixed n={a['n']} | fsrs n={b['n']} | decision={report['decision']}")
     return 0
 
 

@@ -101,7 +101,7 @@ class Event(ContractModel):
             "variant_fail": {"category", "answer_fp", "user_fp", "score"},
             "review_pass": {"target_event_id", "reason_code"},
             "cost": {"tokens", "usd"},
-            "probe": {"g"},
+            "probe": {"g", "h", "n", "k", "a"},
             "trial": {"state"},
         }[self.event_type]
         if any(type(value) not in (str, int, float, bool) for value in self.payload.values()):
@@ -143,6 +143,17 @@ class Event(ContractModel):
             grade = self.payload.get("g")
             if type(grade) is not int or grade not in (0, 1):
                 raise ValueError("probe events require payload.g in 0..1")
+            key = self.payload.get("k")
+            if key is not None and (not isinstance(key, str) or not re.fullmatch(r"[0-9a-f]{8}", key)):
+                raise ValueError("probe item key must be 8 lowercase hex characters")
+            arm = self.payload.get("a")
+            if arm is not None and arm not in {"f", "s"}:
+                raise ValueError("probe arm must be 'f' or 's'")
+            hits, total = self.payload.get("h"), self.payload.get("n")
+            if hits is not None or total is not None:
+                if (type(hits) is not int or type(total) is not int
+                        or not 0 <= hits <= total <= 200):
+                    raise ValueError("probe hits must satisfy 0 <= h <= n <= 200")
 
         if self.event_type == "trial":
             state = self.payload.get("state")

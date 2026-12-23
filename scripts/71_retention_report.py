@@ -14,11 +14,13 @@
 from __future__ import annotations
 
 import argparse
+import bisect
 import json
 import math
 import os
 import sqlite3
 import sys
+from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -54,6 +56,59 @@ def _payload(raw: str) -> dict:
         return value if isinstance(value, dict) else {}
     except (ValueError, TypeError):
         return {}
+
+
+def planned_slots(events: list[sqlite3.Row], probe_count: int) -> dict:
+    """Approximate how many probe slots the product actually offered, day by day.
+
+    A slot exists on a day when an item's most recent review is 1–30 days old
+    (the widest candidate window probePlan uses) and it was not probed in the
+    previous 14 days. Up to three slots per day.
+    """
+    reviews = [e for e in events if e["feeds_fsrs"] == 1]
+    if not reviews:
+        return {"planned_slots": 0, "offered_days": 0, "completion": None}
+    rev_by_item: dict[int, list[int]] = defaultdict(list)
+    for e in reviews:
+        rev_by_item[int(e["item_id"])].append(int(e["ts"]))
+    for ts_list in rev_by_item.values():
+        ts_list.sort()
+    probe_by_item: dict[int, list[int]] = defaultdict(list)
+    for e in events:
+        if e["event_type"] == "probe":
+            probe_by_item[int(e["item_id"])].append(int(e["ts"]))
+    for ts_list in probe_by_item.values():
+        ts_list.sort()
+
+    first_day = min(int(e["ts"]) for e in reviews) // DAY_MS
+    last_ts = max(int(e["ts"]) for e in events)
+    last_day = last_ts // DAY_MS
+    planned = 0
+    offered_days = 0
+    for day in range(first_day, last_day + 1):
+        start = day * DAY_MS
+        eligible = 0
+        for item, ts_list in rev_by_item.items():
+            pos = bisect.bisect_left(ts_list, start)
+            if pos == 0:
+                continue
+            last = ts_list[pos - 1]
+            gap = (start - last) / DAY_MS
+            if not (1.0 <= gap <= 30.0):
+                continue
+            plist = probe_by_item.get(item, [])
+            ppos = bisect.bisect_left(plist, start)
+            if ppos > 0 and start - plist[ppos - 1] < 14 * DAY_MS:
+                continue
+            eligible += 1
+        if eligible:
+            planned += min(3, eligible)
+            offered_days += 1
+    return {
+        "planned_slots": planned,
+        "offered_days": offered_days,
+        "completion": (probe_count / planned) if planned else None,
+    }
 
 
 def _state_before(events: list[sqlite3.Row], index: int) -> tuple[float, float] | None:
@@ -94,12 +149,16 @@ def analyse(events: list[sqlite3.Row]) -> dict:
         gap_days = max(0.0, (e["ts"] - last_ts) / DAY_MS)
         predicted = float(R(gap_days, stability))
         observed = 1 if int(e["grade"]) == 1 else 0
+        payload = _payload(e["payload"])
+        hits, total = payload.get("h"), payload.get("n")
         probes.append({
             "item_id": int(e["item_id"]),
             "ts": int(e["ts"]),
             "gap_days": gap_days,
             "predicted_r": predicted,
             "observed": observed,
+            "hits": hits if isinstance(hits, int) else None,
+            "total": total if isinstance(total, int) else None,
         })
 
     if not probes:
@@ -128,6 +187,10 @@ def analyse(events: list[sqlite3.Row]) -> dict:
     days = sorted({datetime.fromtimestamp(p["ts"] / 1000, tz=timezone.utc).strftime("%Y-%m-%d")
                    for p in probes})
     span = len(days)
+    word_probes = [p for p in probes if p["hits"] is not None and p["total"]]
+    word_hit_rate = (sum(p["hits"] for p in word_probes) / sum(p["total"] for p in word_probes)
+                     if word_probes else None)
+    completion = planned_slots(events, n)
     return {
         "status": "ok",
         "probes_total": n + skipped,
@@ -135,6 +198,8 @@ def analyse(events: list[sqlite3.Row]) -> dict:
         "skipped_no_history": skipped,
         "recall": k / n,
         "recall_ci95": [low, high],
+        "word_hit_rate": word_hit_rate,
+        "word_hit_probes": len(word_probes),
         "brier": brier,
         "by_gap_bucket": by_gap,
         "calibration": by_pred,
@@ -144,6 +209,7 @@ def analyse(events: list[sqlite3.Row]) -> dict:
             "active_days": span,
             "probes_per_active_day": n / span,
         },
+        "completion": completion,
     }
 
 
@@ -186,6 +252,12 @@ def main() -> int:
             print(f"  间隔 {row['bucket']:<5} n={row['n']:<4} 回忆率 {row['recall']:.3f}")
         print(f"活跃天数 {report['coverage']['active_days']}，"
               f"日均 {report['coverage']['probes_per_active_day']:.1f} 条")
+        if report["word_hit_rate"] is not None:
+            print(f"词命中率 {report['word_hit_rate']:.3f}（{report['word_hit_probes']} 条带词数记录）")
+        comp = report.get("completion") or {}
+        if comp.get("completion") is not None:
+            print(f"抽查完成率 {comp['completion']:.2f}"
+                  f"（已完成 {report['probes_usable']} / 计划 {comp['planned_slots']}）")
     print(f"[saved] {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}")
     return 0
 

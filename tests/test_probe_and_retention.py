@@ -46,6 +46,16 @@ class ProbeContractTests(unittest.TestCase):
             Event(item_id=3, event_type="probe", source_agent="frontend",
                   payload={"g": 1, "text": "private sentence"})
 
+    def test_probe_rich_fields(self):
+        event = Event(item_id=3, event_type="probe", source_agent="frontend",
+                      payload={"g": 1, "h": 2, "n": 3, "k": "2610056c", "a": "f"})
+        self.assertEqual(event.grade, 1)
+        for bad in ({"g": 1, "k": "XYZ"}, {"g": 1, "a": "x"},
+                    {"g": 1, "h": 4, "n": 3}, {"g": 1, "h": -1, "n": 3},
+                    {"g": 1, "h": 1}):
+            with self.assertRaises(ValidationError):
+                Event(item_id=3, event_type="probe", source_agent="frontend", payload=bad)
+
 
 class RetentionReportTests(unittest.TestCase):
     def test_no_probe_returns_no_probes(self):
@@ -103,6 +113,30 @@ console.log(JSON.stringify(out));
                                    capture_output=True, text=True)
         ids = json.loads(completed.stdout.strip().splitlines()[-1])
         self.assertEqual(ids, [1])
+
+    def test_word_hits_and_order_free_score(self):
+        source = (ROOT / "assets" / "app.js").read_text(encoding="utf-8")
+        start = source.index("function probeHits")
+        end = source.index("function probeArmCode")
+        block = source[start:end]
+        runner = (
+            "function norm(w){return String(w).toLowerCase().replace(/[^a-z]/g,'')}\n"
+            "function normSet(good){var m={};good.split(/\\s+/).forEach(function(t){"
+            "var w=norm(t);if(w)m[w]=1});return m}\n"
+            + block + """
+console.log(JSON.stringify([
+  probeHits('I go there','I went there'),
+  probeHits('the cat sat','the cat sat'),
+  probeScore('sat cat the','the cat sat')
+]));
+"""
+        )
+        done = subprocess.run(["node", "-e", runner], check=True,
+                              capture_output=True, text=True)
+        hits = json.loads(done.stdout.strip().splitlines()[-1])
+        self.assertEqual(hits[0], {"hit": 2, "total": 3})
+        self.assertEqual(hits[1], {"hit": 3, "total": 3})
+        self.assertTrue(hits[2])
 
 
 if __name__ == "__main__":

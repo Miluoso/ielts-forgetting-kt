@@ -71,8 +71,29 @@ class TrialEvalTests(unittest.TestCase):
         a = {"n": 50, "recalled": 45, "rate": 0.9}
         b = {"n": 50, "recalled": 35, "rate": 0.7}
         self.assertEqual(te.decide(a, b, 0.2, 0.01, [0.05, 0.35]), "benefit")
-        self.assertEqual(te.decide(a, b, 0.02, 0.4, [-0.05, 0.09]), "no_difference_detected")
+        self.assertEqual(te.decide(a, b, 0.02, 0.4, [-0.05, 0.09], mde=25.0), "underpowered")
+        self.assertEqual(te.decide(a, b, 0.02, 0.4, [-0.05, 0.09], mde=3.0), "no_difference_detected")
         self.assertEqual(te.decide({"n": 5, "rate": 0.8}, {"n": 5, "rate": 0.6}, 0.2, 0.5, [0, 0]), "insufficient")
+
+    def test_mde_shrinks_with_sample_size(self):
+        self.assertGreater(te.mde_pp(60, 0.8), 15.0)
+        self.assertLess(te.mde_pp(1000, 0.8), 6.0)
+        self.assertIsNone(te.mde_pp(0, 0.8))
+
+    def test_probe_arm_prefers_payload_code(self):
+        self.assertEqual(te.probe_arm({"arm": "f", "item_id": 1}, "default"), "fixed")
+        self.assertEqual(te.probe_arm({"arm": "s", "item_id": 1}, "default"), "fsrs")
+        self.assertEqual(te.probe_arm({"arm": None, "item_id": 0}, "default"), "fixed")
+
+    def test_collect_probes_reads_word_counts(self):
+        rows = [ev(2, 200, "grade"),
+                ev(2, 600, "probe", grade=1, feeds=0,
+                   payload='{"g":1,"h":2,"n":3,"k":"2610056c","a":"f"}')]
+        probes = te.collect_probes(rows, {2})
+        self.assertEqual(probes[0]["hits"], 2)
+        self.assertEqual(probes[0]["total"], 3)
+        self.assertEqual(probes[0]["arm"], "f")
+        self.assertEqual(probes[0]["key"], "2610056c")
 
 
 if __name__ == "__main__":

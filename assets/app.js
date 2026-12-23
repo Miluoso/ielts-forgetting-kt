@@ -1070,6 +1070,12 @@ function load(){
   document.getElementById('idx').textContent=String(pos+1).padStart(2,'0')+' / '+queue.length;
   document.getElementById('reveal').classList.remove('show');
   document.getElementById('note').textContent='';
+  var hl=document.getElementById('hintLine');if(hl)hl.textContent='';
+}
+function hintReview(){
+  if(card==null)return;
+  var it=BANK[card],box=document.getElementById('hintLine');
+  if(box)box.textContent=firstLetterHint(it.g||it.b||'');
 }
 function norm(w){return String(w).toLowerCase().replace(/[^a-z]/g,'')}
 function compareWords(mine,good){
@@ -1696,6 +1702,9 @@ function renderReviewQuiz(){
   box.style.display=special?'block':'none';
   q.style.display=special?'none':'';
   main.style.display=special?'none':'';
+  var hintBtn=document.getElementById('hintBtn'),hintLineEl=document.getElementById('hintLine');
+  if(hintBtn)hintBtn.style.display=(cardMode==='dictation'&&!studyShowing)?'':'none';
+  if(hintLineEl&&cardMode!=='dictation')hintLineEl.textContent='';
   fill.style.display=(cardMode==='dictation')?'':'none';
   cl.style.display=(cardMode==='cloze')?'block':'none';
   tip.style.display=(cardMode==='cloze')?'block':'none';
@@ -2356,7 +2365,7 @@ function writeGrade(i,g,msg){
    学习页：今日先学哪一格
    格子 = 六个错误类别；学习结果经 writeGrade 记入同一遗忘账本。
    ============================================================ */
-var learnQueue=[],learnPos=0,learnCat=0,learnRevealed=false,learnSeen=0,learnStep='write';
+var learnQueue=[],learnPos=0,learnCat=0,learnRevealed=false,learnSeen=0,learnStep='write',learnBook='theme';
 function catItems(ci){
   var out=[];
   BANK.forEach(function(b,i){if(catOf(b.t)===ci)out.push(i)});
@@ -2376,6 +2385,21 @@ function learnNeedStudy(records){
 }
 function learnSortQueue(all,seen){
   return all.slice().sort(function(a,b){return (seen[a]?1:0)-(seen[b]?1:0)});
+}
+/* 错句本判据：最近 3 次里至少 2 次评分 ≤1（再次/困难）。 */
+function leechOf(records){
+  if(!records||records.length<2)return false;
+  var recent=records.slice(-3),bad=0;
+  recent.forEach(function(r){if(r.g<=1)bad++});
+  return bad>=2;
+}
+/* 首字母提示：每个词只露首字母，其余用下划线占位（标点保留）。 */
+function firstLetterHint(good){
+  return String(good||'').split(/\s+/).filter(Boolean).map(function(w){
+    var letters=w.replace(/[^A-Za-z]/g,'');
+    if(!letters)return w;
+    return letters[0]+new Array(Math.max(0,letters.length)).join('_');
+  }).join(' ');
 }
 /* == learn-pure:end == */
 function learnRecordsFor(i){
@@ -2400,6 +2424,25 @@ function dueCountNow(){
   });
   return n;
 }
+function leechItems(){
+  var byItem={};
+  rec.forEach(function(r){if(r&&r.i!=null)(byItem[r.i]=byItem[r.i]||[]).push(r)});
+  var out=[];
+  Object.keys(byItem).forEach(function(k){
+    var rs=byItem[k].sort(function(a,b){return a.t-b.t});
+    if(leechOf(rs))out.push({i:+k,t:rs[rs.length-1].t});
+  });
+  out.sort(function(a,b){return b.t-a.t});
+  return out.map(function(x){return x.i});
+}
+function openLeechBook(){
+  var items=leechItems();
+  if(!items.length)return;
+  learnBook='leech';learnQueue=items;learnPos=0;learnSeen=0;
+  learnCat=catOf(itemAt(items[0]).t);
+  syncLearnStep();
+  renderLearnCard();
+}
 function learnHome(){
   var root=document.getElementById('learnRoot');if(!root)return;
   var cells=CATS.map(function(c,ci){
@@ -2410,6 +2453,11 @@ function learnHome(){
   });
   cells.sort(function(a,b){return a.order-b.order||b.left-a.left});
   var due=dueCountNow(),newLeft=cells.reduce(function(sum,o){return sum+o.left},0);
+  var leech=leechItems();
+  var leechBox=leech.length?
+    '<div class="leech-box"><div class="lr-k">LEECH · 错句本</div>'+
+    '<div class="lr-t">最近连续答错的 <em>'+leech.length+'</em> 句<small>已自动收进错句本；重学时会先看答案再默写</small></div>'+
+    '<button class="mini" onclick="openLeechBook()">重学这 '+leech.length+' 句</button></div>':'';
   var route='<div class="learn-route">'+
     '<div class="lr-k">TODAY\'S ORDER · 今天的顺序</div>'+
     '<ol class="lr-list">'+
@@ -2423,7 +2471,7 @@ function learnHome(){
     '<div class="learn-head"><div class="k">STUDY · 今日先学哪一格</div>'+
     '<div class="t">先复习，再学新的。</div>'+
     '<div class="s">每一格是一个主题，格里的表达都是它的不同变体。按上面的顺序做，下面格子按待学数量排序。</div></div>'+
-    route+
+    route+leechBox+
     '<div class="learn-grid">';
   cells.forEach(function(o){
     h+='<div class="learn-cell'+(o.left===0?' done':'')+'" onclick="openLearnCell('+o.ci+')">'+
@@ -2438,7 +2486,7 @@ function learnHome(){
   root.innerHTML=h;
 }
 function openLearnCell(ci){
-  learnCat=ci;learnSeen=0;
+  learnCat=ci;learnSeen=0;learnBook='theme';
   var all=catItems(ci),seen={};
   rec.forEach(function(r){if(all.indexOf(r.i)>=0)seen[r.i]=1});
   /* 未学的排前，站稳的排后 */
@@ -2472,12 +2520,17 @@ function renderLearnCard(){
   }
   var i=learnQueue[learnPos],it=itemAt(i);
   var cn=it.cn||it.g||'',tc=CATS[learnCat];
+  var topicHtml=learnBook==='leech'
+    ? '<div class="learn-topic"><div class="tk">LEECH · 错句本</div>'+
+      '<div class="tt">先看答案，再重写</div>'+
+      '<div class="tl">最近 3 次里至少 2 次没答对的句子</div></div>'
+    : '<div class="learn-topic"><div class="tk">THEME · '+esc(tc.k)+'</div>'+
+      '<div class="tt">'+esc(tc.theme)+'</div>'+
+      '<div class="tl">'+esc(tc.line)+'</div></div>';
   if(learnStep==='study'){
     root.innerHTML='<button class="learn-back" onclick="learnHome()">← 学习格子</button>'+
       '<div class="learn-session">'+
-      '<div class="learn-topic"><div class="tk">THEME · '+esc(tc.k)+'</div>'+
-      '<div class="tt">'+esc(tc.theme)+'</div>'+
-      '<div class="tl">'+esc(tc.line)+'</div></div>'+
+      topicHtml+
       '<div class="learn-prog">变体 '+(learnPos+1)+' / '+learnQueue.length+' · 先看</div>'+
       '<div class="learn-q">'+esc(cn)+'</div>'+
       '<div class="learn-write" id="learnStage">'+
@@ -2499,22 +2552,27 @@ function renderLearnCard(){
     '<div class="speech-privacy" role="note">语音输入由浏览器或系统的识别服务处理；部分实现可能将音频发送给服务提供方。也可以直接手动输入。</div>':'';
   var h='<button class="learn-back" onclick="learnHome()">← 学习格子</button>'+
     '<div class="learn-session">'+
-    '<div class="learn-topic"><div class="tk">THEME · '+esc(tc.k)+'</div>'+
-    '<div class="tt">'+esc(tc.theme)+'</div>'+
-    '<div class="tl">'+esc(tc.line)+'</div></div>'+
+    topicHtml+
     '<div class="learn-prog">变体 '+(learnPos+1)+' / '+learnQueue.length+'</div>'+
     '<div class="learn-q">'+esc(cn)+'</div>'+
     '<div class="learn-write" id="learnStage">'+
       '<textarea id="dictIn" rows="3" placeholder="默写这句英文，系统按还原度自动判分…"></textarea>'+
+      '<div class="hint-line" id="learnHint"></div>'+
       speechPrivacyNote+
       '<div class="lw-row">'+
         '<button class="ghost"'+(SR?' onclick="startDictVoice()"':' disabled title="当前浏览器不支持语音输入"')+'>'+(SR?'语音输入':'语音不可用')+'</button>'+
+        '<button class="ghost" onclick="hintLearn()">首字母提示</button>'+
         '<button class="ghost" onclick="skipLearn()">跳过</button>'+
         '<button class="p" onclick="judgeDictation()">对照并判分 →</button>'+
       '</div>'+
     '</div></div>';
   root.innerHTML=h;
   stopDictVoice();
+}
+function hintLearn(){
+  var i=learnQueue[learnPos];if(i===undefined)return;
+  var it=itemAt(i),box=document.getElementById('learnHint');
+  if(box)box.textContent=firstLetterHint(it.g||it.b||'');
 }
 function judgeDictation(){
   var f=document.getElementById('dictIn');if(!f)return;

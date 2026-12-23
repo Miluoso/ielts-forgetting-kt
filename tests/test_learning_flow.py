@@ -40,6 +40,30 @@ class LearningFlowTests(unittest.TestCase):
         )
         self.assertEqual(out, [0, 2, 1, 3])
 
+    def test_first_letter_hint_masks_words(self):
+        out = self._run(
+            "console.log(JSON.stringify(firstLetterHint('Volunteers contribute to the community.')));"
+        )
+        self.assertEqual(out, "V_________ c_________ t_ t__ c________")
+
+    def test_leech_rule_needs_two_recent_low_grades(self):
+        out = self._run(
+            "console.log(JSON.stringify(["
+            "leechOf([]),"
+            "leechOf([{g:1}]),"
+            "leechOf([{g:1},{g:0}]),"
+            "leechOf([{g:2},{g:1},{g:1}]),"
+            "leechOf([{g:1},{g:2},{g:2}]),"
+            "leechOf([{g:1},{g:1},{g:2},{g:3}])]));"
+        )
+        self.assertEqual(out, [False, False, True, True, False, False])
+
+    def test_app_has_hint_and_leech(self):
+        source = APP_JS.read_text(encoding="utf-8")
+        for marker in ("firstLetterHint", "hintLearn", "hintReview", "leechItems",
+                       "openLeechBook", "leech-box"):
+            self.assertIn(marker, source, marker)
+
     def test_app_has_study_first_and_today_order(self):
         source = APP_JS.read_text(encoding="utf-8")
         for marker in ("studyPreviewHTML", "studyToWrite", "learnToWrite", "learn-route",

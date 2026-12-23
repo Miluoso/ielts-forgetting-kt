@@ -82,8 +82,10 @@
         <div class="cloze-line" id="clozeLine" style="display:none"></div>
         <div class="cloze-tip" id="clozeTip" style="display:none">点被遮住的关键词显形 · 先自己想一遍再点</div>
         <div class="bar" id="fillBar"><textarea id="my" placeholder="write the whole line in English…" rows="3"></textarea></div>
+        <div class="hint-line" id="hintLine" aria-live="polite"></div>
         <div class="answer-row">
           <span class="mini" id="mainBtn" onclick="phaseAction()">写好了，对照 →</span>
+          <span class="mini" id="hintBtn" onclick="hintReview()">首字母提示</span>
           <span class="mini" onclick="next()">换一句</span>
           <span class="mini" id="focusBtn" onclick="focusToggle()">focus 25:00</span>
           <span class="mini" id="focusHistoryBtn" role="button" tabindex="0" aria-expanded="false" aria-controls="focusHistoryPanel" onclick="toggleFocusHistory()">记录 · 0</span>

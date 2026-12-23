@@ -106,6 +106,7 @@ python scripts/71_retention_report.py                      # 延迟回忆抽查�
 python scripts/72_calibrate_fsrs.py                        # FSRS 权重校准：留出段 Brier/log-loss/ECE/AUC
 python scripts/73_trial_eval.py                            # 排期对照试验：两臂回忆率、差值、置换检验
 python scripts/74_ingest_probe_export.py --file ~/Downloads/ielts-probe-<日期>.json  # 导入产品导出的抽查数据
+python scripts/75_daily_report.py                         # 导入下载目录里的导出并汇总 71/72/73
 # 自有 IELTS 日志验证（请传入本地匿名 CSV，cutoff 必须预先冻结）
 python scripts/56_ielts_pilot_eval.py data/local/ielts_review_log.csv \\
   --validation-cutoff <预先冻结的UTC验证截止时间> \\
@@ -123,13 +124,13 @@ scripts/    00–70 编号脚本：下载、清洗、EDA、基线、序列模型
 results/    聚合指标 JSON/CSV（历史产物，状态见 docs/INDEX.md）
 figures/    聚合统计图
 docs/       文档导航 docs/INDEX.md；历史 docs/HISTORY.md；研究协议 docs/12、docs/16
-tests/      245 项 unittest（CI 在 .github/workflows/ci.yml 运行）
+tests/      248 项 unittest（CI 在 .github/workflows/ci.yml 运行）
 archive/ models/ server/ tools/   本地模型产物、可选本地 API 与辅助工具
 ```
 
 ### 5.4 自动化检查
 
-CI（`.github/workflows/ci.yml`）运行 245 项单元/跨层测试、`scripts/53_smoke.py`、`scripts/52_verify_readme.py` 与发布 HTML 一致性检查；2026-12-21 的提交在 Actions 上通过，实时状态见仓库 Actions 页。真实 iOS/Android、Safari/Firefox、读屏与人工视觉走查尚未完成。
+CI（`.github/workflows/ci.yml`）运行 248 项单元/跨层测试、`scripts/53_smoke.py`、`scripts/52_verify_readme.py` 与发布 HTML 一致性检查；2026-12-21 的提交在 Actions 上通过，实时状态见仓库 Actions 页。真实 iOS/Android、Safari/Firefox、读屏与人工视觉走查尚未完成。
 
 ## 6. 详细历史
 

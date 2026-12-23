@@ -503,7 +503,7 @@ class ProductFlowTests(unittest.TestCase):
           };
         """)
         page.goto(BASE_URL, wait_until="domcontentloaded")
-        page.evaluate("goLearn(); openLearnCell(0)")
+        page.evaluate("goLearn(); openLearnCell(0); learnToWrite()")
         note = page.locator(".speech-privacy")
         note.wait_for(state="visible")
         self.assertIn("可能将音频发送给服务提供方", note.inner_text())

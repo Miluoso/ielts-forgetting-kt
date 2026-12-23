@@ -771,3 +771,18 @@ main{padding-top:82px;padding-bottom:82px}
 .probe-q{display:flex;flex-direction:column;gap:8px;align-items:flex-start;width:100%}
 .probe-in{width:100%;min-height:56px;font:inherit;font-size:.9rem;color:var(--ink);background:transparent;border:1px solid var(--hair);border-radius:6px;padding:8px 10px}
 .probe-in:focus{outline:2px solid var(--acc);outline-offset:1px}
+
+/* 先看后写：学习卡与首次接触的复习卡共用的标准句预览 */
+.study-first{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border:1px solid var(--hair);border-radius:10px;margin-bottom:12px}
+.sf-k{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sf-good{font-size:1.02rem;line-height:1.55;color:var(--ink)}
+.sf-why{font-size:.82rem;line-height:1.5;color:var(--muted)}
+/* 今日顺序：学习格子顶部的编号路线 */
+.learn-route{padding:14px 16px;border:1px solid var(--hair);border-radius:10px;margin:14px 0 18px}
+.lr-k{font-size:.72rem;letter-spacing:.08em;color:var(--muted);margin-bottom:6px}
+.lr-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.lr-list li{display:flex;align-items:flex-start;gap:10px}
+.lr-list li>b{flex:0 0 auto;width:22px;height:22px;border-radius:50%;border:1px solid var(--hair);display:inline-flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:400}
+.lr-t{flex:1;font-size:.9rem;line-height:1.5;display:flex;flex-direction:column;gap:2px}
+.lr-t em{font-style:normal;font-weight:600}
+.lr-t small{font-size:.76rem;color:var(--muted);line-height:1.45}

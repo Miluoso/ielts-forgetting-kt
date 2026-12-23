@@ -1084,7 +1084,7 @@ function compareWords(mine,good){
 }
 function normSet(good){var m={};good.split(/\s+/).forEach(function(t){var w=norm(t);if(w)m[w]=1});return m}
 function phaseAction(){
-  if(studyShowing){studyToWrite();return}
+  if(studyShowing&&cardMode==='dictation'){studyToWrite();return}
   if(phase===0){
     /* 挖空卡不要求整句输入：显形后直接对照 */
     if(cardMode==='cloze'){phase=1;showReveal('（挖空卡 · 自评）');return}

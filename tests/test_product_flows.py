@@ -87,6 +87,9 @@ class ProductFlowTests(unittest.TestCase):
             page.locator("#modeSw span").nth(index).click()
 
             if mode == "dictation":
+                study_btn = page.locator("#fillBar .study-first .mini")
+                if study_btn.count():
+                    study_btn.first.click()
                 page.locator("#my").fill("A deliberately incomplete answer.")
                 page.locator("#mainBtn").click()
             elif mode == "cloze":

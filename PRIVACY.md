@@ -15,7 +15,7 @@
 
 ## 二、存在哪里
 
-- **浏览器本地**：`localStorage` 存 5 类记录——`kt_v2`（默写记录）、`kt_checkin`（打卡）、`kt_phrase_rec`（短语记录）、`kt_photo`（导入笔记）、`kt_ai_cache`（生成缓存）；另有 `kt_ai_cloud`（云端开关）、`kt_uid`（匿名 ID）。代码中由 `DATA_KEYS` 统一声明。
+- **浏览器本地**：`localStorage` 存本地记录——`kt_v2`（默写记录）、`kt_checkin`（打卡）、`kt_phrase_rec`（短语记录）、`kt_photo`（导入笔记）、`kt_ai_cache`（生成缓存）、`kt_probe_v1`（延迟回忆抽查：条目编号、时间戳、0/1 结果）；另有 `kt_ai_cloud`（云端开关）、`kt_uid`（匿名 ID）。代码中由 `DATA_KEYS` 统一声明。
 - **本机后端（可选）**：手动启动 `server/` 后，事件库存 `server/evidence.sqlite3`。库里只写类别、严重度、评分与原文哈希指纹，**不存英文句子原文、不存默写答案原文**。
 
 ## 三、什么时候会出网

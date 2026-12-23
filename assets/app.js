@@ -474,7 +474,7 @@ function go(n){
   if(btn){btn.classList.add('on');btn.setAttribute('aria-current','page')}
   if(n===0)updateToday();
   if(n===1&&!queue.length)buildQueue();
-  if(n===2){renderBars();renderCurve();renderCheck();renderKpis();renderHeatmap()}
+  if(n===2){renderBars();renderCurve();renderCheck();renderKpis();renderHeatmap();renderProbe()}
   if(n===3)renderLib();
 }
 /* 学习子流程：从首页进入 v4，隐藏底栏，返回时回到今日 */
@@ -544,7 +544,7 @@ function clearData(){
   var _chk=document.getElementById('aiCloudChk');if(_chk)_chk.checked=false;
   closeMenu();closePhoto();
   renderCats();buildQueue();updateToday();renderCheck();renderKpis();
-  renderBars();renderCurve();renderHeatmap();renderPhotoBody();
+  renderBars();renderCurve();renderHeatmap();renderPhotoBody();renderProbe();
   if(cur===3)renderLib();
   if(!clearOk){
     var stat=document.getElementById('todayStat');
@@ -552,7 +552,7 @@ function clearData(){
   }
 }
 /* 一键备份 / 恢复（E-57）：导出全部本地学习数据为 JSON，可原样导回。 */
-var DATA_KEYS=['kt_v2','kt_checkin','kt_phrase_rec','kt_photo','kt_ai_cache','kt_library_meta_v1','kt_focus_sessions','kt_focus_state'];
+var DATA_KEYS=['kt_v2','kt_checkin','kt_phrase_rec','kt_photo','kt_ai_cache','kt_library_meta_v1','kt_focus_sessions','kt_focus_state','kt_probe_v1'];
 function exportData(){
   var out={app:'ielts-forgetting-kt',version:1,exported:new Date().toISOString(),data:{}};
   DATA_KEYS.forEach(function(k){out.data[k]=storageGet(k)});
@@ -642,7 +642,7 @@ function importData(ev){
       queue=[];card=null;pos=0;
       renderCats();buildQueue();updateToday();renderCheck();renderKpis();
       renderBars();renderCurve();renderHeatmap();
-      renderPhotoBody();
+      renderPhotoBody();renderProbe();
       if(cur===3)renderLib();
       closeMenu();
       document.getElementById('todayStat').textContent='restored · '+rec.length+' records';
@@ -1855,6 +1855,86 @@ function renderLedger(){
   }).catch(function(){});
 }
 
+/* ===== 延迟回忆抽查（probe）：只测不教，写入独立抽查日志与账本，不改变 D/S/R 与排期 ===== */
+var PROBE_KEY='kt_probe_v1', PROBE_PER_DAY=3, PROBE_WINDOW_LO=6.5, PROBE_WINDOW_HI=7.5;
+function probeLog(){return jGetArr(PROBE_KEY)}
+function probeLogSave(a){try{localStorage.setItem(PROBE_KEY,JSON.stringify(a));return true}catch(e){return false}}
+function probeDayKey(t){return todayStr(new Date(t))}
+function probeCountToday(log,now){var k=probeDayKey(now||Date.now()),n=0;(log||[]).forEach(function(p){if(p&&probeDayKey(p.t)===k)n++});return n}
+/* == probe-pure:start == */
+function probeLastByItem(log){var m={};(log||[]).forEach(function(p){if(p&&(!m[p.i]||p.t>m[p.i]))m[p.i]=p.t});return m}
+function probeCandidates(recs,log,now,lo,hi){
+  var last={},pl=probeLastByItem(log),out=[];
+  (recs||[]).forEach(function(r){if(r&&(!last[r.i]||r.t>last[r.i]))last[r.i]=r.t});
+  Object.keys(last).forEach(function(k){
+    var i=+k,gap=(now-last[i])/DAY;
+    if(!(gap>=lo)||!(gap<=hi))return;
+    if(pl[i]&&(now-pl[i])/DAY<14)return;
+    out.push({i:i,gap:gap});
+  });
+  out.sort(function(a,b){return b.gap-a.gap});
+  return out;
+}
+/* == probe-pure:end == */
+function probePlan(now){
+  now=now||Date.now();
+  var log=probeLog(),used=probeCountToday(log,now),slots=PROBE_PER_DAY-used;
+  if(slots<=0)return [];
+  var pick=probeCandidates(rec,log,now,PROBE_WINDOW_LO,PROBE_WINDOW_HI).slice(0,slots);
+  if(pick.length<slots){
+    var extra=probeCandidates(rec,log,now,1,30).filter(function(x){return !pick.some(function(y){return y.i===x.i})});
+    pick=pick.concat(extra.slice(0,slots-pick.length));
+  }
+  return pick.map(function(x){return x.i});
+}
+var probeState=null;
+function probeScore(mine,good){
+  var g=normSet(good),m=normSet(mine),keys=Object.keys(g);
+  if(!keys.length)return false;
+  var hit=0;keys.forEach(function(w){if(m[w])hit++});
+  return hit===keys.length;
+}
+function apiSyncProbe(i,ok){
+  if(!apiOnline)return;
+  var ts=Date.now();
+  var body={item_id:i,event_type:'probe',severity:'minor',source_agent:'frontend',
+            payload:{g:ok?1:0},ts:ts,event_key:UID+':probe:'+i+':'+ts};
+  fetch(API_BASE+'/api/emit?user_id='+encodeURIComponent(UID),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(function(){});
+}
+function probeStart(){var ids=probePlan(Date.now());if(!ids.length){renderProbe();return}probeState={ids:ids,idx:0};renderProbe()}
+function probeCancel(){probeState=null;renderProbe()}
+function probeSubmit(){
+  if(!probeState)return;
+  var i=probeState.ids[probeState.idx],el=document.getElementById('probeIn');
+  var val=(el&&el.value||'').trim();
+  if(!val){var m=document.getElementById('probeMsg');if(m)m.textContent='先写一遍，或直接退出。';return}
+  var ok=probeScore(val,itemAt(i).g);
+  var log=probeLog();log.push({i:i,t:Date.now(),g:ok?1:0});probeLogSave(log);
+  apiSyncProbe(i,ok);
+  probeState.idx++;
+  if(probeState.idx>=probeState.ids.length)probeState=null;
+  renderProbe();
+}
+function renderProbe(){
+  var box=document.getElementById('probeBox');if(!box)return;
+  if(probeState){
+    var it=itemAt(probeState.ids[probeState.idx]);
+    box.innerHTML='<div class="probe-q"><div class="k">'+esc(it.cn||'')+'</div>'+
+      '<textarea class="probe-in" id="probeIn" rows="2" placeholder="写出英文，只测不教…"></textarea>'+
+      '<span class="mini" onclick="probeSubmit()">提交</span>'+
+      '<span class="mini" onclick="probeCancel()">退出抽查</span>'+
+      '<div class="sub" id="probeMsg"></div></div>';
+    return;
+  }
+  var log=probeLog(),now=Date.now(),n=probeCountToday(log,now);
+  var hit=log.filter(function(p){return p&&probeDayKey(p.t)===probeDayKey(now)&&p.g===1}).length;
+  if(n>=PROBE_PER_DAY){box.innerHTML='<span class="sub">今日抽查已完成 '+n+' / '+PROBE_PER_DAY+'：记得 '+hit+' 条。明天再来，不改排期。</span>';return}
+  var ids=probePlan(now);
+  if(!ids.length){box.innerHTML='<span class="sub">暂无可抽查条目：需要已复习过、距上次复习 1 天以上的条目。</span>';return}
+  box.innerHTML='<span class="sub">今日 '+n+' / '+PROBE_PER_DAY+' · 候选 '+ids.length+' 条（约 1 分钟）</span> '+
+    '<span class="mini" onclick="probeStart()">开始抽查</span>';
+}
+
 /* ============ 资料 · 笔记本（只做英语；默认仅「中式表达」一本，导入才按归因多出来） ============ */
 var LIB_PEEK='kt_lib_peek',LIB_META_KEY='kt_library_meta_v1',curNote=null,curTool='map',clozePage=0,quizPage=0,noteMsg='';
 function loadPeek(){return jGetObj(LIB_PEEK)}
@@ -2328,7 +2408,7 @@ function startDictVoice(){
 var BANK_BASE=BANK.slice();
 mergePhotoIntoBank();phLoad();
 var _chk=document.getElementById('aiCloudChk');if(_chk)_chk.checked=isCloudAllowed();
-renderCats();updateToday();renderCheck();renderKpis();renderHeatmap();
+renderCats();updateToday();renderCheck();renderKpis();renderHeatmap();renderProbe();
 focusRestore();
 apiCheck();
 

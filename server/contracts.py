@@ -65,7 +65,7 @@ class EvalReport(ContractModel):
 class Event(ContractModel):
     item_id: int = Field(ge=0, le=1_000_000)
     event_type: Literal[
-        "grade", "speak", "chinglish", "variant_fail", "review_pass", "cost"
+        "grade", "speak", "chinglish", "variant_fail", "review_pass", "cost", "probe"
     ]
     severity: Literal["major", "minor", "style"] = "minor"
     source_agent: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.:-]+$")
@@ -101,6 +101,7 @@ class Event(ContractModel):
             "variant_fail": {"category", "answer_fp", "user_fp", "score"},
             "review_pass": {"target_event_id", "reason_code"},
             "cost": {"tokens", "usd"},
+            "probe": {"g"},
         }[self.event_type]
         if any(type(value) not in (str, int, float, bool) for value in self.payload.values()):
             raise ValueError("event payload values must be scalar; nested data is not stored")
@@ -137,6 +138,11 @@ class Event(ContractModel):
                         or not math.isfinite(float(cat_seed)) or not -5 <= cat_seed <= 5):
                     raise ValueError("frontend cat_seed must be finite and between -5 and 5")
 
+        if self.event_type == "probe":
+            grade = self.payload.get("g")
+            if type(grade) is not int or grade not in (0, 1):
+                raise ValueError("probe events require payload.g in 0..1")
+
         if self.event_type == "review_pass":
             target = self.payload.get("target_event_id")
             if target is not None and (type(target) is not int or target <= 0):
@@ -167,6 +173,8 @@ class Event(ContractModel):
     def grade(self) -> int:
         # The browser stores 0..3; preserve the exact four-level rating in SQLite.
         if self.event_type == "grade" and self.source_agent == "frontend":
+            return self.payload["g"]
+        if self.event_type == "probe":
             return self.payload["g"]
         if self.event_type == "review_pass":
             return 3

@@ -764,3 +764,10 @@ main{padding-top:82px;padding-bottom:82px}
   .answer-row .mini{padding:6px 11px}
   .focus-history-head{align-items:flex-start;flex-direction:column;gap:2px}
 }
+
+/* 延迟回忆抽查（probe） */
+.probe-wrap{margin:18px 0 0;padding:14px 0 0;border-top:1px solid var(--hair)}
+.probe{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+.probe-q{display:flex;flex-direction:column;gap:8px;align-items:flex-start;width:100%}
+.probe-in{width:100%;min-height:56px;font:inherit;font-size:.9rem;color:var(--ink);background:transparent;border:1px solid var(--hair);border-radius:6px;padding:8px 10px}
+.probe-in:focus{outline:2px solid var(--acc);outline-offset:1px}

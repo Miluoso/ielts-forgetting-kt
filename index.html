@@ -36,6 +36,8 @@
   <hr>
   <label class="opt" for="aiCloudChk"><div><div class="ot">允许云端 AI</div><div class="od">开启后，笔记英文句子会发往第三方模型（Puter · GPT-4o-mini）；关闭时仅在本地规则生成。</div></div><input type="checkbox" id="aiCloudChk" onchange="setCloudAI(this.checked)"></label>
   <hr>
+  <label class="opt" for="trialChk"><div><div class="ot">排期对照试验</div><div class="od">开启后，此后新学的条目随机一半按固定间隔（1/3/7/14 天）出现，另一半按当前队列；只影响出现时机，抽查与判分不变。</div></div><input type="checkbox" id="trialChk" onchange="trialToggle(this.checked)"></label>
+  <hr>
   <button onclick="clearData()">clear records</button>
   <button onclick="closeMenu()">close</button>
 </div>

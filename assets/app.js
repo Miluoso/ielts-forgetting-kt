@@ -542,6 +542,7 @@ function clearData(){
   rebuildPhotoBank();
   AI_ALLOW_CLOUD=false;AI_STATE='rule';
   var _chk=document.getElementById('aiCloudChk');if(_chk)_chk.checked=false;
+  trialRestore();
   closeMenu();closePhoto();
   renderCats();buildQueue();updateToday();renderCheck();renderKpis();
   renderBars();renderCurve();renderHeatmap();renderPhotoBody();renderProbe();
@@ -552,7 +553,7 @@ function clearData(){
   }
 }
 /* 一键备份 / 恢复（E-57）：导出全部本地学习数据为 JSON，可原样导回。 */
-var DATA_KEYS=['kt_v2','kt_checkin','kt_phrase_rec','kt_photo','kt_ai_cache','kt_library_meta_v1','kt_focus_sessions','kt_focus_state','kt_probe_v1'];
+var DATA_KEYS=['kt_v2','kt_checkin','kt_phrase_rec','kt_photo','kt_ai_cache','kt_library_meta_v1','kt_focus_sessions','kt_focus_state','kt_probe_v1','kt_trial_v1'];
 function exportData(){
   var out={app:'ielts-forgetting-kt',version:1,exported:new Date().toISOString(),data:{}};
   DATA_KEYS.forEach(function(k){out.data[k]=storageGet(k)});
@@ -584,6 +585,11 @@ function validateBackupValue(key,value){
   }
   if(key==='kt_focus_state'&&Object.keys(parsed).length&&!focusStateValid(parsed))
     throw new Error('invalid focus timer state');
+  if(key==='kt_trial_v1'){
+    if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw new Error('invalid trial state');
+    if(parsed.on!==true&&parsed.on!==false)throw new Error('invalid trial state');
+    if(typeof parsed.start!=='number'||!Number.isFinite(parsed.start)||parsed.start<0)throw new Error('invalid trial state');
+  }
   if(key==='kt_library_meta_v1'){
     if(parsed.favorites!=null&&(typeof parsed.favorites!=='object'||Array.isArray(parsed.favorites)))throw new Error('invalid library favorites');
     if(parsed.tags!=null&&(typeof parsed.tags!=='object'||Array.isArray(parsed.tags)))throw new Error('invalid library tags');
@@ -979,6 +985,7 @@ function buildQueue(){
   }
   var idx=BANK.map(function(_,i){return i});
   if(filterCat>=0)idx=idx.filter(function(i){return catOf(BANK[i].t)===filterCat});
+  idx=idx.filter(function(i){return !trialBlocked(i,now)});
   idx.sort(function(a,b){return risk(b)-risk(a)});
   queue=idx.slice(0,Math.min(12,idx.length));pos=0;
   if(queue.length)load();
@@ -1935,6 +1942,41 @@ function renderProbe(){
     '<span class="mini" onclick="probeStart()">开始抽查</span>';
 }
 
+/* ===== 排期对照试验：新条目按 50/50 随机进入固定间隔（1/3/7/14 天）或当前队列；默认关闭 ===== */
+var TRIAL_KEY='kt_trial_v1',TRIAL_SEED='policy-trial-v1-2026',TRIAL_LADDER=[1,3,7,14];
+function trialState(){var o=jGetObj(TRIAL_KEY);return {on:!!o.on,start:+o.start||0}}
+/* == trial-pure:start == */
+function trialHash(str){var h=2166136261>>>0;for(var k=0;k<str.length;k++){h^=str.charCodeAt(k);h=Math.imul(h,16777619)>>>0}return h>>>0}
+function trialArm(uid,i){return (trialHash(String(uid)+'|'+String(i)+'|'+TRIAL_SEED)%2===0)?'fixed':'fsrs'}
+/* == trial-pure:end == */
+function trialFirstTs(i){var m=null;rec.forEach(function(r){if(r&&r.i===i&&(m===null||r.t<m))m=r.t});return m}
+function trialDue(i,now){var n=0,last=0;rec.forEach(function(r){if(r&&r.i===i){n++;if(r.t>last)last=r.t}});if(!n)return true;return (now-last)/DAY>=TRIAL_LADDER[Math.min(n-1,TRIAL_LADDER.length-1)]}
+/* 只有「开关打开之后第一次被复习」的条目才进入试验；固定臂在固定间隔未到之前不排进队列。 */
+function trialBlocked(i,now){
+  var st=trialState();
+  if(!st.on||!st.start)return false;
+  if(trialArm(UID,i)!=='fixed')return false;
+  var f=trialFirstTs(i);
+  if(f===null||f<st.start)return false;
+  return !trialDue(i,now);
+}
+function apiSyncTrial(on){
+  if(!apiOnline)return;
+  var ts=Date.now();
+  var body={item_id:0,event_type:'trial',severity:'minor',source_agent:'frontend',
+            payload:{state:on?'on':'off'},ts:ts,event_key:UID+':trial:'+(on?'on':'off')+':'+ts};
+  fetch(API_BASE+'/api/emit?user_id='+encodeURIComponent(UID),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(function(){});
+}
+function trialToggle(on){
+  var st=trialState();
+  var next=on?{on:true,start:(st.on&&st.start)?st.start:Date.now()}:{on:false,start:0};
+  storageSet(TRIAL_KEY,JSON.stringify(next));
+  apiSyncTrial(!!on);
+  buildQueue();
+  renderProbe();
+}
+function trialRestore(){var box=document.getElementById('trialChk');if(box)box.checked=trialState().on}
+
 /* ============ 资料 · 笔记本（只做英语；默认仅「中式表达」一本，导入才按归因多出来） ============ */
 var LIB_PEEK='kt_lib_peek',LIB_META_KEY='kt_library_meta_v1',curNote=null,curTool='map',clozePage=0,quizPage=0,noteMsg='';
 function loadPeek(){return jGetObj(LIB_PEEK)}
@@ -2408,6 +2450,7 @@ function startDictVoice(){
 var BANK_BASE=BANK.slice();
 mergePhotoIntoBank();phLoad();
 var _chk=document.getElementById('aiCloudChk');if(_chk)_chk.checked=isCloudAllowed();
+trialRestore();
 renderCats();updateToday();renderCheck();renderKpis();renderHeatmap();renderProbe();
 focusRestore();
 apiCheck();

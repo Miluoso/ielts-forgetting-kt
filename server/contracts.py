@@ -65,7 +65,7 @@ class EvalReport(ContractModel):
 class Event(ContractModel):
     item_id: int = Field(ge=0, le=1_000_000)
     event_type: Literal[
-        "grade", "speak", "chinglish", "variant_fail", "review_pass", "cost", "probe"
+        "grade", "speak", "chinglish", "variant_fail", "review_pass", "cost", "probe", "trial"
     ]
     severity: Literal["major", "minor", "style"] = "minor"
     source_agent: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.:-]+$")
@@ -102,6 +102,7 @@ class Event(ContractModel):
             "review_pass": {"target_event_id", "reason_code"},
             "cost": {"tokens", "usd"},
             "probe": {"g"},
+            "trial": {"state"},
         }[self.event_type]
         if any(type(value) not in (str, int, float, bool) for value in self.payload.values()):
             raise ValueError("event payload values must be scalar; nested data is not stored")
@@ -143,6 +144,11 @@ class Event(ContractModel):
             if type(grade) is not int or grade not in (0, 1):
                 raise ValueError("probe events require payload.g in 0..1")
 
+        if self.event_type == "trial":
+            state = self.payload.get("state")
+            if state not in ("on", "off"):
+                raise ValueError("trial events require payload.state 'on' or 'off'")
+
         if self.event_type == "review_pass":
             target = self.payload.get("target_event_id")
             if target is not None and (type(target) is not int or target <= 0):
@@ -176,6 +182,8 @@ class Event(ContractModel):
             return self.payload["g"]
         if self.event_type == "probe":
             return self.payload["g"]
+        if self.event_type == "trial":
+            return 0
         if self.event_type == "review_pass":
             return 3
         if self.severity == "major":

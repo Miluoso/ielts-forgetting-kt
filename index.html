@@ -56,6 +56,7 @@
         <div class="today-stat" role="status" aria-live="polite"><span id="todayStat">picking today's lines…</span></div>
         <div class="today-subs">
           <span class="chip" onclick="go(1)">开始复习</span>
+          <span class="chip" onclick="goListen()">练听力</span>
           <span class="chip" onclick="go(2)">看体检</span>
           <span class="chip" onclick="openPhoto()">拍照导入</span>
         </div>
@@ -68,6 +69,11 @@
   <!-- 学习：今日先学哪一格（首页主入口，非导航栏位） -->
   <div class="view skeleton-learn" id="v4">
     <div class="learn-wrap" id="learnRoot"></div>
+  </div>
+
+  <!-- 听力：听辨体检 / 连读微课 / 部分听写（首页入口，非导航栏位） -->
+  <div class="view" id="v5">
+    <div class="listen-wrap" id="listenRoot"></div>
   </div>
 
   <!-- 复习：左主区 + 右侧类别栏（不对称分栏） -->

@@ -123,7 +123,7 @@ python scripts/56_ielts_pilot_eval.py data/local/ielts_review_log.csv \\
   --test-cutoff <预先冻结的UTC测试截止时间>
 ```
 
-预测模型重训（修正协议）、calendar-time 实验与 IELTS 小样本复测见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)；前 100 次策略试点见 [docs/17](docs/17_前100次固定节奏与模型排序随机化试点.md)；学习流顺序与「先看后写」的文献依据见 [docs/19](docs/19_学习流设计证据.md)。原始数据、逐事件文件与权重留在本地，不入库。
+预测模型重训（修正协议）、calendar-time 实验与 IELTS 小样本复测见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)；前 100 次策略试点见 [docs/17](docs/17_前100次固定节奏与模型排序随机化试点.md)；学习流顺序与「先看后写」的文献依据见 [docs/19](docs/19_学习流设计证据.md)；听力模块（听辨体检 / 连读微课 / 部分听写，独立账本 `kt_listen_v1`）的设计依据、证据表与数据字典见 [docs/20](docs/20_听力模块与证据.md)，听力报告用 `python scripts/83_listen_report.py --file <备份.json>`。原始数据、逐事件文件与权重留在本地，不入库。
 
 ### 5.3 目录结构
 
@@ -134,13 +134,13 @@ scripts/    00–70 编号脚本：下载、清洗、EDA、基线、序列模型
 results/    聚合指标 JSON/CSV（历史产物，状态见 docs/INDEX.md）
 figures/    聚合统计图
 docs/       文档导航 docs/INDEX.md；历史 docs/HISTORY.md；研究协议 docs/12、docs/16
-tests/      257 项 unittest（CI 在 .github/workflows/ci.yml 运行）
+tests/      273 项 unittest（CI 在 .github/workflows/ci.yml 运行）
 archive/ models/ server/ tools/   本地模型产物、可选本地 API 与辅助工具
 ```
 
 ### 5.4 自动化检查
 
-CI（`.github/workflows/ci.yml`）运行 257 项单元/跨层测试、`scripts/53_smoke.py`、`scripts/52_verify_readme.py` 与发布 HTML 一致性检查；2026-12-21 的提交在 Actions 上通过，实时状态见仓库 Actions 页。真实 iOS/Android、Safari/Firefox、读屏与人工视觉走查尚未完成。
+CI（`.github/workflows/ci.yml`）运行 273 项单元/跨层测试、`scripts/53_smoke.py`、`scripts/52_verify_readme.py` 与发布 HTML 一致性检查；2026-12-21 的提交在 Actions 上通过，实时状态见仓库 Actions 页。真实 iOS/Android、Safari/Firefox、读屏与人工视觉走查尚未完成。
 
 ## 6. 详细历史
 

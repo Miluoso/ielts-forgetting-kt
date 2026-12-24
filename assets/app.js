@@ -461,7 +461,7 @@ rec=jGetArr(KEY);
 checkins=jGetArr(CK);
 function save(){try{localStorage.setItem(KEY,JSON.stringify(rec));return true}catch(e){return false}}
 
-var V=[document.getElementById('v0'),document.getElementById('v1'),document.getElementById('v2'),document.getElementById('v3'),document.getElementById('v4')];
+var V=[document.getElementById('v0'),document.getElementById('v1'),document.getElementById('v2'),document.getElementById('v3'),document.getElementById('v4'),document.getElementById('v5')];
 var cur=0, learnOn=false;
 function go(n){
   stopLibrarySpeech();
@@ -493,6 +493,16 @@ function backFromLearn(){
   if(btn){btn.classList.add('on');btn.setAttribute('aria-current','page')}
   updateToday();
 }
+/* 听力子流程：从首页进入 v5，隐藏底栏，返回时回到今日 */
+function goListen(){
+  stopLibrarySpeech();
+  var old=document.querySelector('.nav button.on');if(old)old.classList.remove('on');
+  V[cur].classList.remove('on');
+  cur=5;learnOn=false;V[5].classList.add('on');
+  document.querySelector('.nav').style.display='none';
+  renderListenHome();
+}
+function backFromListen(){stopLibrarySpeech();go(0)}
 function toggleMenu(){
   var p=document.getElementById('panel'),on=!p.classList.contains('show');
   p.classList.toggle('show',on);
@@ -553,7 +563,7 @@ function clearData(){
   }
 }
 /* 一键备份 / 恢复（E-57）：导出全部本地学习数据为 JSON，可原样导回。 */
-var DATA_KEYS=['kt_v2','kt_checkin','kt_phrase_rec','kt_photo','kt_ai_cache','kt_library_meta_v1','kt_focus_sessions','kt_focus_state','kt_probe_v1','kt_trial_v1'];
+var DATA_KEYS=['kt_v2','kt_checkin','kt_phrase_rec','kt_photo','kt_ai_cache','kt_library_meta_v1','kt_focus_sessions','kt_focus_state','kt_probe_v1','kt_trial_v1','kt_listen_v1'];
 function exportData(){
   var out={app:'ielts-forgetting-kt',version:1,exported:new Date().toISOString(),data:{}};
   DATA_KEYS.forEach(function(k){out.data[k]=storageGet(k)});
@@ -606,6 +616,15 @@ function validateBackupValue(key,value){
     if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw new Error('invalid trial state');
     if(parsed.on!==true&&parsed.on!==false)throw new Error('invalid trial state');
     if(typeof parsed.start!=='number'||!Number.isFinite(parsed.start)||parsed.start<0)throw new Error('invalid trial state');
+  }
+  if(key==='kt_listen_v1'){
+    if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw new Error('invalid listen data');
+    if(!Array.isArray(parsed.att)||parsed.att.length>5000)throw new Error('invalid listen attempts');
+    parsed.att.forEach(function(a){
+      if(!a||(a.mode!=='diag'&&a.mode!=='partial'))throw new Error('invalid listen attempt');
+      if(a.mode==='diag'&&(typeof a.ok!=='boolean'||typeof a.tag!=='string'))throw new Error('invalid listen attempt');
+      if(a.mode==='partial'&&(!Number.isFinite(a.hit)||!Number.isFinite(a.total)||a.hit<0||a.total<0||a.hit>a.total))throw new Error('invalid listen attempt');
+    });
   }
   if(key==='kt_library_meta_v1'){
     if(parsed.favorites!=null&&(typeof parsed.favorites!=='object'||Array.isArray(parsed.favorites)))throw new Error('invalid library favorites');
@@ -2231,23 +2250,433 @@ function renderNote(){
 }
 
 /* 设备/浏览器语音合成：用户主动触发，不调用项目 API；实际声音由浏览器/操作系统提供。 */
-function speakItem(i){
-  var item=itemAt(i),text=String((item&&(item.g||item.b))||'').trim();
-  if(!text)return;
+function speakText(text,rate,lang){
+  text=String(text||'').trim();if(!text)return false;
   if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){
-    alert('当前设备不支持语音合成；可继续使用文字练习。');return;
+    alert('当前设备不支持语音合成；可继续使用文字练习。');return false;
   }
   try{
     window.speechSynthesis.cancel();
+    var want=lang||'en-GB';
     var utterance=new window.SpeechSynthesisUtterance(text);
-    utterance.lang='en-GB';utterance.rate=0.92;utterance.pitch=1;
+    utterance.lang=want;utterance.rate=rate||0.9;utterance.pitch=1;
     var voices=window.speechSynthesis.getVoices?window.speechSynthesis.getVoices():[];
-    var voice=voices.filter(function(v){return /^en-GB/i.test(v.lang)})[0]||voices.filter(function(v){return /^en-/i.test(v.lang)})[0];
+    var voice=voices.filter(function(v){return v.lang&&v.lang.toLowerCase().indexOf(want.toLowerCase())===0})[0]||voices.filter(function(v){return /^en-/i.test(v.lang)})[0];
     if(voice)utterance.voice=voice;
-    window.speechSynthesis.speak(utterance);
-  }catch(e){alert('语音合成暂不可用，请继续使用文字练习。')}
+    window.speechSynthesis.speak(utterance);return true;
+  }catch(e){alert('语音合成暂不可用，请继续使用文字练习。');return false}
+}
+function speakItem(i){
+  var item=itemAt(i),text=String((item&&(item.g||item.b))||'').trim();
+  if(!text)return;
+  speakText(text,0.92);
 }
 function stopLibrarySpeech(){try{if(window.speechSynthesis)window.speechSynthesis.cancel()}catch(e){}}
+/* ============ 听力模块（独立账本 kt_listen_v1；不写 FSRS、不发事件总线） ============ */
+/* 设计依据见 docs/20：听辨体检（五类各 2 句）→ 连读微课 → 部分听写（只填 2–3 个空）。 */
+var LK='kt_listen_v1';
+var listenData=jGetObj(LK);
+if(!Array.isArray(listenData.att))listenData.att=[];
+function saveListen(){storageSet(LK,JSON.stringify(listenData))}
+
+/* == listen-pure:start == */
+var LISTEN_TAGS=['连读','弱读','吞音','同化缩读','生词'];
+var LISTEN_WEAK={to:1,of:1,for:1,and:1,can:1,was:1,were:1,have:1,has:1,had:1,that:1,at:1,from:1,as:1,or:1,but:1,than:1,them:1,him:1,her:1,me:1,he:1,she:1,we:1,you:1,your:1,a:1,an:1,the:1,in:1,on:1,it:1,is:1,are:1,be:1,been:1,do:1,does:1,am:1,will:1,would:1,could:1,should:1,must:1,some:1};
+var LISTEN_CONTRACT=[['going to','gonna'],['want to','wanna'],['got to','gotta'],['did you','didja'],['would you','wouldja'],['could you','couldja'],['should you','shouldja'],["don't you",'doncha'],['what are you','whaddya']];
+var LISTEN_ELIDE=['st','xt','nd','sk','pt','ft','ct','ld'];
+var LISTEN_ELIDE_PAIRS=['next day','last chance','good morning','good night','best friend','first time','most people','old man','just one','next week','last night'];
+var LISTEN_RULES=[
+  {k:'连读',t:'辅音 + 元音',d:'前一个词以辅音结尾、后一个词以元音开头，两词连成一个音节。',ex:'turn‿it‿on · pick‿it‿up',say:'turn it on, pick it up'},
+  {k:'弱读',t:'虚词读轻',d:'to / of / for / and / can / was / were 在句中变成很轻的 /ə/ 一类音。',ex:'a cup of tea · fish and chips',say:'a cup of tea, fish and chips'},
+  {k:'吞音',t:'失爆 / 省音',d:'/t/ /d/ 夹在两个辅音之间时常不发音。',ex:'next day · good morning',say:'next day, good morning'},
+  {k:'同化缩读',t:'合并成一个音',d:'/t/ /d/ + you 合并成 /dʒ/；going to 读成 gonna。',ex:'would you · did you · going to',say:'would you like some tea, did you see it, going to be late'},
+  {k:'闪音',t:'美音 T',d:'美音里两个元音之间的 t 读成近似 /d/ 的闪音。',ex:'water · better · city',say:'water, better, city'}
+];
+var LISTEN_DRILLS=[
+  {g:'turn it on',tag:'连读',tip:'turn‿it‿on：听起来像 tur-ni-ton'},
+  {g:'pick it up',tag:'连读',tip:'pick‿it‿up：k 滑到 it 上'},
+  {g:'a cup of tea',tag:'弱读',tip:'of 读 /əv/，不是 /ɒv/'},
+  {g:'fish and chips',tag:'弱读',tip:'and 只读 /ən/，几乎听不到 d'},
+  {g:'next day',tag:'吞音',tip:'next 的 t 不发音：nex-day'},
+  {g:'good morning',tag:'吞音',tip:'good 的 d 不发音：goo-morning'},
+  {g:'would you like some tea',tag:'同化缩读',tip:'would you 读成 /wʊdʒu/'},
+  {g:'going to be late',tag:'同化缩读',tip:'going to 读成 gonna'},
+  {g:'keep the receipt',tag:'生词',tip:'receipt /rɪˈsiːt/，p 不发音'},
+  {g:'an aisle seat',tag:'生词',tip:'aisle /aɪl/，s 不发音'}
+];
+var LISTEN_ACCENTS=['en-GB','en-AU','en-CA','en-IE'];
+var LISTEN_LADDER=[1,3,7];
+var LISTEN_FEEDBACK={连读:'辅音结尾 + 元音开头 → 连成一个音节',弱读:'虚词读成很轻的 /ə/ 一类音',吞音:'/t/ /d/ 夹在辅音间常不发音',同化缩读:'/t,d/+you 合并，going to → gonna',生词:'拼写看不出读音的词，单独记',拼写:'听到但拼写错，记拼写'};
+/* 口音按周轮换：GB → AU → CA → IE（HVPT 的说话人/口音多样性）。 */
+function listenAccent(ts){return LISTEN_ACCENTS[Math.floor((ts||0)/604800000)%LISTEN_ACCENTS.length]}
+/* 句子主听辨点：缩读 > 吞音 > 同化 > 连读 > 弱读 > 生词。 */
+function sentenceTag(text){
+  var hs=linkHints(text),k={};
+  hs.forEach(function(h){k[h.k]=(k[h.k]||0)+1});
+  if(k.contract)return '同化缩读';
+  if(k.assim)return '同化缩读';
+  if(k.elide)return '吞音';
+  if((k.link||0)>=2)return '连读';
+  if((k.weak||0)>=2)return '弱读';
+  if(k.link)return '连读';
+  if(k.weak)return '弱读';
+  return '生词';
+}
+/* 选 5 句：先到期（最多 2 句），再按最弱类别优先、逐类交错取，尽量覆盖 ≥3 类。 */
+function pickListenSentences(cands, weakTag, seed, prefer){
+  if(!cands||!cands.length)return [];
+  var want=Math.min(5,cands.length),out=[],used={},byTag={},preferSet={};
+  (prefer||[]).forEach(function(i){preferSet[i]=1});
+  cands.slice().sort(function(a,b){return (a.i||0)-(b.i||0)}).forEach(function(c){
+    if(!byTag[c.tag])byTag[c.tag]=[];
+    if(preferSet[c.i])byTag[c.tag].unshift(c.i);else byTag[c.tag].push(c.i);
+  });
+  function take(tag,onlyPrefer){
+    var arr=byTag[tag];if(!arr)return false;
+    for(var k=0;k<arr.length;k++){
+      var i=arr[k];
+      if(used[i])continue;
+      if(onlyPrefer&&!preferSet[i])continue;
+      arr.splice(k,1);used[i]=1;out.push(i);return true;
+    }
+    return false;
+  }
+  var pre=0;
+  while(pre<2&&out.length<want){
+    var got=false;
+    for(var t0=0;t0<LISTEN_TAGS.length&&!got;t0++)got=take(LISTEN_TAGS[t0],true);
+    if(!got)break;
+    pre++;
+  }
+  if(weakTag)take(weakTag,false);
+  var order=LISTEN_TAGS.slice(),off=Math.abs(seed||0)%order.length;
+  order=order.slice(off).concat(order.slice(0,off));
+  var guard=0;
+  while(out.length<want&&guard<50){
+    guard++;var progressed=false;
+    for(var k=0;k<order.length&&out.length<want;k++){if(take(order[k],false))progressed=true}
+    if(!progressed)break;
+  }
+  return out.slice(0,want);
+}
+/* 听力独立间隔：连续全对按 1/3/7 天到期（不写 FSRS）。 */
+function listenDueList(att, now){
+  var by={},streak={};
+  (att||[]).forEach(function(a){
+    if(!a||a.mode!=='partial')return;
+    var ok=a.total>0&&a.hit===a.total;
+    if(ok)streak[a.i]=(streak[a.i]||0)+1;else streak[a.i]=0;
+    by[a.i]={t:a.t,ok:ok};
+  });
+  var out=[];
+  Object.keys(by).forEach(function(k){
+    var i=+k,st=streak[k]||0,days=LISTEN_LADDER[Math.min(st,2)];
+    if(by[k].t+days*86400000<=now)out.push(i);
+  });
+  out.sort(function(a,b){return by[a].t-by[b].t});
+  return out;
+}
+function firstListenHit(att){
+  var n=0,hit=0;
+  (att||[]).forEach(function(a){if(a&&typeof a.first==='boolean'){n++;if(a.first)hit++}});
+  return {n:n,hit:hit,rate:n?hit/n:0};
+}
+function feedbackTip(text){
+  var hs=linkHints(text),k={};hs.forEach(function(h){k[h.k]=1});
+  var parts=[];
+  if(k.contract)parts.push('同化/缩读：'+LISTEN_FEEDBACK['同化缩读']);
+  if(k.elide)parts.push('吞音：'+LISTEN_FEEDBACK['吞音']);
+  if(k.link)parts.push('连读：'+LISTEN_FEEDBACK['连读']);
+  if(k.weak)parts.push('弱读：'+LISTEN_FEEDBACK['弱读']);
+  return parts.slice(0,2).join('；');
+}
+function topTag(tags){
+  var m={},best='',bn=0;
+  (tags||[]).forEach(function(t){if(!t)return;m[t]=(m[t]||0)+1;if(m[t]>bn){bn=m[t];best=t}});
+  return best;
+}
+function normWords(t){return String(t||'').toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).filter(Boolean)}
+function _lnorm(w){return String(w||'').toLowerCase().replace(/[^a-z]/g,'')}
+function _lw(text){return String(text||'').split(/\s+/).filter(Boolean).map(function(t){return {raw:t,low:t.toLowerCase().replace(/[^a-z']/g,'')}})}
+function _lvowel(w){return /^(hour|honest|honour|heir)/.test(w)||(/^[aeiou]/.test(w)&&!/^(uni|use|usu|eur|one|once|ewe)/.test(w))}
+function _lcons(w){return /[bcdfghjklmnpqrstvwxyz]$/.test(w)}
+/* 连读提示：link（辅音+元音）、weak（弱读词）、elide（吞音）、assim（/t,d/+you）、contract（缩读）。 */
+function linkHints(text){
+  var ws=_lw(text),out=[],seen={};
+  function add(k,i,j,txt){var key=k+':'+i+':'+j;if(seen[key])return;seen[key]=1;out.push({i:i,j:j,k:k,text:txt})}
+  ws.forEach(function(w,i){
+    if(LISTEN_WEAK[w.low])add('weak',i,i,w.raw);
+    if(i+1<ws.length){
+      var n=ws[i+1],pair=w.low+' '+n.low;
+      if(_lcons(w.low)&&_lvowel(n.low))add('link',i,i+1,w.raw+'‿'+n.raw);
+      if(/[td]$/.test(w.low)&&/^y/.test(n.low))add('assim',i,i+1,w.raw+'‿'+n.raw);
+      var el=LISTEN_ELIDE_PAIRS.indexOf(pair)>=0;
+      LISTEN_ELIDE.forEach(function(suf){if(w.low.length>suf.length+1&&w.low.slice(-suf.length)===suf)el=true});
+      if(el&&/^[bcdfghjklmnpqrstvwxyz]/.test(n.low))add('elide',i,i+1,w.raw+'‿'+n.raw);
+    }
+  });
+  var low=' '+String(text||'').toLowerCase().replace(/[^a-z' ]/g,' ').replace(/\s+/g,' ')+' ';
+  LISTEN_CONTRACT.forEach(function(p){if(low.indexOf(' '+p[0]+' ')>=0)add('contract',-1,-1,p[0]+' → '+p[1])});
+  return out;
+}
+/* 选空格：优先弱读词与连读点，其次长词、句尾词；每句 2–3 个。 */
+function pickBlanks(text){
+  var ws=_lw(text),n=ws.length;
+  if(n<3)return [];
+  var linkAt={},hints=linkHints(text);
+  hints.forEach(function(h){if(h.k==='link'||h.k==='elide'){linkAt[h.i]=1;linkAt[h.j]=1}});
+  var cand=[];
+  for(var i=1;i<n;i++){
+    var w=ws[i].low;if(!w)continue;
+    var s=0;
+    if(LISTEN_WEAK[w])s+=3;
+    if(linkAt[i])s+=2;
+    if(w.length>=6)s+=1;
+    if(i===n-1)s+=1;
+    cand.push({i:i,s:s});
+  }
+  if(!cand.length)return [];
+  cand.sort(function(a,b){return b.s-a.s||a.i-b.i});
+  var k=Math.min(3,Math.max(2,Math.round(n/5)),cand.length);
+  return cand.slice(0,k).map(function(c){return c.i}).sort(function(a,b){return a-b});
+}
+function blankWords(text,idxs){
+  var ws=String(text||'').split(/\s+/).filter(Boolean);
+  return (idxs||[]).map(function(i){return ws[i]||''});
+}
+function blankedHTML(text,idxs){
+  var map={};(idxs||[]).forEach(function(i){map[i]=1});
+  var ws=String(text||'').split(/\s+/).filter(Boolean);
+  return ws.map(function(tok,i){
+    if(!map[i])return esc(tok);
+    var m=tok.match(/^(.*?)([.,!?;:]*)$/);
+    return '<span class="lz-blank">___</span>'+esc(m[2]||'');
+  }).join(' ');
+}
+function checkBlanks(mine,good,idxs){
+  var target=blankWords(good,idxs).map(_lnorm),got=normWords(mine);
+  return target.map(function(t,k){return got[k]===t});
+}
+function diagSeq(){
+  var seq=[];
+  LISTEN_TAGS.forEach(function(t){
+    var c=0;
+    for(var i=0;i<LISTEN_DRILLS.length&&c<2;i++)if(LISTEN_DRILLS[i].tag===t){seq.push(i);c++}
+  });
+  return seq;
+}
+function diagTags(att){
+  var m={};
+  (att||[]).forEach(function(a){
+    if(!a||a.mode!=='diag')return;
+    var t=a.tag||'其他';
+    if(!m[t])m[t]={n:0,ok:0};
+    m[t].n++;if(a.ok)m[t].ok++;
+  });
+  return m;
+}
+function weakestTag(st){
+  var w='',r=2;
+  LISTEN_TAGS.forEach(function(t){var s=(st||{})[t];if(s&&s.n&&s.ok/s.n<r){r=s.ok/s.n;w=t}});
+  return w;
+}
+function listenStats(att){
+  var n=0,hit=0,total=0;
+  (att||[]).forEach(function(a){if(a&&a.mode==='partial'){n++;hit+=a.hit||0;total+=a.total||0}});
+  return {n:n,hit:hit,total:total,rate:total?hit/total:0};
+}
+/* == listen-pure:end == */
+
+/* == listen-impl:start == */
+var listenState={mode:'home',seq:[],pos:0,replays:0,res:null,tagSel:{},run:[]};
+var listenSeed=0,listenLang='en-GB';
+function renderListenHome(){
+  var root=document.getElementById('listenRoot');if(!root)return;
+  listenLang=listenAccent(Date.now());
+  var att=listenData.att||[];
+  var st=diagTags(att),diagN=0;LISTEN_TAGS.forEach(function(t){if(st[t])diagN+=st[t].n});
+  var diagHtml;
+  if(!diagN){
+    diagHtml='<div class="ls-card"><div class="ls-k">STEP 1 · 听辨体检</div><div class="ls-t">先测 10 句，看看你漏在哪儿</div>'+
+      '<div class="ls-s">五类听辨点各 2 句：连读 · 弱读 · 吞音 · 同化缩读 · 生词。只记录对错，不写进复习排期。</div>'+
+      '<button class="today-main" onclick="startDiag()">开始体检 →</button></div>';
+  }else{
+    var rows=LISTEN_TAGS.map(function(t){
+      var s=st[t]||{n:0,ok:0},pc=s.n?Math.round(s.ok/s.n*100):0;
+      return '<div class="ls-tagrow"><span class="ls-tag">'+t+'</span><span class="ls-bar"><i style="width:'+pc+'%"></i></span><span class="ls-pct">'+s.ok+'/'+s.n+'</span></div>';
+    }).join('');
+    diagHtml='<div class="ls-card"><div class="ls-k">STEP 1 · 听辨体检</div><div class="ls-t">当前短板：'+esc(weakestTag(st)||'—')+'</div>'+rows+
+      '<div class="ls-row"><button class="ghost" onclick="startDiag()">重测</button></div></div>';
+  }
+  var rulesHtml=LISTEN_RULES.map(function(r,i){
+    return '<div class="ls-rule"><div class="ls-rt"><b>'+esc(r.k)+'</b> '+esc(r.t)+'</div><div class="ls-s">'+esc(r.d)+'</div>'+
+      '<div class="ls-rex"><span>'+esc(r.ex)+'</span><button type="button" class="mini" onclick="speakRule('+i+')">听</button></div></div>';
+  }).join('');
+  var stats=listenStats(att),fh=firstListenHit(att),note=listenData.lastNote;
+  var noteHtml=(note&&note.weak)?'<div class="ls-s">上次复盘：最弱 <b>'+esc(note.weak)+'</b> · 下次先听这一类</div>':'';
+  root.innerHTML='<button class="learn-back" onclick="backFromListen()">← 今日</button>'+
+    '<div class="learn-head"><div class="k">LISTEN · 听力</div><div class="t">听不清，多半不是词不会，是声音黏在一起。</div>'+
+    '<div class="s">先体检 → 学连读规则 → 部分听写。当前口音 '+listenLang+'（每周轮换 GB→AU→CA→IE）；记录独立存放，不改复习排期、不进抽查与试验。</div>'+noteHtml+'</div>'+
+    '<div class="ls-grid">'+diagHtml+
+    '<div class="ls-card"><div class="ls-k">STEP 2 · 连读微课</div><div class="ls-t">5 条规则，点「听」直接听例子</div>'+rulesHtml+'</div>'+
+    '<div class="ls-card"><div class="ls-k">STEP 3 · 部分听写</div><div class="ls-t">整句听，只填被遮住的 2–3 个词</div>'+
+    '<div class="ls-s">已练 '+stats.n+' 句 · 填对 '+stats.hit+'/'+stats.total+' 空 · 首听命中 '+fh.hit+'/'+fh.n+'</div>'+
+    '<button class="today-main" onclick="startPartial()">练 5 句 →</button></div></div>';
+  stopLibrarySpeech();
+}
+function speakRule(i){var r=LISTEN_RULES[i];if(r)speakText(r.say||r.ex,0.82,listenLang)}
+function linkChipsHTML(text){
+  var hs=linkHints(text),seen={},parts=[];
+  hs.forEach(function(h){
+    var key=h.k+':'+h.text;if(seen[key]||parts.length>=6)return;seen[key]=1;
+    var lab={link:'连读',weak:'弱读',assim:'同化',elide:'吞音',contract:'缩读'}[h.k]||h.k;
+    parts.push('<span class="lk-chip lk-'+h.k+'">'+lab+' · '+esc(h.text)+'</span>');
+  });
+  return parts.length?'<div class="lk-row">'+parts.join('')+'</div>':'';
+}
+function startDiag(){
+  listenState={mode:'diag',seq:diagSeq(),pos:0,replays:0,run:[]};
+  renderDiag();
+}
+function renderDiag(){
+  var root=document.getElementById('listenRoot');if(!root)return;
+  if(listenState.pos>=listenState.seq.length){renderDiagSummary();return}
+  root.innerHTML='<button class="learn-back" onclick="exitListenSession()">← 退出体检</button>'+
+    '<div class="learn-session"><div class="learn-topic"><div class="tk">听辨体检</div><div class="tt">第 '+(listenState.pos+1)+' / '+listenState.seq.length+' 句</div>'+
+    '<div class="tl">听一遍，写出你听到的短语；可重听，不显示中文 · 口音 '+listenLang+'</div></div>'+
+    '<div class="ls-play"><button class="today-main" onclick="playDrill(0.85)">▶ 播放</button>'+
+    '<button class="ghost" onclick="playDrill(0.65)">慢速</button><span class="ls-s" id="lsReplay"></span></div>'+
+    '<textarea id="diagIn" rows="2" placeholder="听到什么就写什么，不用管大小写"></textarea>'+
+    '<div class="lw-row"><button class="p" onclick="submitDiag()">对答案 →</button></div>'+
+    '<div id="diagOut"></div></div>';
+  playDrill(0.85);
+}
+function playDrill(rate){
+  if(listenState.mode!=='diag'||listenState.pos>=listenState.seq.length)return;
+  var d=LISTEN_DRILLS[listenState.seq[listenState.pos]];
+  listenState.replays=(listenState.replays||0)+1;
+  var r=document.getElementById('lsReplay');if(r)r.textContent='已听 '+listenState.replays+' 次';
+  speakText(d.g,rate||0.85,listenLang);
+}
+function submitDiag(){
+  if(listenState.mode!=='diag'||listenState.pos>=listenState.seq.length)return;
+  var box=document.getElementById('diagIn');if(!box)return;
+  var mine=box.value.trim();if(!mine){box.focus();return}
+  var d=LISTEN_DRILLS[listenState.seq[listenState.pos]];
+  var ok=normWords(mine).join(' ')===normWords(d.g).join(' ');
+  var a={mode:'diag',tag:d.tag,g:d.g,ok:ok,t:Date.now(),replays:listenState.replays,first:ok&&(listenState.replays<=1)};
+  listenData.att.push(a);listenState.run.push(a);saveListen();
+  var out=document.getElementById('diagOut');
+  out.innerHTML='<div class="ls-fb '+(ok?'ok':'no')+'">'+(ok?'✓ 听对了':'✗ 没听对')+'</div>'+
+    '<div class="ls-sent">'+esc(d.g)+'</div><div class="ls-s">'+esc(d.tip)+'</div>'+linkChipsHTML(d.g)+
+    '<div class="lw-row"><button class="p" onclick="nextDiag()">下一句 →</button></div>';
+  box.disabled=true;
+}
+function nextDiag(){listenState.pos++;listenState.replays=0;renderDiag()}
+function renderDiagSummary(){
+  var root=document.getElementById('listenRoot');if(!root)return;
+  var st=diagTags(listenState.run),wk=weakestTag(st),fh=firstListenHit(listenState.run);
+  if(wk){listenData.lastNote={t:Date.now(),weak:wk};saveListen()}
+  var rows=LISTEN_TAGS.map(function(t){
+    var s=st[t]||{n:0,ok:0},pc=s.n?Math.round(s.ok/s.n*100):0;
+    return '<div class="ls-tagrow"><span class="ls-tag">'+t+'</span><span class="ls-bar"><i style="width:'+pc+'%"></i></span><span class="ls-pct">'+s.ok+'/'+s.n+'</span></div>';
+  }).join('');
+  root.innerHTML='<div class="learn-session"><div class="learn-topic"><div class="tk">听辨体检 · 结果</div><div class="tt">短板：'+esc(wk||'—')+'</div>'+
+    '<div class="tl">下次先练这一类 · 本轮首听命中 '+fh.hit+'/'+fh.n+'</div></div>'+rows+
+    '<div class="lw-row"><button class="today-main" onclick="startPartial()">去练这一类 →</button><button class="ghost" onclick="backFromListen()">回到今日</button></div></div>';
+}
+function exitListenSession(){listenState={mode:'home',seq:[],pos:0,replays:0,run:[]};renderListenHome()}
+function startPartial(){
+  var cands=[],due={},seed=(listenSeed=(listenSeed||0)+1);
+  listenDueList(listenData.att,Date.now()).forEach(function(i){due[i]=1});
+  for(var i=0;i<BANK.length;i++){
+    var g=BANK[i].g||BANK[i].b||'';
+    if(normWords(g).length>=6)cands.push({i:i,tag:sentenceTag(g)});
+  }
+  if(!cands.length){alert('没有可练的句子');return}
+  var weak=weakestTag(diagTags(listenData.att));
+  var seq=pickListenSentences(cands,weak,seed,Object.keys(due).map(Number));
+  listenState={mode:'partial',seq:seq,pos:0,replays:0,res:null,tagSel:{},run:[]};
+  renderPartial();
+}
+function renderPartial(){
+  var root=document.getElementById('listenRoot');if(!root)return;
+  if(listenState.pos>=listenState.seq.length){renderPartialSummary();return}
+  var i=listenState.seq[listenState.pos],it=BANK[i],g=it.g||it.b||'';
+  var blanks=pickBlanks(g);
+  listenState.blanks=blanks;
+  root.innerHTML='<button class="learn-back" onclick="exitListenSession()">← 退出听写</button>'+
+    '<div class="learn-session"><div class="learn-topic"><div class="tk">部分听写</div><div class="tt">第 '+(listenState.pos+1)+' / '+listenState.seq.length+' 句</div>'+
+    '<div class="tl">整句听，只填空格里的词 · 口音 '+listenLang+'</div></div>'+
+    '<div class="ls-sent lz-sent">'+blankedHTML(g,blanks)+'</div>'+
+    '<div class="ls-s">中文提示：'+esc(it.cn||'')+'</div>'+
+    '<div class="ls-play"><button class="today-main" onclick="playPart(0.85)">▶ 播放整句</button>'+
+    '<button class="ghost" onclick="playPart(0.65)">慢速</button><span class="ls-s" id="lsReplay">已听 0 次</span></div>'+
+    '<textarea id="lzIn" rows="2" placeholder="按顺序写出空格里的词，用空格隔开"></textarea>'+
+    '<div class="lw-row"><button class="p" onclick="submitPart()">对答案 →</button></div>'+
+    '<div id="lzOut"></div></div>';
+  listenState.replays=0;
+  stopLibrarySpeech();
+  playPart(0.85);
+}
+function playPart(rate){
+  if(listenState.mode!=='partial'||listenState.pos>=listenState.seq.length)return;
+  var i=listenState.seq[listenState.pos],g=BANK[i].g||BANK[i].b||'';
+  listenState.replays=(listenState.replays||0)+1;
+  var r=document.getElementById('lsReplay');if(r)r.textContent='已听 '+listenState.replays+' 次';
+  speakText(g,rate||0.85,listenLang);
+}
+function submitPart(){
+  if(listenState.mode!=='partial'||listenState.pos>=listenState.seq.length)return;
+  var box=document.getElementById('lzIn');if(!box)return;
+  var mine=box.value.trim();
+  if(!mine){box.focus();return}
+  var i=listenState.seq[listenState.pos],it=BANK[i],g=it.g||it.b||'';
+  var slots=blankWords(g,listenState.blanks);
+  var res=checkBlanks(mine,g,listenState.blanks);
+  listenState.res=res;listenState.tagSel={};
+  var allOk=res.length>0&&res.every(Boolean);
+  listenState.first=allOk&&(listenState.replays<=1);
+  var rows=slots.map(function(w,k){return '<span class="ls-slot '+(res[k]?'ok':'no')+'">'+(res[k]?'✓':'✗')+' '+esc(w)+'</span>'}).join('');
+  var tip=feedbackTip(g);
+  document.getElementById('lzOut').innerHTML='<div class="ls-fb '+(allOk?'ok':'no')+'">'+(allOk?'✓ 全对':'✗ 再看一眼空格')+'</div>'+
+    '<div class="ls-slots">'+rows+'</div><div class="ls-sent">'+esc(g)+'</div>'+linkChipsHTML(g)+
+    (tip?'<div class="ls-s">为什么漏：'+esc(tip)+'</div>':'')+
+    '<div class="ls-tags"><span class="ls-s">这句错在哪：</span>'+['连读','弱读','吞音','同化缩读','生词','拼写'].map(function(t){
+      return '<button type="button" class="ls-tagbtn" onclick="togglePartTag(this,\''+t+'\')">'+t+'</button>'}).join('')+'</div>'+
+    '<div class="lw-row"><button class="p" onclick="savePart()">下一句 →</button></div>';
+  box.disabled=true;
+}
+function togglePartTag(el,t){
+  el.classList.toggle('on');
+  if(!listenState.tagSel)listenState.tagSel={};
+  listenState.tagSel[t]=el.classList.contains('on')?1:0;
+}
+function savePart(){
+  if(listenState.mode!=='partial'||listenState.pos>=listenState.seq.length)return;
+  var hit=(listenState.res||[]).filter(Boolean).length;
+  var tags=[];Object.keys(listenState.tagSel||{}).forEach(function(k){if(listenState.tagSel[k])tags.push(k)});
+  var ttag=topTag(tags);
+  listenData.att.push({mode:'partial',i:listenState.seq[listenState.pos],t:Date.now(),hit:hit,total:(listenState.res||[]).length,tags:tags,replays:listenState.replays,first:listenState.first===true});
+  if(ttag)listenData.lastNote={t:Date.now(),weak:ttag};
+  saveListen();
+  listenState.pos++;listenState.replays=0;listenState.res=null;listenState.first=false;
+  renderPartial();
+}
+function renderPartialSummary(){
+  var root=document.getElementById('listenRoot');if(!root)return;
+  var last=listenLastFive();
+  var hit=0,total=0;last.forEach(function(a){hit+=a.hit||0;total+=a.total||0});
+  var fh=firstListenHit(last),wk=weakestTag(diagTags(listenData.att))||((listenData.lastNote||{}).weak||'');
+  root.innerHTML='<div class="learn-session"><div class="learn-topic"><div class="tk">部分听写 · 这一轮</div><div class="tt">填对 '+hit+' / '+total+' 空</div>'+
+    '<div class="tl">首听命中 '+fh.hit+'/'+fh.n+' · 下次先听：'+esc(wk||'—')+'</div></div>'+
+    '<div class="lw-row"><button class="today-main" onclick="startPartial()">再练 5 句 →</button><button class="ghost" onclick="renderListenHome()">听力首页</button></div></div>';
+}
+function listenLastFive(){
+  var out=[];listenData.att.forEach(function(a){if(a&&a.mode==='partial')out.push(a)});
+  return out.slice(-5);
+}
+/* == listen-impl:end == */
 /* 思维导图：本 → 句 → 关键词；节点按复发风险着色，可展开收起，点叶子直达挖空卡 */
 function mindLeaf(i){
   var r=noteRisk(i),cls=r>0.55?'hi':(r>0.3?'md':'lo');
@@ -2466,6 +2895,8 @@ function learnHome(){
       '<li><b>2</b><span class="lr-t">新学 <em>'+newLeft+'</em> 句<small>先看标准句 → 遮住默写 → 逐词对照；格子按待学数量排</small></span></li>'+
       '<li><b>3</b><span class="lr-t">抽查 3 条<small>只测不教、不改排期，在数据页</small></span>'+
         '<button class="mini" onclick="leaveLearnTo(2)">去抽查</button></li>'+
+      '<li><b>4</b><span class="lr-t">听力 10 分钟<small>听辨体检 → 连读规则 → 部分听写；独立账本，不改排期</small></span>'+
+        '<button class="mini" onclick="goListen()">去听力</button></li>'+
     '</ol></div>';
   var h='<button class="learn-back" onclick="backFromLearn()">← 今日</button>'+
     '<div class="learn-head"><div class="k">STUDY · 今日先学哪一格</div>'+

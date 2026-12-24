@@ -134,13 +134,13 @@ scripts/    00–70 编号脚本：下载、清洗、EDA、基线、序列模型
 results/    聚合指标 JSON/CSV（历史产物，状态见 docs/INDEX.md）
 figures/    聚合统计图
 docs/       文档导航 docs/INDEX.md；历史 docs/HISTORY.md；研究协议 docs/12、docs/16
-tests/      293 项 unittest（CI 在 .github/workflows/ci.yml 运行）
+tests/      295 项 unittest（CI 在 .github/workflows/ci.yml 运行）
 archive/ models/ server/ tools/   本地模型产物、可选本地 API 与辅助工具
 ```
 
 ### 5.4 自动化检查
 
-CI（`.github/workflows/ci.yml`）运行 293 项单元/跨层测试、`scripts/53_smoke.py`、`scripts/52_verify_readme.py` 与发布 HTML 一致性检查；2026-12-21 的提交在 Actions 上通过，实时状态见仓库 Actions 页。真实 iOS/Android、Safari/Firefox、读屏与人工视觉走查尚未完成。
+CI（`.github/workflows/ci.yml`）运行 295 项单元/跨层测试、`scripts/53_smoke.py`、`scripts/52_verify_readme.py` 与发布 HTML 一致性检查；2026-12-21 的提交在 Actions 上通过，实时状态见仓库 Actions 页。真实 iOS/Android、Safari/Firefox、读屏与人工视觉走查尚未完成。
 
 ## 6. 详细历史
 

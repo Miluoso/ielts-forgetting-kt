@@ -1,0 +1,3 @@
+date,phase,minutes,diag_ok,diag_n,partial_hit,partial_total,first_hit,first_n,ext_test,ext_score,note
+2026-12-25,baseline,0,,,,,,,t0,4,前测 剑19 Test1 Section1+2
+2026-12-26,intervention,10,7,10,8,10,2,3,,,首次体检后练 5 句

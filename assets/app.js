@@ -1038,7 +1038,8 @@ function updateToday(){
   st.textContent=rec.length?(rec.length+' reviews · '+dueN+' due today'):'170 lines · start anywhere';
   var _pr=(rec.length&&worst)?prescribe(catsIndex(worst.k),wv):null;
   document.getElementById('rxHint').innerHTML=(rec.length&&worst&&wv>.3&&_pr)?('<b>'+worst.k+'</b> · risk '+wv.toFixed(2)+' · '+_pr.lv+'：'+_pr.act):(rec.length?'a few more, then it gets sharper.':'no setup. just begin.');
-  document.getElementById('todayNum').innerHTML=(rec.length?dueN:12)+'<small>LINES TO SAVE TODAY</small>';
+  var _tn=rec.length?dueN:12;
+  document.getElementById('todayNum').innerHTML=_tn+'<small>'+(_tn===1?'LINE':'LINES')+' TO SAVE TODAY</small>';
 }
 function renderCats(){
   var box=document.getElementById('cats');

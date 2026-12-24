@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from . import evidence_bus as eb
+from . import explain as explain_mod
 from .contracts import Event, TaskSpec
 from .supervisor import Supervisor
 
@@ -118,6 +119,15 @@ def mastery(
     user_id: str = Query(default="default", min_length=1, max_length=64, pattern=USER_ID_PATTERN),
 ):
     return eb.replay(item_id, user_id)
+
+
+@app.get("/api/why")
+def why(
+    item_id: int = Query(ge=0, le=1_000_000),
+    user_id: str = Query(default="default", min_length=1, max_length=64, pattern=USER_ID_PATTERN),
+):
+    """规则型证据解释：每条结论引用账本 event id，并已通过程序验真。"""
+    return explain_mod.explain_item(item_id, user_id)
 
 
 @app.get("/api/ledger")

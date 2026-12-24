@@ -1090,6 +1090,7 @@ function load(){
   document.getElementById('reveal').classList.remove('show');
   document.getElementById('note').textContent='';
   var hl=document.getElementById('hintLine');if(hl)hl.textContent='';
+  var wb=document.getElementById('whyBox');if(wb){wb.hidden=true;wb.innerHTML=''}
 }
 function hintReview(){
   if(card==null)return;
@@ -1128,9 +1129,39 @@ function showReveal(mine){
     _rk=Math.max(0,Math.min(1,1-_r));}
   var _pr=prescribe(catOf(BANK[card].t),_rk);
   document.getElementById('rx').innerHTML='<b>'+_pr.lv+'</b> '+_pr.act;
+  loadWhy(card);
   applyObjLock();
   document.getElementById('reveal').classList.add('show');
   document.getElementById('mainBtn').textContent='下一句 →';
+}
+/* 证据强制引用解释：先显示本机推导；在线模式拉 /api/why，用账本 event id 覆盖并标注验真。 */
+function localWhy(i){
+  var rs=rec.filter(function(r){return r&&r.i===i});
+  if(!rs.length)return '这一句还没学过：先看一遍，再默写。';
+  rs.sort(function(a,b){return a.t-b.t});
+  var last=rs[rs.length-1],days=Math.max(0,Math.round((Date.now()-last.t)/DAY));
+  var recent=rs.slice(-3),sum=0;
+  recent.forEach(function(r){sum+=(r.g||0)});
+  var avg=Math.round(sum/recent.length*100)/100;
+  return '最近一次 g='+last.g+'，约 '+days+' 天前；最近 '+recent.length+' 次平均 g='+avg+'。';
+}
+function loadWhy(i){
+  var box=document.getElementById('whyBox');if(!box)return;
+  var fb=localWhy(i);
+  box.hidden=!fb;box.className='why-box';
+  box.innerHTML=fb?'<b>为什么是它</b> '+esc(fb):'';
+  if(!apiOnline||typeof fetch!=='function'||!/^https?:/.test(location.protocol))return;
+  fetch(API_BASE+'/api/why?item_id='+i+'&user_id='+encodeURIComponent(UID))
+    .then(function(r){return r.ok?r.json():null})
+    .then(function(j){
+      if(!j||!j.claims||!j.claims.length)return;
+      box.hidden=false;box.className='why-box why-grounded';
+      box.innerHTML='<b>为什么是它</b> '+j.claims.map(function(c){
+        var ids=(c.cited_event_ids||[]).map(function(x){return '#'+x}).join(' ');
+        return '<div class="why-claim">'+esc(c.text)+' '+(c.verified?'<span class="why-ok">✓ '+esc(ids)+'</span>':'<span class="why-no">未通过验真 '+esc(ids)+'</span>')+'</div>';
+      }).join('');
+    })
+    .catch(function(){});
 }
 /* 客观题错答锁定：答错时后两档不可选，避免把「没记住」自评成「简单」 */
 function applyObjLock(){

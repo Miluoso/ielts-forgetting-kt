@@ -827,3 +827,11 @@ main{padding-top:82px;padding-bottom:82px}
 .ls-tagbtn.on{border-color:var(--acc);color:var(--acc2);background:var(--glass-b)}
 .ls-card textarea{width:100%;margin-top:10px;border:1px solid var(--hair);border-radius:8px;background:transparent;color:var(--ink);font-family:var(--serif);font-size:.95rem;padding:10px 12px;resize:vertical}
 .listen-wrap textarea{width:100%;margin-top:10px;border:1px solid var(--hair);border-radius:8px;background:transparent;color:var(--ink);font-family:var(--serif);font-size:.95rem;padding:10px 12px;resize:vertical}
+
+/* 证据强制引用解释：「为什么是它」 */
+.why-box{margin:8px 0 2px;padding:6px 0 6px 10px;border-left:2px solid var(--hair);font-size:.72rem;line-height:1.7;color:var(--ink2)}
+.why-box b{font-weight:400;color:var(--acc2);margin-right:4px}
+.why-box.why-grounded{border-left-color:var(--acc)}
+.why-claim{margin:2px 0}
+.why-ok{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.66rem;color:#2f6b3a}
+.why-no{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.66rem;color:var(--warn)}

@@ -159,6 +159,20 @@ def main() -> int:
         for b in bad:
             print(f"  - {b}")
         return 1
+
+    # 当前有效结果守卫：README.md 里已撤回的数字必须与「撤回」在同一行出现
+    readme_now = (ROOT / "README.md").read_text(encoding="utf-8")
+    withdrawn = ("0.7027", "0.6062", "0.7025", "0.9567")
+    unguarded = []
+    for lineno, line in enumerate(readme_now.splitlines(), start=1):
+        for num in withdrawn:
+            if num in line and "撤回" not in line:
+                unguarded.append(f"README.md:{lineno} 出现已撤回数字 {num} 且未标注撤回")
+    print(f"\n=== 当前有效守卫：已撤回数字 {'全部标注撤回' if not unguarded else str(len(unguarded)) + ' 处未标注'} ===")
+    if unguarded:
+        for item in unguarded:
+            print(f"  - {item}")
+        return 1
     return 0
 
 

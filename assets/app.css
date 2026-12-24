@@ -835,3 +835,16 @@ main{padding-top:82px;padding-bottom:82px}
 .why-claim{margin:2px 0}
 .why-ok{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.66rem;color:#2f6b3a}
 .why-no{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.66rem;color:var(--warn)}
+
+/* 反事实策略沙盘 */
+.cf-wrap{margin-top:22px}
+.cf-tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cf-tabs .mini.on{border-color:var(--acc);color:var(--acc2)}
+.cf-meta{font-size:.68rem;color:var(--ink2);margin-left:6px}
+.cf-row{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:.76rem}
+.cf-name{flex:0 0 110px;color:var(--ink)}
+.cf-bar{flex:1;height:6px;background:var(--hair);border-radius:3px;overflow:hidden}
+.cf-bar i{display:block;height:100%;background:var(--acc)}
+.cf-val{flex:0 0 150px;text-align:right;font-family:var(--serif);color:var(--ink)}
+.cf-val small{color:var(--ink2);font-size:.66rem}
+.cf-note{margin-top:10px;font-size:.68rem;color:var(--ink2);line-height:1.7}

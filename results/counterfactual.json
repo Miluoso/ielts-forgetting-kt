@@ -1,0 +1,269 @@
+{
+  "status": "ok",
+  "data_rows": 12329,
+  "users": 3682,
+  "items": 1774,
+  "forget_rate": 0.0854,
+  "budgets": {
+    "0.1": {
+      "budget_fraction": 0.1,
+      "k": 1233,
+      "strategies": {
+        "A 按时序": {
+          "k": 1233,
+          "caught": 129,
+          "forgot": 1053,
+          "hit_rate": 0.1046,
+          "recall": 0.1225,
+          "retention": 0.9251,
+          "hit_rate_ci95": [
+            0.0823,
+            0.1259
+          ],
+          "retention_ci95": [
+            0.9199,
+            0.93
+          ]
+        },
+        "B 间隔优先": {
+          "k": 1233,
+          "caught": 139,
+          "forgot": 1053,
+          "hit_rate": 0.1127,
+          "recall": 0.132,
+          "retention": 0.9259,
+          "hit_rate_ci95": [
+            0.0964,
+            0.1296
+          ],
+          "retention_ci95": [
+            0.9207,
+            0.9308
+          ]
+        },
+        "C 优先顽固": {
+          "k": 1233,
+          "caught": 165,
+          "forgot": 1053,
+          "hit_rate": 0.1338,
+          "recall": 0.1567,
+          "retention": 0.928,
+          "hit_rate_ci95": [
+            0.1122,
+            0.1561
+          ],
+          "retention_ci95": [
+            0.924,
+            0.932
+          ]
+        },
+        "D 交错分配": {
+          "k": 1233,
+          "caught": 166,
+          "forgot": 1053,
+          "hit_rate": 0.1346,
+          "recall": 0.1576,
+          "retention": 0.9281,
+          "hit_rate_ci95": [
+            0.1129,
+            0.1565
+          ],
+          "retention_ci95": [
+            0.9241,
+            0.9321
+          ]
+        },
+        "E 随机": {
+          "k": 1233,
+          "caught": 97,
+          "forgot": 1053,
+          "hit_rate": 0.0787,
+          "recall": 0.0921,
+          "retention": 0.9225,
+          "hit_rate_ci95": [
+            0.0636,
+            0.0926
+          ],
+          "retention_ci95": [
+            0.917,
+            0.9273
+          ]
+        }
+      }
+    },
+    "0.25": {
+      "budget_fraction": 0.25,
+      "k": 3082,
+      "strategies": {
+        "A 按时序": {
+          "k": 3082,
+          "caught": 282,
+          "forgot": 1053,
+          "hit_rate": 0.0915,
+          "recall": 0.2678,
+          "retention": 0.9375,
+          "hit_rate_ci95": [
+            0.0798,
+            0.1022
+          ],
+          "retention_ci95": [
+            0.9321,
+            0.9423
+          ]
+        },
+        "B 间隔优先": {
+          "k": 3082,
+          "caught": 318,
+          "forgot": 1053,
+          "hit_rate": 0.1032,
+          "recall": 0.302,
+          "retention": 0.9404,
+          "hit_rate_ci95": [
+            0.093,
+            0.1143
+          ],
+          "retention_ci95": [
+            0.9359,
+            0.9449
+          ]
+        },
+        "C 优先顽固": {
+          "k": 3082,
+          "caught": 328,
+          "forgot": 1053,
+          "hit_rate": 0.1064,
+          "recall": 0.3115,
+          "retention": 0.9412,
+          "hit_rate_ci95": [
+            0.0936,
+            0.1188
+          ],
+          "retention_ci95": [
+            0.9373,
+            0.9447
+          ]
+        },
+        "D 交错分配": {
+          "k": 3082,
+          "caught": 329,
+          "forgot": 1053,
+          "hit_rate": 0.1067,
+          "recall": 0.3124,
+          "retention": 0.9413,
+          "hit_rate_ci95": [
+            0.0942,
+            0.1191
+          ],
+          "retention_ci95": [
+            0.9374,
+            0.9447
+          ]
+        },
+        "E 随机": {
+          "k": 3082,
+          "caught": 257,
+          "forgot": 1053,
+          "hit_rate": 0.0834,
+          "recall": 0.2441,
+          "retention": 0.9354,
+          "hit_rate_ci95": [
+            0.073,
+            0.0926
+          ],
+          "retention_ci95": [
+            0.9306,
+            0.94
+          ]
+        }
+      }
+    },
+    "0.4": {
+      "budget_fraction": 0.4,
+      "k": 4932,
+      "strategies": {
+        "A 按时序": {
+          "k": 4932,
+          "caught": 439,
+          "forgot": 1053,
+          "hit_rate": 0.089,
+          "recall": 0.4169,
+          "retention": 0.9502,
+          "hit_rate_ci95": [
+            0.0806,
+            0.0986
+          ],
+          "retention_ci95": [
+            0.9458,
+            0.9544
+          ]
+        },
+        "B 间隔优先": {
+          "k": 4932,
+          "caught": 463,
+          "forgot": 1053,
+          "hit_rate": 0.0939,
+          "recall": 0.4397,
+          "retention": 0.9521,
+          "hit_rate_ci95": [
+            0.0863,
+            0.1022
+          ],
+          "retention_ci95": [
+            0.9483,
+            0.9558
+          ]
+        },
+        "C 优先顽固": {
+          "k": 4932,
+          "caught": 474,
+          "forgot": 1053,
+          "hit_rate": 0.0961,
+          "recall": 0.4501,
+          "retention": 0.953,
+          "hit_rate_ci95": [
+            0.0861,
+            0.1049
+          ],
+          "retention_ci95": [
+            0.9493,
+            0.9562
+          ]
+        },
+        "D 交错分配": {
+          "k": 4932,
+          "caught": 474,
+          "forgot": 1053,
+          "hit_rate": 0.0961,
+          "recall": 0.4501,
+          "retention": 0.953,
+          "hit_rate_ci95": [
+            0.0862,
+            0.1049
+          ],
+          "retention_ci95": [
+            0.9493,
+            0.9562
+          ]
+        },
+        "E 随机": {
+          "k": 4932,
+          "caught": 413,
+          "forgot": 1053,
+          "hit_rate": 0.0837,
+          "recall": 0.3922,
+          "retention": 0.9481,
+          "hit_rate_ci95": [
+            0.0749,
+            0.0915
+          ],
+          "retention_ci95": [
+            0.9437,
+            0.9523
+          ]
+        }
+      }
+    }
+  },
+  "note": "固定历史日志回放只估计同一批日志上的策略差异，不等同于随机对照的因果效应；若策略改变学习者行为，回放会有偏。retention 为『被选中的遗忘会被挽救』的上界代理，且样本对低熟练度层做了补抽，绝对水平不代表总体，只比较策略差异。",
+  "source": "assets\\sample_revlog.csv"
+}

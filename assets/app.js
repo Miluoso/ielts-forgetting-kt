@@ -474,7 +474,7 @@ function go(n){
   if(btn){btn.classList.add('on');btn.setAttribute('aria-current','page')}
   if(n===0)updateToday();
   if(n===1&&!queue.length)buildQueue();
-  if(n===2){renderBars();renderCurve();renderCheck();renderKpis();renderHeatmap();renderProbe()}
+  if(n===2){renderBars();renderCurve();renderCheck();renderKpis();renderHeatmap();renderProbe();renderCounterfactual()}
   if(n===3)renderLib();
 }
 /* 学习子流程：从首页进入 v4，隐藏底栏，返回时回到今日 */
@@ -3143,3 +3143,26 @@ var keyboardActionObserver=new MutationObserver(function(records){
 });
 keyboardActionObserver.observe(document.body,{childList:true,subtree:true});
 
+
+/* 反事实策略沙盘：读取 scripts/81 生成的 assets/counterfactual_data.js（window.CF_DATA） */
+var cfBudget=null;
+function renderCounterfactual(){
+  var box=document.getElementById('cfBox');if(!box)return;
+  var d=window.CF_DATA;
+  if(!d||d.status!=='ok'||!d.budgets){box.innerHTML='<span class="sub">先运行 python scripts/81_counterfactual.py 生成回放数据。</span>';return}
+  var keys=Object.keys(d.budgets);
+  if(!cfBudget||!d.budgets[cfBudget])cfBudget=keys[0];
+  var slot=d.budgets[cfBudget];
+  var rows=Object.keys(slot.strategies).map(function(name){
+    var m=slot.strategies[name],ci=m.hit_rate_ci95||[0,0];
+    var pct=(m.hit_rate||0)*100;
+    return '<div class="cf-row"><span class="cf-name">'+esc(name)+'</span>'+
+      '<span class="cf-bar"><i style="width:'+Math.min(100,Math.round(pct*6))+'%"></i></span>'+
+      '<span class="cf-val">'+pct.toFixed(1)+'% <small>['+(ci[0]*100).toFixed(1)+', '+(ci[1]*100).toFixed(1)+']</small></span></div>';
+  }).join('');
+  box.innerHTML='<div class="cf-tabs">'+keys.map(function(k){
+      return '<button type="button" class="mini'+(k===cfBudget?' on':'')+'" onclick="setCfBudget(\''+k+'\')">预算 '+Math.round(parseFloat(k)*100)+'%</button>';
+    }).join('')+'<span class="cf-meta">K = '+slot.k+' 次 · '+d.data_rows+' 行 · '+d.users+' 用户</span></div>'+
+    rows+'<div class="cf-note">'+esc(d.note||'')+'</div>';
+}
+function setCfBudget(k){cfBudget=k;renderCounterfactual()}

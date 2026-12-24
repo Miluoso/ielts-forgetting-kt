@@ -1,0 +1,36 @@
+{
+  "protocol": "interference_protocol_v1",
+  "frozen_at": "2026-12-24",
+  "status": "preregistered",
+  "question": "同一学习者在前 24 小时内复习过与当前条目高混淆的邻居，是否会降低当前条目的回忆成功率？",
+  "data_source": "server/evidence.sqlite3 events 表中 event_type='grade' 且 feeds_fsrs=1 的记录；item 文本取自 assets/app.js 的 BANK 数组。",
+  "confusion_graph": {
+    "nodes": "BANK 中 0..169 的条目（item_id 即 BANK 下标）",
+    "edge_rule_1": "同类别（t 相同）且去停用词后的英文词 Jaccard 相似度 >= 0.25",
+    "edge_rule_2": "不同类别但英文词 Jaccard 相似度 >= 0.50",
+    "stopwords": "a an the to of and or in on at for with is are was were be been it this that as by from not but",
+    "note": "阈值与规则在 2026-12-24 冻结；改图需另开 v2 并重新冻结，不得事后调参。"
+  },
+  "exposure": {
+    "window_hours": 24,
+    "definition": "当前事件之前 24 小时内存在另一条事件，其 item 与当前 item 在混淆图中相连（同一用户内）。"
+  },
+  "outcome": {
+    "name": "recall_success",
+    "definition": "当前 grade 事件 grade >= 2 记为 1，否则 0。"
+  },
+  "analysis": {
+    "groups": "exposed（暴露） vs unexposed（未暴露）",
+    "statistic": "diff = P(recall | exposed) - P(recall | unexposed)",
+    "ci": "对事件按行 bootstrap 400 次，取 2.5%/97.5% 分位",
+    "hypothesis_test": "置换检验（打乱 exposed 标签 1000 次，双侧，seed=2026）",
+    "min_pairs": {"exposed": 30, "unexposed": 30},
+    "alpha": 0.05
+  },
+  "decision_rule": {
+    "insufficient_data": "任一组 < 30 条",
+    "detected": "置换 p < 0.05 且 diff 的 95% CI 上界 < 0（暴露组回忆率更低）",
+    "not_detected": "其余情况；结论写「未检出稳定干扰，沿用 FSRS 默认排程」"
+  },
+  "boundary": "观察性准实验：暴露与条目难度、时间安排、学习者行为相关，检出也不能直接推出因果；检出后只进入下一步队列顺序实验，不直接改默认排程。"
+}

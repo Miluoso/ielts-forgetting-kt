@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this project, please cite it as below."
+title: "IELTS 错句复习调度"
+abstract: >-
+  面向雅思备考的单页错句复习应用：把学习者自己的英语错句变成可复习、可评估的学习单元，
+  用 FSRS-5 排期，提供学习流、听力模块（听辨体检 / 连读微课 / 部分听写）、延迟回忆抽查、
+  证据账本与可复现的遗忘曲线分析。
+type: software
+authors:
+  - name: "Miluoso"
+repository-code: "https://github.com/Miluoso/ielts-forgetting-kt"
+url: "https://miluoso.github.io/ielts-forgetting-kt/"
+license: MIT
+keywords:
+  - spaced repetition
+  - FSRS
+  - forgetting curve
+  - IELTS
+  - listening
+  - evidence ledger
+  - self-hosted

@@ -1,16 +1,80 @@
 # IELTS 错句复习调度
 
-> 10 分钟决策版：[docs/18_有效性验证决策简报.md](docs/18_有效性验证决策简报.md)
+<p align="center">
+  <img src="docs/assets/screenshots/01-today.png" alt="今日页：今天要救的句子" width="100%">
+</p>
 
-## 1. 定位
+**把你自己写错的英语句子，变成每天 10 分钟就能复习、并且能被验证记住的练习。**
 
-把学习者自己的英语错句变成可复习、可评估的学习单元：单页应用提供「今日 / 复习 / 资料 / 数据」四栏，研究部分用公开复习日志检验遗忘假设、单条预测能力与排期价值。
+单页应用，无账号、无云端；记录存在本机浏览器。排期用 FSRS-5，题目是你的错句：先看标准句 → 遮住默写 → 逐词对照 → 到期复习 → 抽查；听力模块练连读、弱读、吞音与同化缩读；数据页给出风险、校准、抽查与反事实回放。
 
-最强结果：在 Duolingo 13M 复习日志（8,446,006 条可建模记录）上，四种衰减函数拟合的最优解是一条水平线（加权 RMSE 0.0104，保留率 0.9169）；聚合层面「间隔越久越容易忘」主要来自卡片难度混杂——同一张卡片内间隔中位 0.07 → 5.07 天（约 70 倍）只下降 1.28pp，熟练度层间差 10.2pp 是层内间隔效应（最大 4.7pp）的 2.2 倍。
+[在线体验](https://miluoso.github.io/ielts-forgetting-kt/)　/　[用户手册](docs/26_用户手册.md)　/　[学习机制](docs/27_学习机制.md)　/　[部署](docs/28_部署.md)　/　[文档索引](docs/INDEX.md)
 
-## 2. 当前有效结果
+[![CI](https://img.shields.io/github/actions/workflow/status/Miluoso/ielts-forgetting-kt/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/Miluoso/ielts-forgetting-kt/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2f6b3a?style=flat-square)](LICENSE)
 
-> **预测模型性能：暂无当前有效数字。** 旧快照中的 AUC 已撤回（原因见 §4.2），不作为当前成绩。下表只列有产物出处、当前仍成立的数值；各数值已于 2026-12-21 在本仓库重跑脚本核对，产物与 `results/` 一致。
+## 1. 它是什么
+
+- **给谁**：备考雅思、写得出英文句子但总在同一类地方出错的人；每天 10 分钟。
+- **练什么**：你自己的错句。先看标准句，再遮住默写，逐词对照，按 0–3 评分。
+- **怎么排**：FSRS-5 按评分与间隔计算下次时间；到期复习优先，未学条目不挤占到期队列。
+- **听力**：10 句听辨体检（连读 / 弱读 / 吞音 / 同化缩读 / 生词）→ 5 条连读规则 → 部分听写；独立账本，不改复习排期。
+- **看得见**：数据页有风险、校准、延迟回忆抽查、排期对照试验与反事实策略回放；复习揭示区的每条「为什么是它」都引用账本 event id，并由程序验真。
+- **边界**：单页应用、无账号认证、无云同步；记录在本机 `localStorage`，可选的 FastAPI + SQLite 证据账本仅本机 loopback 使用。
+
+## 2. 界面
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screenshots/01-today.png" alt="今日页"></td>
+    <td width="50%"><img src="docs/assets/screenshots/02-learn.png" alt="学习页：今日顺序"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screenshots/03-listen.png" alt="听力页：体检、连读规则、部分听写"></td>
+    <td><img src="docs/assets/screenshots/05-counterfactual.png" alt="数据页：反事实策略回放"></td>
+  </tr>
+</table>
+
+## 3. 快速开始
+
+**在线**：https://miluoso.github.io/ielts-forgetting-kt/
+
+**本地（零依赖，核心复习可用）**：
+
+```bash
+python -m http.server 8899
+# 浏览器打开 http://localhost:8899
+```
+
+核心复习功能无后端即可使用；OCR、XLSX 与云端 AI 按各自依赖启用。
+
+**把复习与抽查自动记入本机账本**：
+
+```bash
+python -m pip install -r requirements-server.txt
+python scripts/76_serve_local.py
+# 静态页 8899 + 账本接口 8765；判分、抽查与试验开关自动写入 server/evidence.sqlite3
+python scripts/75_daily_report.py            # 汇总账本内全部学习者的 71/72/73 结果
+```
+
+**导出与回传**：设置 → `export backup` 导出全部本机数据；设置 → `导出抽查数据` 生成抽查文件（落在 Downloads），再跑 `python scripts/75_daily_report.py`；听力报告用 `python scripts/83_listen_report.py --file <备份.json>`。
+
+## 4. 文档
+
+| 文档 | 内容 |
+|---|---|
+| [docs/26_用户手册.md](docs/26_用户手册.md) | 每天 10 分钟怎么用：学习流、复习、听力、抽查、导出与报告 |
+| [docs/27_学习机制.md](docs/27_学习机制.md) | FSRS-5 状态与评分映射、队列规则、抽查与对照试验、听力 7 处修订 |
+| [docs/28_部署.md](docs/28_部署.md) | GitHub Pages、本地静态、本地账本、Docker、环境变量与数据位置 |
+| [docs/INDEX.md](docs/INDEX.md) | 全部文档的状态、结论与阅读顺序 |
+| [docs/24_审计摘要.md](docs/24_审计摘要.md) | 当前有效结果与已撤回记录一页摘要 |
+| [docs/18_有效性验证决策简报.md](docs/18_有效性验证决策简报.md) | 10 分钟决策版：先做测量闭环，暂不投模型 |
+
+## 5. 当前有效结果
+
+> **预测模型性能：暂无当前有效数字。** 旧快照中的 AUC 已撤回（原因见 §7.2），不作为当前成绩。下表只列有产物出处、当前仍成立的数值；各数值已于 2026-12-21 在本仓库重跑脚本核对，产物与 `results/` 一致。
+
+**描述性结果**：在 Duolingo 13M 复习日志（8,446,006 条可建模记录）上，四种衰减函数拟合的最优解是一条水平线（加权 RMSE 0.0104，保留率 0.9169）；聚合层面「间隔越久越容易忘」主要来自卡片难度混杂——同一张卡片内间隔中位 0.07 → 5.07 天（约 70 倍）只下降 1.28pp，熟练度层间差 10.2pp 是层内间隔效应（最大 4.7pp）的 2.2 倍。
 
 | 指标 | 数值 | 条件 / 数据集 | 95% CI | 来源 |
 |---|---|---|---|---|
@@ -23,9 +87,9 @@
 
 **引用对照（非自跑）**：艾宾浩斯教科书曲线 `exp(-t/1.25)`（1 天后保留约 45%，Ebbinghaus 1885）；AKT 原论文在 ASSISTments 报告 AUC 0.7702（Ghosh et al., KDD 2020）。本仓库的 AKT-inspired 变体在 ASSISTments 的历史最佳验证 AUC 为 0.7342，属旧快照，不列入有效结果。
 
-## 3. 方法与数据
+## 6. 方法与数据
 
-### 3.1 数据来源与规模
+### 6.1 数据来源与规模
 
 规范数据源是 Harvard Dataverse 的 Duolingo Half-Life Regression 数据集（[DOI 10.7910/DVN/N8XJME](https://doi.org/10.7910/DVN/N8XJME)，Settles & Meeder 2016）。`scripts/00_download.py` 校验发布版本、文件 ID、源校验和与解压 CSV 的 SHA-256，并写出本地 provenance manifest。数据覆盖 2013 年前后的公开学习记录：12,854,226 行原始 trace，清洗后 8,553,715 行，可建模 8,446,006 行。
 
@@ -33,7 +97,7 @@
 
 标签 `p_recall` 是「该会话内该词答对的比例」，不是单次延迟回忆；按 0.5 二值化会把部分正确的会话记为记住，稀释遗忘率（[docs/02](docs/02_数据与特征.md) §2）。
 
-### 3.2 分析口径
+### 6.2 分析口径
 
 - **描述性分析**：间隔 → 保留率分桶后，用常数线、对数、幂律、指数四种形式加权拟合（`scripts/31`）；再做组内配对（`scripts/32`）与熟练度分层（`scripts/33`），控制卡片难度混杂。
 - **预测建模**：第一版为 13 特征 LR / GBDT（`scripts/03_baseline.py`）；第二版为按学习者分组的序列模型（`src/akt_model.py` 是 AKT-inspired 单头因果注意力变体，不是 canonical AKT）。
@@ -43,7 +107,7 @@
 - **IELTS 小样本复测**：`scripts/56_ielts_pilot_eval.py` 读取匿名日志模板，要求事先冻结 UTC cutoff，使用严格 past-only 特征，对 L0 发生率基线和 L1 逻辑回归报告 AUC / Brier / ECE 与学习者聚类区间。真实日志尚未提供，因此当前没有 N 或实测成绩（细节见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)）。
 - **产品**：单页 HTML/CSS/JS 四栏应用，排期内核 FSRS-5；数据页提供延迟回忆抽查（`probe`）：每天最多 3 条、只测不教、不写入复习记录也不改变排期，结果写入独立抽查日志与账本；`scripts/71_retention_report.py` 汇总回忆率、词命中率、预测校准与抽查完成率；设置面板「导出抽查数据」生成只含编号、时间、0/1 与命中词数的 JSON，`scripts/74_ingest_probe_export.py` 可幂等导入账本。设置面板提供排期对照试验开关（默认关闭，键 `kt_trial_v1`），开启后新条目按 `user_id|条目文本键|seed` 哈希 50/50 分到固定间隔（1/3/7/14 天）或当前队列，由 `scripts/73_trial_eval.py` 评估并输出 MDE。可选 FastAPI / SQLite 证据账本仅本地 loopback 使用，无账号认证，`user_id` 只是分区键。账本查询见 `analyses/sql_capability.sql`（窗口函数序列分析、JSON 提取、条件聚合、EXPLAIN 索引验证），与 Python 路径的等价对照见 `results/sql_vs_python.md`；FSRS 状态转移仍在 Python。
 
-### 3.3 合规与版权
+### 6.3 合规与版权
 
 分级与依据写在 [DATA_POLICY.md](DATA_POLICY.md)，隐私边界见 [PRIVACY.md](PRIVACY.md)。
 
@@ -54,15 +118,15 @@
 | 雅思真题（剑 10–21）、Band 9 范文、中式表达对照库原文 | 受版权保护或作者自有 | 绝不入库 |
 | 本地学习记录 | 文本只留 SHA-256 前 16 位指纹，`user_id` 为假名化键 | 本地 SQLite，不入库 |
 
-## 4. 评估与证伪
+## 7. 评估与证伪
 
-### 4.1 指标与区间
+### 7.1 指标与区间
 
 - **区分度**：ROC-AUC（全局）与**学习者内 AUC**（同一学习者内部比较正负预测排序，须区分 pair-weighted 与 learner-macro 两种聚合）。全局 AUC 会把「不同学习者之间的水平差」与「同一学习者内部的排序」混在一起，第一版的失败正来自这里。
 - **概率质量**：Brier、log-loss、ECE 与可靠性分箱，分箱须连同样本量和实测命中率解释。全局 AUC 也已加入 exact tie-aware learner-cluster percentile bootstrap 95% CI；bootstrap 对整位学习者重采样，不把事件行视为独立样本。
 - **区间**：以学习者为 cluster 重采样；模型间比较只在完全相同的测试事件行上做 paired bootstrap。事件行不能当独立样本。
 
-### 4.2 证伪与撤回记录
+### 7.2 证伪与撤回记录
 
 | 结论 | 结果 | 教训 |
 |---|---|---|
@@ -75,29 +139,9 @@
 | 排期收益（命中率口径） | 换用「30 天后平均可提取性 R」重测：规模 50 条 / 每天 5 条时 +13.2pp；规模 1000 条 / 每天 5 条时仅 +0.3pp；「按到期才复习」在 500 条时低于随机 0.157 | 指标选错会让结论差一个数量级 |
 | `p_recall > 0.5` 视为记住 | 该标签是会话内聚合正确率，`p_recall = 0.9` 仍可能答错 1 次 | 标签定义先于建模 |
 
-## 5. 复现与 Demo
+## 8. 研究复现
 
-**在线 Demo**：https://miluoso.github.io/ielts-forgetting-kt/
-
-### 5.1 本地运行产品
-
-```bash
-python -m http.server 8899
-# 浏览器打开 http://localhost:8899
-```
-
-核心复习功能无后端即可使用；OCR、XLSX 与云端 AI 按各自依赖启用。
-
-需要把复习与抽查自动记入本机账本时，用一条命令同时起静态站与账本接口：
-
-```bash
-python -m pip install -r requirements-server.txt
-python scripts/76_serve_local.py
-# 浏览器打开 http://localhost:8899：判分、抽查与试验开关自动写入 server/evidence.sqlite3
-python scripts/75_daily_report.py            # 汇总账本内全部学习者的 71/72/73 结果
-```
-
-### 5.2 复现研究结果
+### 8.1 复现研究结果
 
 ```bash
 # 先亲自阅读并接受 Dataverse API/General Terms，并阅读 Privacy Policy 与 Community Norms
@@ -117,31 +161,35 @@ python scripts/73_trial_eval.py                            # 排期对照试验�
 python scripts/74_ingest_probe_export.py --file ~/Downloads/ielts-probe-<日期>.json  # 导入产品导出的抽查数据
 python scripts/75_daily_report.py                         # 导入下载目录里的导出并汇总 71/72/73
 python scripts/76_serve_local.py                          # 本地在线模式：静态页 8899 + 账本接口 8765
+python scripts/80_verify_explanations.py                  # 证据解释验真（正例 + 阴性对照）
+python scripts/81_counterfactual.py                       # 反事实策略回放 → results/counterfactual.json
+python scripts/82_interference.py                         # 干扰排程准实验（协议见 docs/23）
+python scripts/83_listen_report.py --file <备份.json>     # 听力模块报告
 # 自有 IELTS 日志验证（请传入本地匿名 CSV，cutoff 必须预先冻结）
 python scripts/56_ielts_pilot_eval.py data/local/ielts_review_log.csv \\
   --validation-cutoff <预先冻结的UTC验证截止时间> \\
   --test-cutoff <预先冻结的UTC测试截止时间>
 ```
 
-预测模型重训（修正协议）、calendar-time 实验与 IELTS 小样本复测见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)；前 100 次策略试点见 [docs/17](docs/17_前100次固定节奏与模型排序随机化试点.md)；学习流顺序与「先看后写」的文献依据见 [docs/19](docs/19_学习流设计证据.md)；听力模块（听辨体检 / 连读微课 / 部分听写，独立账本 `kt_listen_v1`）的设计依据、证据表与数据字典见 [docs/20](docs/20_听力模块与证据.md)，听力报告用 `python scripts/83_listen_report.py --file <备份.json>`。原始数据、逐事件文件与权重留在本地，不入库。
+预测模型重训（修正协议）、calendar-time 实验与 IELTS 小样本复测见 [docs/16](docs/16_研究重算与自有IELTS数据验证执行手册.md)；前 100 次策略试点见 [docs/17](docs/17_前100次固定节奏与模型排序随机化试点.md)；学习流顺序与「先看后写」的文献依据见 [docs/19](docs/19_学习流设计证据.md)；听力模块的设计依据、证据表与数据字典见 [docs/20](docs/20_听力模块与证据.md)；证据解释见 [docs/21](docs/21_证据解释与验真.md)；反事实回放见 [docs/22](docs/22_反事实沙盘与策略回放.md)。原始数据、逐事件文件与权重留在本地，不入库。
 
-### 5.3 目录结构
+### 8.2 目录结构
 
 ```
 assets/     单页应用源文件（app_v10_source.html、app.css、app.js）→ scripts/44_publish_app.py → index.html
 src/        特征与 AKT-inspired 模型
-scripts/    00–70 编号脚本：下载、清洗、EDA、基线、序列模型、审计、发布
+scripts/    00–83 编号脚本：下载、清洗、EDA、基线、序列模型、审计、发布、报告
 results/    聚合指标 JSON/CSV（历史产物，状态见 docs/INDEX.md）
 figures/    聚合统计图
-docs/       文档导航 docs/INDEX.md；历史 docs/HISTORY.md；研究协议 docs/12、docs/16
-tests/      295 项 unittest（CI 在 .github/workflows/ci.yml 运行）
+docs/       文档导航 docs/INDEX.md；用户手册/学习机制/部署 26–28；历史 docs/HISTORY.md；研究协议 docs/12、docs/16
+tests/      297 项 unittest（CI 在 .github/workflows/ci.yml 运行）
 archive/ models/ server/ tools/   本地模型产物、可选本地 API 与辅助工具
 ```
 
-### 5.4 自动化检查
+### 8.3 自动化检查
 
-CI（`.github/workflows/ci.yml`）运行 295 项单元/跨层测试、`scripts/53_smoke.py`、`scripts/52_verify_readme.py` 与发布 HTML 一致性检查；2026-12-21 的提交在 Actions 上通过，实时状态见仓库 Actions 页。真实 iOS/Android、Safari/Firefox、读屏与人工视觉走查尚未完成。
+CI（`.github/workflows/ci.yml`）运行 297 项单元/跨层测试、`scripts/53_smoke.py`、`scripts/52_verify_readme.py` 与发布 HTML 一致性检查；2026-12-21 的提交在 Actions 上通过，实时状态见仓库 Actions 页。真实 iOS/Android、Safari/Firefox、读屏与人工视觉走查尚未完成。
 
-## 6. 详细历史
+## 9. 详细历史
 
 全部历史研究数字、撤回记录、设计过程与完整产品说明归档在 [docs/HISTORY.md](docs/HISTORY.md)；对外一页摘要（当前有效结果 + 已撤回记录）见 [docs/24](docs/24_审计摘要.md)；文档状态总表与阅读顺序见 [docs/INDEX.md](docs/INDEX.md)。

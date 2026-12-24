@@ -9,8 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 class ReadmeAuditTests(unittest.TestCase):
     def test_readme_marks_withdrawn_numbers(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("## 2. 当前有效结果", readme)
-        self.assertIn("### 4.2 证伪与撤回记录", readme)
+        self.assertIn("## 5. 当前有效结果", readme)
+        self.assertIn("### 7.2 证伪与撤回记录", readme)
         self.assertIn("暂无当前有效数字", readme)
         for num in ("0.7027", "0.6062", "0.7025"):
             lines = [ln for ln in readme.splitlines() if num in ln]
@@ -29,7 +29,41 @@ class ReadmeAuditTests(unittest.TestCase):
         self.assertIn("已撤回", doc)
         self.assertIn("暂无当前有效 AUC", doc)
         self.assertIn("0.7027", doc)
-        self.assertIn("当前有效守卫", (ROOT / "scripts" / "52_verify_readme.py").read_text(encoding="utf-8"))
+        self.assertIn("§5 / §7.2", doc)
+
+    def test_readme_product_sections_and_screenshots(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for marker in ("## 1. 它是什么", "## 2. 界面", "## 3. 快速开始", "## 4. 文档",
+                       "## 6. 方法与数据", "## 8. 研究复现", "## 9. 详细历史",
+                       "[用户手册](docs/26_用户手册.md)", "shields.io"):
+            self.assertIn(marker, readme, marker)
+        shots = ROOT / "docs" / "assets" / "screenshots"
+        for name in ("01-today.png", "02-learn.png", "03-listen.png",
+                     "04-data.png", "05-counterfactual.png"):
+            path = shots / name
+            self.assertTrue(path.exists(), name)
+            self.assertGreater(path.stat().st_size, 20_000, name)
+        for name in ("01-today.png", "02-learn.png", "03-listen.png", "05-counterfactual.png"):
+            self.assertIn(f"docs/assets/screenshots/{name}", readme)
+
+    def test_onboarding_docs_and_meta_files(self):
+        for rel in ("docs/26_用户手册.md", "docs/27_学习机制.md", "docs/28_部署.md",
+                    "CHANGELOG.md", "CONTRIBUTING.md", "CITATION.cff"):
+            path = ROOT / rel
+            self.assertTrue(path.exists(), rel)
+            self.assertGreater(path.stat().st_size, 500, rel)
+        user = (ROOT / "docs" / "26_用户手册.md").read_text(encoding="utf-8")
+        for marker in ("每天 10 分钟", "kt_listen_v1", "export backup", "75_daily_report.py"):
+            self.assertIn(marker, user, marker)
+        deploy = (ROOT / "docs" / "28_部署.md").read_text(encoding="utf-8")
+        for marker in ("76_serve_local.py", "8899", "8765", "EVIDENCE_DB_PATH", "docker compose"):
+            self.assertIn(marker, deploy, marker)
+        index = (ROOT / "docs" / "INDEX.md").read_text(encoding="utf-8")
+        for marker in ("26_用户手册.md", "27_学习机制.md", "28_部署.md"):
+            self.assertIn(marker, index, marker)
+        citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
+        self.assertIn("cff-version: 1.2.0", citation)
+        self.assertIn("license: MIT", citation)
 
 
 if __name__ == "__main__":

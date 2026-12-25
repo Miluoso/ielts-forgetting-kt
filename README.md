@@ -1,17 +1,45 @@
-# IELTS 错句复习调度
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="IELTS 错句复习调度" width="100%">
+</p>
 
 <p align="center">
   <img src="docs/assets/screenshots/01-today.png" alt="今日页：今天要救的句子" width="100%">
 </p>
 
-**把你自己写错的英语句子，变成每天 10 分钟就能复习、并且能被验证记住的练习。**
+<p align="center">
+  <b>把你自己写错的英语句子，变成每天 10 分钟、并且能被验证记住的复习。</b><br>
+  给备考雅思、写得出英文句子但总在同一类地方出错的人。
+</p>
 
-单页应用，无账号、无云端；记录存在本机浏览器。排期用 FSRS-5，题目是你的错句：先看标准句 → 遮住默写 → 逐词对照 → 到期复习 → 抽查；听力模块练连读、弱读、吞音与同化缩读；数据页给出风险、校准、抽查与反事实回放。
+<p align="center">
+  <a href="https://miluoso.github.io/ielts-forgetting-kt/">在线体验</a> ·
+  <a href="docs/26_用户手册.md">用户手册</a> ·
+  <a href="docs/27_学习机制.md">学习机制</a> ·
+  <a href="docs/28_部署.md">部署</a> ·
+  <a href="docs/INDEX.md">文档索引</a> ·
+  <a href="https://github.com/Miluoso/ielts-forgetting-kt">GitHub</a>
+</p>
 
-[在线体验](https://miluoso.github.io/ielts-forgetting-kt/)　/　[用户手册](docs/26_用户手册.md)　/　[学习机制](docs/27_学习机制.md)　/　[部署](docs/28_部署.md)　/　[文档索引](docs/INDEX.md)
+<p align="center">
+  <a href="https://github.com/Miluoso/ielts-forgetting-kt/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Miluoso/ielts-forgetting-kt/ci.yml?branch=main&label=CI&style=flat-square" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2f6b3a?style=flat-square" alt="License: MIT"></a>
+  <a href="https://github.com/Miluoso/ielts-forgetting-kt/stargazers"><img src="https://img.shields.io/github/stars/Miluoso/ielts-forgetting-kt?style=flat-square&label=Stars&color=9a7b2f" alt="GitHub stars"></a>
+  <img src="https://img.shields.io/badge/tests-297-4b6382?style=flat-square" alt="297 tests">
+  <img src="https://img.shields.io/badge/FSRS--5-scheduler-2f6b3a?style=flat-square" alt="FSRS-5">
+  <img src="https://img.shields.io/badge/local--first-no%20account-9a7b2f?style=flat-square" alt="Local-first, no account">
+</p>
 
-[![CI](https://img.shields.io/github/actions/workflow/status/Miluoso/ielts-forgetting-kt/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/Miluoso/ielts-forgetting-kt/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-2f6b3a?style=flat-square)](LICENSE)
+<p align="center">
+  <a href="https://github.com/Miluoso/ielts-forgetting-kt/stargazers"><b>⭐ 如果它对你的复习有用，请点个 Star</b></a>，让更多备考的人看到它
+</p>
+
+**30 秒上手**（任选其一）：
+
+```bash
+python -m http.server 8899    # 本地打开 http://localhost:8899
+```
+
+或直接打开 [在线体验](https://miluoso.github.io/ielts-forgetting-kt/)。
 
 ## 1. 它是什么
 
@@ -22,18 +50,44 @@
 - **看得见**：数据页有风险、校准、延迟回忆抽查、排期对照试验与反事实策略回放；复习揭示区的每条「为什么是它」都引用账本 event id，并由程序验真。
 - **边界**：单页应用、无账号认证、无云同步；记录在本机 `localStorage`，可选的 FastAPI + SQLite 证据账本仅本机 loopback 使用。
 
-## 2. 界面
+## 2. 场景演示
+
+### 2.1 雅思考生：今天先救哪几句
+
+- **目标人群**：每天愿意练 10 分钟、已经写过一些英文句子的雅思考生。
+- **步骤**：打开「今日」→ 点「开始学习 →」→ 按学习页顺序：① 到期复习 ② 新学（先看标准句 → 遮住默写 → 逐词对照）③ 抽查 ④ 听力 → 默写提交后按 0–3 评分。
+- **画面**：
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/screenshots/01-today.png" alt="今日页"></td>
-    <td width="50%"><img src="docs/assets/screenshots/02-learn.png" alt="学习页：今日顺序"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/assets/screenshots/03-listen.png" alt="听力页：体检、连读规则、部分听写"></td>
-    <td><img src="docs/assets/screenshots/05-counterfactual.png" alt="数据页：反事实策略回放"></td>
+    <td width="50%"><img src="docs/assets/screenshots/01-today.png" alt="今日页：到期数量与入口"></td>
+    <td width="50%"><img src="docs/assets/screenshots/02-learn.png" alt="学习页：今日顺序与主题格"></td>
   </tr>
 </table>
+
+- **首次成功结果**：今日页显示今天到期的句数（截图示例为 1）与四个入口；学习页顶部列出今天的四步顺序，下面按待学数量排出主题格（截图示例：待学 160 句）。
+
+### 2.2 听力总听不清：先把声音拆开
+
+- **目标人群**：单词认识、连起来听不清的考生（连读、弱读、吞音、同化缩读、生词读音）。
+- **步骤**：今日 → 「练听力」→ 听辨体检 10 句 → 连读微课 5 条规则（点「听」）→ 部分听写：整句听，只填被遮住的 2–3 个词 → 提交后看连读标注与一句「为什么漏」。
+- **画面**：
+
+<p align="center"><img src="docs/assets/screenshots/03-listen.png" alt="听力页：听辨体检、连读微课、部分听写" width="90%"></p>
+
+- **首次成功结果**：顶部显示本周口音（截图示例 en-AU，按周在 GB→AU→CA→IE 轮换）；三个卡片依次是体检、5 条规则、部分听写；体检后给出五类正确率与当前短板。
+
+### 2.3 想确认「是不是真的记住了」：抽查、证据与回放
+
+- **目标人群**：想看到量化证据的学习者，以及验证记忆机制的研究者。
+- **步骤**：数据页 → 延迟回忆抽查（每天最多 3 条、7 天窗口、只测不教、不改排期）→ 设置里「导出抽查数据」→ 跑报告；想看策略差异时打开数据页「COUNTERFACTUAL REPLAY」或在本地跑 `python scripts/81_counterfactual.py`。
+- **画面**：
+
+<p align="center"><img src="docs/assets/screenshots/05-counterfactual.png" alt="数据页：反事实策略回放" width="90%"></p>
+
+- **首次成功结果**：抽查写入独立日志与账本（不改 FSRS 状态）；`scripts/75_daily_report.py` 汇总回忆率、词命中率、预测校准与完成率；反事实面板按 10% / 25% / 40% 预算并排显示 5 种策略的命中率与 95% CI（截图：预算 10%，K = 1,233 次，12,329 行 / 3,682 用户）。
+
+> ⭐ 三个场景里有你用得上的？[点个 Star](https://github.com/Miluoso/ielts-forgetting-kt/stargazers) 支持继续更新。
 
 ## 3. 快速开始
 
@@ -59,6 +113,8 @@ python scripts/75_daily_report.py            # 汇总账本内全部学习者的
 
 **导出与回传**：设置 → `export backup` 导出全部本机数据；设置 → `导出抽查数据` 生成抽查文件（落在 Downloads），再跑 `python scripts/75_daily_report.py`；听力报告用 `python scripts/83_listen_report.py --file <备份.json>`。
 
+跑起来了？欢迎回 [GitHub](https://github.com/Miluoso/ielts-forgetting-kt) [点个 Star](https://github.com/Miluoso/ielts-forgetting-kt/stargazers)；遇到问题直接开 [Issue](https://github.com/Miluoso/ielts-forgetting-kt/issues)。
+
 ## 4. 文档
 
 | 文档 | 内容 |
@@ -69,6 +125,8 @@ python scripts/75_daily_report.py            # 汇总账本内全部学习者的
 | [docs/INDEX.md](docs/INDEX.md) | 全部文档的状态、结论与阅读顺序 |
 | [docs/24_审计摘要.md](docs/24_审计摘要.md) | 当前有效结果与已撤回记录一页摘要 |
 | [docs/18_有效性验证决策简报.md](docs/18_有效性验证决策简报.md) | 10 分钟决策版：先做测量闭环，暂不投模型 |
+
+文档读完，如果省了你的时间：[点个 Star](https://github.com/Miluoso/ielts-forgetting-kt/stargazers)，让这些材料更容易被找到。
 
 ## 5. 当前有效结果
 
@@ -193,3 +251,5 @@ CI（`.github/workflows/ci.yml`）运行 297 项单元/跨层测试、`scripts/5
 ## 9. 详细历史
 
 全部历史研究数字、撤回记录、设计过程与完整产品说明归档在 [docs/HISTORY.md](docs/HISTORY.md)；对外一页摘要（当前有效结果 + 已撤回记录）见 [docs/24](docs/24_审计摘要.md)；文档状态总表与阅读顺序见 [docs/INDEX.md](docs/INDEX.md)。
+
+如果这个项目帮到你：[点个 Star](https://github.com/Miluoso/ielts-forgetting-kt/stargazers) · [提 Issue](https://github.com/Miluoso/ielts-forgetting-kt/issues) · 参与贡献见 [CONTRIBUTING.md](CONTRIBUTING.md)。

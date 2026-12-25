@@ -33,10 +33,15 @@ class ReadmeAuditTests(unittest.TestCase):
 
     def test_readme_product_sections_and_screenshots(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        for marker in ("## 1. 它是什么", "## 2. 界面", "## 3. 快速开始", "## 4. 文档",
-                       "## 6. 方法与数据", "## 8. 研究复现", "## 9. 详细历史",
-                       "[用户手册](docs/26_用户手册.md)", "shields.io"):
+        for marker in ("## 1. 它是什么", "## 2. 场景演示", "## 3. 快速开始", "## 4. 文档",
+                       "## 5. 当前有效结果", "## 6. 方法与数据", "## 8. 研究复现", "## 9. 详细历史",
+                       'href="docs/26_用户手册.md"', "shields.io",
+                       "docs/assets/banner.svg", "30 秒上手"):
             self.assertIn(marker, readme, marker)
+        self.assertTrue((ROOT / "docs" / "assets" / "banner.svg").exists())
+        self.assertGreaterEqual(readme.count("点个 Star"), 4, "Star CTA must appear in first screens and exits")
+        for scenario in ("### 2.1 雅思考生", "### 2.2 听力总听不清", "### 2.3 想确认"):
+            self.assertIn(scenario, readme, scenario)
         shots = ROOT / "docs" / "assets" / "screenshots"
         for name in ("01-today.png", "02-learn.png", "03-listen.png",
                      "04-data.png", "05-counterfactual.png"):
